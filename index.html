@@ -104,7 +104,7 @@ th{font-size:13px;color:var(--mut);font-weight:600}td.n,th.n{text-align:right;wh
 <script type="module">
 import * as F from './fb.js';
 import * as C from './config.js';
-const {firebaseConfig,VEREIN_EMAIL}=C;
+const {firebaseConfig}=C;
 {
 const app=document.getElementById('app');
 const DEF_STRAFEN=[{id:'gossen',name:'Gosse',cent:10,wer:'werfer'},{id:'kreis',name:'Offener Kreis',cent:5,wer:'andere'}];
@@ -530,6 +530,8 @@ document.addEventListener('click',e=>{
   case'esave':cfg={...cfg,cv:Math.max(0,Math.round(num(document.getElementById('ecv').value)??cfg.cv)),ungerade:document.getElementById('eu').value};cfgMerge({cv:cfg.cv,ungerade:cfg.ungerade,...(cfgExists?{}:{stamm:cfg.stamm,strafen:cfg.strafen})});render();document.getElementById('eok').innerHTML='<span class="ok">Gespeichert</span>';return;
   case'sadd':{const v=(document.getElementById('sn').value||'').trim();if(v)addStamm(v);break}
   case'logout':F.signOut(auth);return;
+  case'pwreset':{const u=(document.getElementById('lu')?.value||'').trim();if(!u){loginErr='Bitte zuerst den Benutzernamen (E-Mail) eintragen.';render();return}
+    F.sendPasswordResetEmail(auth,u).then(()=>{loginErr='Falls die Adresse stimmt, kommt gleich eine E-Mail zum Zurücksetzen.';render()}).catch(()=>{loginErr='Das hat nicht geklappt. Stimmt die Adresse?';render()});return}
   case'ssort':statSort=b.dataset.k;break;
   case'sdel':{const nm=cfg.stamm[+b.dataset.i];cfg.stamm=cfg.stamm.filter(x=>x!==nm);cfgMerge({stamm:cfgExists?F.arrayRemove(nm):cfg.stamm});break}
   }
@@ -577,10 +579,13 @@ function subscribe(){if(subscribed)return;subscribed=true;
     abende=m;const ae=document.activeElement;if(ae&&ae.dataset&&(ae.dataset.w!=null||ae.dataset.s!=null||ae.dataset.tw!=null||ae.dataset.ts!=null||ae.dataset.as!=null))return;render()},
     e=>{clearTimeout(to);loaded=true;err='Abende nicht lesbar: '+(e&&e.message||e);render()});
 }
-function vLogin(){return `<section class="band"><div class="wrap" style="max-width:420px;padding-top:6vh"><div class="card" style="padding:24px;text-align:center"><img src="logo.svg" alt="" style="width:120px;height:120px"><h2 style="margin:12px 0 4px">Willkommen</h2><p class="mut" style="margin:0 0 16px">Bitte das Vereins-Passwort eingeben.</p>
-  <form id="lf" style="text-align:left"><label for="pw">Passwort</label><input id="pw" type="password" autocomplete="current-password">${loginErr?`<p style="color:var(--redInk);font-weight:600;margin:8px 0 0">${esc(loginErr)}</p>`:''}<button class="red" style="width:100%;margin-top:14px" type="submit">Anmelden</button></form></div></div></section>`}
+function vLogin(){return `<section class="band"><div class="wrap" style="max-width:420px;padding-top:6vh"><div class="card" style="padding:24px;text-align:center"><img src="logo.svg" alt="" style="width:120px;height:120px"><h2 style="margin:12px 0 4px">Willkommen</h2><p class="mut" style="margin:0 0 16px">Bitte mit dem Vereinszugang anmelden.</p>
+  <form id="lf" style="text-align:left"><label for="lu">Benutzername (E-Mail)</label><input id="lu" type="email" autocomplete="username" autocapitalize="off" value="${esc(lastUser())}" data-b="1"><label for="pw" style="margin-top:12px">Passwort</label><input id="pw" type="password" autocomplete="current-password">${loginErr?`<p style="color:var(--redInk);font-weight:600;margin:8px 0 0">${esc(loginErr)}</p>`:''}<button class="red" style="width:100%;margin-top:14px" type="submit">Anmelden</button></form>
+  <button class="ghost" style="width:100%;margin-top:10px;box-shadow:none;color:var(--mut)" data-act="pwreset">Passwort vergessen?</button></div></div></section>`}
+function lastUser(){try{return localStorage.getItem('kegel-user')||''}catch(e){return''}}
 document.addEventListener('submit',async e=>{if(e.target.id!=='lf')return;e.preventDefault();loginErr='';
-  try{await F.signInWithEmailAndPassword(auth,VEREIN_EMAIL,document.getElementById('pw').value)}catch(x){loginErr='Das Passwort stimmt nicht.';render()}});
+  const u=(document.getElementById('lu').value||'').trim();
+  try{await F.signInWithEmailAndPassword(auth,u,document.getElementById('pw').value);try{localStorage.setItem('kegel-user',u)}catch(e){}}catch(x){loginErr='Benutzername oder Passwort stimmen nicht.';render()}});
 render();
 }
 </script>

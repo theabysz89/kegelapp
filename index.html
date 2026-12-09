@@ -168,9 +168,14 @@ function persist(path,data){queue.push([path,data]);run()}
 async function run(){if(busy||!queue.length)return;busy=true;const[p,d]=queue.shift();
   try{if(db){if(d===null)await db.doc(p).delete();else await db.doc(p).set(d)}err=''}catch(e){err='Speichern fehlgeschlagen: '+(e&&e.message||e)}
   busy=false;if(err)render();run()}
-function saveA(a){clearTimeout(tmr);tmr=null;abende[a.id]=a;const{id,...d}=a;persist('abende/'+id,d)}
-let tmr=null;function saveLater(a){abende[a.id]=a;clearTimeout(tmr);tmr=setTimeout(()=>{tmr=null;saveA(a)},600)}
-function saveCfg(){persist('config/app',{...cfg})}
+// Einzelne Felder speichern, damit gleichzeitige Eingaben auf mehreren Geräten sich nicht überschreiben
+const FP=(...p)=>new F.FieldPath(...p);
+let tmr=null,pend={},pendId=null,cfgExists=false;
+function flushStich(){clearTimeout(tmr);tmr=null;const pr=[];for(const k in pend)pr.push(FP('schlussStich',k),pend[k]);pend={};if(db&&pr.length)db.doc('abende/'+pendId).update(...pr)}
+function saveLater(a,nm,v){abende[a.id]=a;pend[nm]=v;pendId=a.id;clearTimeout(tmr);tmr=setTimeout(flushStich,600)}
+function upd(a,local,...pairs){flushStich();abende[a.id]=local;if(db)db.doc('abende/'+a.id).update(...pairs)}
+function cfgMerge(d){if(db)db.doc('config/app').merge(d)}
+function addStamm(nm){if(!cfg.stamm.includes(nm)){cfg.stamm=[...cfg.stamm,nm];cfgMerge({stamm:cfgExists?F.arrayUnion(nm):cfg.stamm})}}
 
 function keep(fn){const el=document.activeElement,id=el&&el.id;let s=null;try{s=el.selectionStart}catch(e){}fn();
   if(id){const e=document.getElementById(id);if(e){e.focus();try{if(s!=null)e.setSelectionRange(s,s)}catch(x){}}}}
@@ -351,7 +356,6 @@ function vEinst(){
 }
 
 function cur(){const r=route();return r.startsWith('abend-')?abende[r.slice(6)]:null}
-function addStamm(nm){if(!cfg.stamm.includes(nm)){cfg.stamm=[...cfg.stamm,nm];saveCfg()}}
 
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-act]');if(!b)return;const act=b.dataset.act,a=cur();
@@ -365,8 +369,8 @@ document.addEventListener('click',e=>{
   case'nab':neu=null;break;
   case'nok':{const id=Date.now().toString(36);const d=document.getElementById('nd').value||today();
     const x={id,datum:d,spieler:neu.spieler,spiele:[],gossen:{},kreis:{},schlussStich:{},cv:cfg.cv,cg:cfg.cg,ck:cfg.ck,ungerade:cfg.ungerade,abgeschlossen:false,erstellt:Date.now(),gaeste:neu.gaeste.filter(n=>neu.spieler.includes(n))};
-    neu=null;saveA(x);location.hash='abend-'+id;return}
-  case'cp':case'cm':{const k=b.dataset.k;if(k!=='gossen'&&k!=='kreis')break;const nm=a.spieler[+b.dataset.i];const g={...(a[k]||{})};g[nm]=Math.max(0,(g[nm]||0)+(act==='cp'?1:-1));saveA({...a,[k]:g});break}
+    neu=null;abende[id]=x;{const{id:_,spiele:__,...d}=x;persist('abende/'+id,{...d,games:{}})}location.hash='abend-'+id;return}
+  case'cp':case'cm':{const k=b.dataset.k;if(k!=='gossen'&&k!=='kreis')break;const nm=a.spieler[+b.dataset.i];const cur=a[k]?.[nm]||0,d=act==='cp'?1:-1;if(cur+d<0)break;const g={...(a[k]||{})};g[nm]=cur+d;upd(a,{...a,[k]:g},FP(k,nm),F.increment(d));break}
   case'gneu':draft={id:null,titel:'Spiel '+((a.spiele||[]).length+1),modus:'platz',werte:{},stich:{}};break;
   case'pl':case'tpl':{const o=act==='pl'?draft.werte:draft.twerte,k=act==='pl'?b.dataset.n:b.dataset.t,cur=num(o[k]);
     if(cur!=null){delete o[k];for(const x in o){const v=num(o[x]);if(v!=null&&v>cur)o[x]=v-1}}
@@ -386,24 +390,24 @@ document.addEventListener('click',e=>{
       const ix=draft.teams.map((t,i)=>t.length?i:-1).filter(i=>i>=0);
       const g={id:draft.id||Date.now().toString(36),typ:'team',titel:draft.titel.trim()||'Teamspiel',modus:draft.modus,gr:draft.gr,teams:ix.map(i=>draft.teams[i]),twerte:{},tstich:{}};
       ix.forEach((i,j)=>{const v=num(draft.twerte[i]);if(v!=null)g.twerte[j]=v;const s=num(draft.tstich[i]);if(s!=null)g.tstich[j]=s});
-      const sp=[...(a.spiele||[])];const k=sp.findIndex(x=>x.id===g.id);if(k>=0)sp[k]=g;else sp.push(g);draft=null;saveA({...a,spiele:sp});break}
+      const sp=[...(a.spiele||[])];const k=sp.findIndex(x=>x.id===g.id);g.t=k>=0?(sp[k].t||Date.now()):Date.now();if(k>=0)sp[k]=g;else sp.push(g);draft=null;upd(a,{...a,spiele:sp},FP('games',g.id),g);break}
     if(r.length<2){err='Bitte mindestens zwei Ergebnisse eintragen.';render();err='';return}
     if(ties.length){err='Es gibt noch einen Gleichstand. Bitte das Auswerfen eintragen.';render();err='';return}
     const g={id:draft.id||Date.now().toString(36),titel:draft.titel.trim()||'Spiel',modus:draft.modus,werte:{},stich:{}};
     a.spieler.forEach(n=>{const v=num(draft.werte[n]);if(v!=null)g.werte[n]=v;const s=num(draft.stich[n]);if(s!=null)g.stich[n]=s});
-    const sp=[...(a.spiele||[])];const i=sp.findIndex(x=>x.id===g.id);if(i>=0)sp[i]=g;else sp.push(g);draft=null;saveA({...a,spiele:sp});break}
-  case'gdel':if(armed!=='g'+draft.id){armed='g'+draft.id;break}armed='';{const id=draft.id;draft=null;saveA({...a,spiele:a.spiele.filter(x=>x.id!==id)})}break;
-  case'zu':closeErr='';if(abendRes(a).rel.length){closing=true;render();document.querySelector('[data-as]')?.focus();return}saveA({...a,abgeschlossen:true});draft=null;break;
-  case'zu2':{if(abendRes(a).rel.length){closeErr='Es gibt noch einen Gleichstand. Bitte unterschiedliche Ergebnisse eintragen.';break}closing=false;closeErr='';saveA({...a,abgeschlossen:true});draft=null;break}
+    const sp=[...(a.spiele||[])];const i=sp.findIndex(x=>x.id===g.id);g.t=i>=0?(sp[i].t||Date.now()):Date.now();if(i>=0)sp[i]=g;else sp.push(g);draft=null;upd(a,{...a,spiele:sp},FP('games',g.id),g);break}
+  case'gdel':if(armed!=='g'+draft.id){armed='g'+draft.id;break}armed='';{const id=draft.id;draft=null;upd(a,{...a,spiele:a.spiele.filter(x=>x.id!==id)},FP('games',id),F.deleteField())}break;
+  case'zu':closeErr='';if(abendRes(a).rel.length){closing=true;render();document.querySelector('[data-as]')?.focus();return}upd(a,{...a,abgeschlossen:true},'abgeschlossen',true);draft=null;break;
+  case'zu2':{if(abendRes(a).rel.length){closeErr='Es gibt noch einen Gleichstand. Bitte unterschiedliche Ergebnisse eintragen.';break}closing=false;closeErr='';upd(a,{...a,abgeschlossen:true},'abgeschlossen',true);draft=null;break}
   case'zuab':closing=false;closeErr='';break;
-  case'auf':saveA({...a,abgeschlossen:false});break;
-  case'spadd':{const v=(document.getElementById('spa').value||'').trim();if(v&&!a.spieler.includes(v)){saveA({...a,spieler:[...a.spieler,v],gaeste:cfg.stamm.includes(v)?(a.gaeste||[]):[...(a.gaeste||[]),v]})}break}
+  case'auf':upd(a,{...a,abgeschlossen:false},'abgeschlossen',false);break;
+  case'spadd':{const v=(document.getElementById('spa').value||'').trim();if(v&&!a.spieler.includes(v)){const gast=!cfg.stamm.includes(v);const pr=['spieler',F.arrayUnion(v)];if(gast)pr.push('gaeste',F.arrayUnion(v));upd(a,{...a,spieler:[...a.spieler,v],gaeste:gast?[...(a.gaeste||[]),v]:(a.gaeste||[])},...pr)}break}
   case'del':if(armed!=='del'){armed='del';break}armed='';{const id=a.id;delete abende[id];persist('abende/'+id,null);location.hash='';return}
-  case'esave':cfg={...cfg,cv:Math.max(0,Math.round(num(document.getElementById('ecv').value)??cfg.cv)),cg:Math.max(0,Math.round(num(document.getElementById('ecg').value)??cfg.cg)),ck:Math.max(0,Math.round(num(document.getElementById('eck').value)??cfg.ck)),ungerade:document.getElementById('eu').value};saveCfg();render();document.getElementById('eok').innerHTML='<span class="ok">Gespeichert</span>';return;
+  case'esave':cfg={...cfg,cv:Math.max(0,Math.round(num(document.getElementById('ecv').value)??cfg.cv)),cg:Math.max(0,Math.round(num(document.getElementById('ecg').value)??cfg.cg)),ck:Math.max(0,Math.round(num(document.getElementById('eck').value)??cfg.ck)),ungerade:document.getElementById('eu').value};cfgMerge({cv:cfg.cv,cg:cfg.cg,ck:cfg.ck,ungerade:cfg.ungerade,...(cfgExists?{}:{stamm:cfg.stamm})});render();document.getElementById('eok').innerHTML='<span class="ok">Gespeichert</span>';return;
   case'sadd':{const v=(document.getElementById('sn').value||'').trim();if(v)addStamm(v);break}
   case'logout':F.signOut(auth);return;
   case'ssort':statSort=b.dataset.k;break;
-  case'sdel':cfg.stamm=cfg.stamm.filter((_,i)=>i!==+b.dataset.i);saveCfg();break;
+  case'sdel':{const nm=cfg.stamm[+b.dataset.i];cfg.stamm=cfg.stamm.filter(x=>x!==nm);cfgMerge({stamm:cfgExists?F.arrayRemove(nm):cfg.stamm});break}
   }
   render();
 });
@@ -417,7 +421,7 @@ document.addEventListener('input',e=>{const el=e.target,a=cur();
     else if(el.dataset.tw!=null)draft.twerte[el.dataset.tw]=el.value;else if(el.dataset.ts!=null)draft.tstich[el.dataset.ts]=el.value;
     else if(el.id==='dt')draft.titel=el.value;else{const was=draft.modus==='platz';draft.modus=el.value;if(was!==(el.value==='platz')){draft.werte={};draft.stich={};draft.twerte={};draft.tstich={};render();return}}
     keep(()=>{document.getElementById('vs').innerHTML=vVor(a)});return}
-  if(el.dataset.as!=null){const s={...(a.schlussStich||{})};s[el.dataset.as]=el.value;const x={...a,schlussStich:s};abende[a.id]=x;saveLater(x);
+  if(el.dataset.as!=null){const s={...(a.schlussStich||{})};s[el.dataset.as]=el.value;const x={...a,schlussStich:s};abende[a.id]=x;saveLater(x,el.dataset.as,el.value);
     // Nur neu zeichnen, wenn der Gleichstand damit aufgelöst ist; sonst bleibt die Eingabe offen
     const{rel}=abendRes(x);if(!rel.length)render()}
 });
@@ -432,16 +436,16 @@ if(ok){const fa=F.initializeApp(firebaseConfig);
   auth=F.getAuth(fa);
   const onErr=e=>{err='Speichern fehlgeschlagen: '+(e&&e.message||e);render()};
   const wrap=d=>({id:d.id,exists:d.exists(),data:()=>d.data()});
-  db={doc:p=>({set:d=>{F.setDoc(F.doc(fs,p),d).catch(onErr);return Promise.resolve()},delete:()=>{F.deleteDoc(F.doc(fs,p)).catch(onErr);return Promise.resolve()},
+  db={doc:p=>({set:d=>{F.setDoc(F.doc(fs,p),d).catch(onErr);return Promise.resolve()},update:(...x)=>{F.updateDoc(F.doc(fs,p),...x).catch(onErr);return Promise.resolve()},merge:d=>{F.setDoc(F.doc(fs,p),d,{merge:true}).catch(onErr);return Promise.resolve()},delete:()=>{F.deleteDoc(F.doc(fs,p)).catch(onErr);return Promise.resolve()},
       onSnapshot:(f,e)=>F.onSnapshot(F.doc(fs,p),s=>f(wrap(s)),e)}),
     collection:p=>({onSnapshot:(f,e)=>F.onSnapshot(F.collection(fs,p),s=>f({docs:s.docs.map(wrap)}),e)})};
   F.onAuthStateChanged(auth,u=>{authState=u?'in':'out';if(u)subscribe();render()});
 }else{err='Die App ist noch nicht mit der Datenbank verbunden (config.js fehlt).';loaded=true}
 function subscribe(){if(subscribed)return;subscribed=true;
   const to=setTimeout(()=>{if(!loaded){err='Die Daten laden gerade langsam. Die Seite aktualisiert sich, sobald sie da sind.';render()}},10000);
-  db.doc('config/app').onSnapshot(s=>{if(s.exists){cfg={...cfg,...s.data()};cfg.stamm=[...(cfg.stamm||[])]}if(!s.exists&&Array.isArray(C.KEGLER))cfg.stamm=[...C.KEGLER];render()},e=>{err='Einstellungen nicht lesbar: '+(e&&e.message||e);render()});
+  db.doc('config/app').onSnapshot(s=>{cfgExists=s.exists;if(s.exists){cfg={...cfg,...s.data()};cfg.stamm=[...(cfg.stamm||[])]}if(!s.exists&&Array.isArray(C.KEGLER))cfg.stamm=[...C.KEGLER];render()},e=>{err='Einstellungen nicht lesbar: '+(e&&e.message||e);render()});
   db.collection('abende').onSnapshot(s=>{clearTimeout(to);loaded=true;if(err.startsWith('Die Daten'))err='';
-    const m={};s.docs.forEach(d=>{m[d.id]={...JSON.parse(JSON.stringify(d.data())),id:d.id}});
+    const m={};s.docs.forEach(d=>{const x={...JSON.parse(JSON.stringify(d.data())),id:d.id};const gm=Object.values(x.games||{});const ids=new Set(gm.map(g=>g.id));x.spiele=[...(x.spiele||[]).filter(g=>!ids.has(g.id)),...gm.sort((p,q)=>(p.t||0)-(q.t||0))];delete x.games;m[d.id]=x});
     if(tmr){const r=route();const id=r.slice(6);if(abende[id])m[id]=abende[id]}
     abende=m;const ae=document.activeElement;if(ae&&ae.dataset&&(ae.dataset.w!=null||ae.dataset.s!=null||ae.dataset.tw!=null||ae.dataset.ts!=null||ae.dataset.as!=null))return;render()},
     e=>{clearTimeout(to);loaded=true;err='Abende nicht lesbar: '+(e&&e.message||e);render()});

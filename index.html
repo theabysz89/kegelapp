@@ -92,15 +92,16 @@ th{font-size:13px;color:var(--mut);font-weight:600}td.n,th.n{text-align:right;wh
 <header class="band"><div class="wrap">
 <img class="logo" src="logo.svg" alt="Logo Die Yogi-Bären">
 <div class="brand"><h1>Yogi-Bären</h1><small>Kegelabend</small></div>
-<nav><a href="#" id="n-start"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>Abende</a><a href="#gesamt" id="n-gesamt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 21V11M12 21V4M19 21v-7"/></svg>Gesamt</a><a href="#einstellungen" id="n-einst"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Einstellungen</a></nav>
+<nav><a href="#" id="n-start"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>Abende</a><a href="#gesamt" id="n-gesamt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 21V11M12 21V4M19 21v-7"/></svg>Gesamt</a><a href="#statistik" id="n-stat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/></svg>Statistik</a><a href="#einstellungen" id="n-einst"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Einstellungen</a></nav>
 </div></header>
 <main id="app"><div class="band"><div class="wrap"><p class="mut" id="lade">Lade gespeicherte Abende …</p></div></div></main>
 <script type="module">
 import * as F from './fb.js';
-import {firebaseConfig,VEREIN_EMAIL} from './config.js';
+import * as C from './config.js';
+const {firebaseConfig,VEREIN_EMAIL}=C;
 {
 const app=document.getElementById('app');
-let db=null,abende={},cfg={cv:50,cg:10,ck:5,ungerade:'ab',stamm:[]},loaded=false,err='',neu=null,draft=null,armed='',closing=false,closeErr='';
+let db=null,abende={},cfg={cv:50,cg:10,ck:5,ungerade:'ab',stamm:[]},loaded=false,err='',neu=null,draft=null,armed='',closing=false,closeErr='',statSort='gossen',statJahr='alle';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const eur=c=>(c/100).toLocaleString('de-DE',{style:'currency',currency:'EUR'});
 const num=v=>{if(v===''||v==null)return null;const n=parseFloat(String(v).replace(',','.'));return isFinite(n)?n:null};
@@ -176,14 +177,14 @@ function keep(fn){const el=document.activeElement,id=el&&el.id;let s=null;try{s=
 
 function route(){return location.hash.slice(1)}
 function render(){keep(()=>{
-  const r=route();['start','gesamt','einst'].forEach(k=>document.getElementById('n-'+k).classList.toggle('on',(k==='start'&&(!r||r.startsWith('abend-')))||(k==='gesamt'&&r==='gesamt')||(k==='einst'&&r==='einstellungen')));
+  const r=route();['start','gesamt','stat','einst'].forEach(k=>document.getElementById('n-'+k).classList.toggle('on',(k==='start'&&(!r||r.startsWith('abend-')))||(k==='gesamt'&&r==='gesamt')||(k==='stat'&&r==='statistik')||(k==='einst'&&r==='einstellungen')));
   let h='';
   if(err)h+=`<div class="band" style="padding-bottom:0"><div class="wrap warn">${esc(err)}</div></div>`;
   if(authState==='out'){app.innerHTML=h+vLogin();return}
   if(authState==='unknown'&&ok){app.innerHTML=h+`<div class="band"><div class="wrap"><p class="mut">Lade …</p></div></div>`;return}
   if(!loaded&&db)h+=`<div class="band"><div class="wrap"><p class="mut">Lade gespeicherte Abende …</p></div></div>`;
   else if(r.startsWith('abend-')&&abende[r.slice(6)])h+=vAbend(abende[r.slice(6)]);
-  else if(r==='gesamt')h+=vGesamt();else if(r==='einstellungen')h+=vEinst();else h+=vStart();
+  else if(r==='gesamt')h+=vGesamt();else if(r==='statistik')h+=vStat();else if(r==='einstellungen')h+=vEinst();else h+=vStart();
   app.innerHTML=h;
 })}
 
@@ -192,11 +193,12 @@ function vStart(){
   let h=`<section class="band lane"><div class="wrap">`;
   if(!neu){h+=`<div class="row" style="justify-content:space-between"><div><h2 style="margin:0">Neuer Kegelabend</h2><p class="mut" style="margin:4px 0 0;color:inherit;opacity:.8">Spieler wählen, Spiele eintragen, abrechnen.</p></div><button class="red" data-act="neu">Abend starten</button></div>`}
   else{
-    const sp=[...new Set([...cfg.stamm,...neu.spieler])];
-    h+=`<h2>Neuer Kegelabend</h2><div class="grid"><div><label for="nd">Datum</label><input type="date" id="nd" value="${esc(neu.datum)}"></div>
-    <div><label for="nn">Spieler hinzufügen</label><div class="row" style="flex-wrap:nowrap"><input id="nn" placeholder="Name" autocomplete="off"><button data-act="nadd">+</button></div></div></div>
-    <p style="margin:14px 0 6px;font-weight:600">Wer spielt heute mit? (${neu.spieler.length})</p>
-    <div class="chips">${sp.map(n=>`<button class="chip ${neu.spieler.includes(n)?'on':''}" data-act="ntog" data-n="${esc(n)}">${esc(n)}</button>`).join('')||'<span>Noch keine Spieler gespeichert. Namen oben eintragen.</span>'}</div>
+    h+=`<h2>Neuer Kegelabend</h2><div class="grid"><div><label for="nd">Datum</label><input type="date" id="nd" value="${esc(neu.datum)}"></div></div>
+    <p style="margin:16px 0 6px;font-weight:600">Wer kegelt heute mit? (${neu.spieler.length})</p><p class="mut" style="margin:0 0 8px;font-size:14px">Alle Kegler sind vorausgewählt. Wer fehlt, einfach abwählen.</p>
+    <div class="chips">${cfg.stamm.map(n=>`<button class="chip ${neu.spieler.includes(n)?'on':''}" data-act="ntog" data-n="${esc(n)}">${esc(n)}</button>`).join('')||'<span class="mut">Noch keine Kegler angelegt. Das geht unter Einstellungen.</span>'}</div>
+    <p style="margin:16px 0 6px;font-weight:600">Gastkegler</p>
+    ${neu.gaeste.length?`<div class="chips" style="margin-bottom:8px">${neu.gaeste.map(n=>`<button class="chip on" data-act="gdelg" data-n="${esc(n)}" aria-label="Gast ${esc(n)} entfernen">${esc(n)} (Gast) ✕</button>`).join('')}</div>`:''}
+    <div class="row" style="flex-wrap:nowrap;max-width:420px"><input id="nn" placeholder="Name des Gastes" autocomplete="off"><button data-act="nadd">Gast hinzufügen</button></div>
     <div class="row" style="margin-top:16px"><button class="red" data-act="nok" ${neu.spieler.length<2?'disabled':''}>Abend anlegen</button><button class="ghost" data-act="nab">Abbrechen</button></div>
     <p style="font-size:14px;opacity:.8;margin-bottom:0">Verlorenes Spiel ${eur(cfg.cv)}, Gosse ${eur(cfg.cg)}, offener Kreis ${eur(cfg.ck)} je anderer Spieler. Änderbar unter Einstellungen.</p>`}
   h+=`</div></section><section class="band"><div class="wrap"><h2>Bisherige Abende</h2>`;
@@ -209,7 +211,7 @@ function vStart(){
 function vAbend(a){
   const{t,r,rel,relRaw,offen}=abendRes(a),ro=a.abgeschlossen,n=r.length;
   let h=`<section class="band lane"><div class="wrap"><div class="row" style="justify-content:space-between"><div><h2 style="margin:0">Abend vom ${fdat(a.datum)}</h2>
-  <p style="margin:4px 0 0">${a.spieler.map(esc).join(', ')}</p><p style="margin:2px 0 0;font-size:14px;opacity:.8">Verlorenes Spiel ${eur(a.cv)} · Gosse ${eur(a.cg)} · Offener Kreis ${eur(a.ck??5)} an alle anderen · ${a.ungerade==='auf'?'bei ungerader Zahl verliert die größere Hälfte':'bei ungerader Zahl verliert die kleinere Hälfte'}</p></div>
+  <p style="margin:4px 0 0">${a.spieler.map(n=>esc(n)+(isG(a,n)?' (Gast)':'')).join(', ')}</p><p style="margin:2px 0 0;font-size:14px;opacity:.8">Verlorenes Spiel ${eur(a.cv)} · Gosse ${eur(a.cg)} · Offener Kreis ${eur(a.ck??5)} an alle anderen · ${a.ungerade==='auf'?'bei ungerader Zahl verliert die größere Hälfte':'bei ungerader Zahl verliert die kleinere Hälfte'}</p></div>
   ${ro?'<span class="tag">abgeschlossen</span>':''}</div></div></section>`;
   // Auswertung
   h+=`<section class="band"><div class="wrap"><h2>${ro?'Ergebnis':'Zwischenstand'}</h2>`;
@@ -247,7 +249,7 @@ function vAbend(a){
   h+=`<section class="band lane"><div class="wrap"><div class="row">`;
   if(ro)h+=`<button class="ghost" data-act="auf" style="color:inherit;border-color:currentColor">Abend wieder öffnen</button>`;
   else h+=`<button class="red" data-act="zu" ${(a.spiele||[]).length?'':'disabled'}>Abend abschließen</button>
-    <div class="row" style="flex-wrap:nowrap"><input id="spa" placeholder="Spieler nachtragen" autocomplete="off" style="max-width:220px"><button data-act="spadd">+</button></div>`;
+    <div class="row" style="flex-wrap:nowrap"><input id="spa" placeholder="Kegler oder Gast nachtragen" autocomplete="off" style="max-width:240px"><button data-act="spadd">+</button></div>`;
   h+=`<button class="ghost" data-act="del" style="color:inherit;border-color:currentColor;margin-left:auto">${armed==='del'?'Wirklich löschen?':'Abend löschen'}</button></div>
   ${rel.length&&!ro?'':''}</div></section>`;
   return h;
@@ -290,15 +292,53 @@ function vVor(a){
 function vGesamt(){
   const s={};let n=0;
   Object.values(abende).filter(a=>a.abgeschlossen).forEach(a=>{n++;const{t,r}=abendRes(a);
-    r.forEach(o=>{const x=s[o.name]??={abende:0,siege:0,letzte:0,punkte:0,verloren:0,gossen:0,betrag:0},y=t[o.name];
+    r.filter(o=>!isG(a,o.name)).forEach(o=>{const x=s[o.name]??={abende:0,siege:0,letzte:0,punkte:0,verloren:0,gossen:0,betrag:0},y=t[o.name];
       x.abende++;x.punkte+=y.punkte;x.verloren+=y.verloren;x.gossen+=y.gossen;x.betrag+=y.betrag;if(o.rank===1)x.siege++;if(o.rank>=r.length-1)x.letzte++})});
   const rows=Object.entries(s).sort((p,q)=>q[1].siege-p[1].siege||q[1].punkte-p[1].punkte);
   const tot=rows.reduce((a,[,x])=>a+x.betrag,0);
-  let h=`<section class="band lane"><div class="wrap"><h2 style="margin:0">Gesamtwertung</h2><p style="margin:6px 0 0">${n} abgeschlossene Abende · Kasse gesamt <span class="total">${eur(tot)}</span></p></div></section><section class="band"><div class="wrap">`;
+  let h=`<section class="band lane"><div class="wrap"><h2 style="margin:0">Gesamtwertung</h2><p style="margin:6px 0 0">${n} abgeschlossene Abende, ohne Gäste · Kasse gesamt <span class="total">${eur(tot)}</span></p></div></section><section class="band"><div class="wrap">`;
   if(!rows.length)return h+`<p class="mut">Sobald ein Abend abgeschlossen ist, erscheint er hier.</p></div></section>`;
   return h+`<div class="scroll"><table><thead><tr><th>Spieler</th><th class="n">Abende</th><th class="n">Siege</th><th class="n">Letzte 2</th><th class="n">Punkte</th><th class="n">Verl. Spiele</th><th class="n">Gossen</th><th class="n">Betrag</th></tr></thead><tbody>${rows.map(([k,x])=>`<tr><td>${esc(k)}</td><td class="n">${x.abende}</td><td class="n">${x.siege}</td><td class="n">${x.letzte}</td><td class="n">${fp(x.punkte)}</td><td class="n">${x.verloren}</td><td class="n">${x.gossen}</td><td class="n"><b>${eur(x.betrag)}</b></td></tr>`).join('')}</tbody></table></div></div></section>`;
 }
 
+const isG=(a,n)=>(a.gaeste||[]).includes(n);
+const pct=x=>Math.round(x*100)+' %';
+const f1=x=>(Math.round(x*10)/10).toLocaleString('de-DE');
+function vStat(){
+  const all=Object.values(abende).filter(a=>a.abgeschlossen);
+  const jahre=[...new Set(all.map(a=>String(a.datum).slice(0,4)))].sort().reverse();
+  const ab=all.filter(a=>statJahr==='alle'||String(a.datum).startsWith(statJahr));
+  const s={};let maxG={v:0,n:[],d:''};
+  ab.forEach(a=>{const{t,r}=abendRes(a);
+    const gw={};(a.spiele||[]).forEach(g=>gameRes(a,g).r.forEach(o=>{if(o.rank===1)gw[o.name]=(gw[o.name]||0)+1}));
+    r.filter(o=>!isG(a,o.name)).forEach(o=>{const y=t[o.name],x=s[o.name]??={abende:0,spiele:0,punkte:0,ssiege:0,asiege:0,letzte:0,verloren:0,gossen:0,kreis:0,betrag:0};
+      x.abende++;x.spiele+=y.spiele;x.punkte+=y.punkte;x.ssiege+=gw[o.name]||0;x.verloren+=y.verloren;x.gossen+=y.gossen;x.kreis+=y.kreis;x.betrag+=y.betrag;
+      if(o.rank===1)x.asiege++;if(o.rank>=r.length-1)x.letzte++;
+      if(y.gossen>maxG.v)maxG={v:y.gossen,n:[o.name],d:a.datum};else if(y.gossen===maxG.v&&y.gossen>0&&!maxG.n.includes(o.name))maxG.n.push(o.name)})});
+  const P=Object.entries(s).map(([n,x])=>({n,...x,oP:x.spiele?x.punkte/x.spiele:0,oG:x.abende?x.gossen/x.abende:0,quote:x.spiele?x.verloren/x.spiele:0,oB:x.abende?x.betrag/x.abende:0}));
+  const sel=`<div class="row" style="margin-top:12px"><div style="max-width:220px;width:100%"><label for="sj">Zeitraum</label><select id="sj"><option value="alle">Alle Jahre</option>${jahre.map(j=>`<option ${statJahr===j?'selected':''}>${esc(j)}</option>`).join('')}</select></div></div>`;
+  let h=`<section class="band lane"><div class="wrap"><h2 style="margin:0">Statistik</h2><p style="margin:6px 0 0">${ab.length} abgeschlossene Abende, nur Vereinskegler, ohne Gäste.</p>${sel}</div></section><section class="band"><div class="wrap">`;
+  if(!P.length)return h+`<p class="mut">Sobald ein Abend abgeschlossen ist, erscheinen hier die Statistiken.</p></div></section>`;
+  const top=(k,fmt,min)=>{const c=P.filter(x=>x[k]>0&&(!min||x.abende>=min));if(!c.length)return null;const m=Math.max(...c.map(x=>x[k]));return{n:c.filter(x=>x[k]===m).map(x=>x.n),v:fmt(m)}};
+  const rec=[
+    ['Gossenkönig','meiste Gossen insgesamt',top('gossen',v=>v+' Gossen')],
+    ['Gossen im Schnitt','meiste Gossen pro Abend',top('oG',v=>f1(v)+' pro Abend')],
+    ['Gossen-Rekord','meiste Gossen an einem Abend',maxG.v?{n:maxG.n,v:maxG.v+' am '+fdat(maxG.d)}:null],
+    ['Abendsieger','meiste Abendsiege',top('asiege',v=>v+'×')],
+    ['Spielsieger','meiste gewonnene Spiele',top('ssiege',v=>v+'×')],
+    ['Bester Schnitt','meiste Punkte pro Spiel',top('oP',v=>f1(v)+' Punkte')],
+    ['Kreis-Künstler','meiste offene Kreise',top('kreis',v=>v+'×')],
+    ['Pechvogel','meiste verlorene Spiele',top('verloren',v=>v+'×')],
+    ['Kassenfüller','meiste Einzahlungen',top('betrag',v=>eur(v))],
+    ['Dauerkegler','meiste Abende dabei',top('abende',v=>v+' Abende')],
+  ].filter(x=>x[2]);
+  h+=`<div class="pod" style="grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:10px">${rec.map(([t,d,x],i)=>`<div class="${i===0?'win':''}" style="padding:12px 14px"><span>${t}</span><b style="font-size:20px">${x.n.map(esc).join(', ')}</b><span style="font-size:14px">${esc(x.v)}</span><br><span style="font-size:12px;opacity:.75">${d}</span></div>`).join('')}</div>`;
+  const cols=[['n','Kegler'],['abende','Abende'],['spiele','Spiele'],['oP','Ø Punkte'],['ssiege','Spielsiege'],['asiege','Abendsiege'],['letzte','Letzte 2'],['gossen','Gossen'],['oG','Ø Gossen'],['kreis','Off. Kreise'],['quote','Verl.-Quote'],['betrag','Betrag'],['oB','Ø Betrag']];
+  const fm={oP:f1,oG:f1,quote:pct,betrag:eur,oB:eur};
+  const rows=[...P].sort((x,y)=>statSort==='n'?x.n.localeCompare(y.n):(y[statSort]-x[statSort]));
+  h+=`<h2 style="margin-top:20px">Alle Werte</h2><p class="mut" style="margin:-6px 0 10px;font-size:14px">Auf eine Spaltenüberschrift tippen, um danach zu sortieren.</p><div class="scroll"><table><thead><tr>${cols.map(([k,l],i)=>`<th class="${i?'n':''}"><button class="ghost" data-act="ssort" data-k="${k}" style="min-height:32px;padding:4px 8px;font-size:13px;box-shadow:none;${statSort===k?'color:var(--red)':''}">${l}${statSort===k?' ↓':''}</button></th>`).join('')}</tr></thead><tbody>${rows.map(x=>`<tr>${cols.map(([k],i)=>i?`<td class="n">${fm[k]?fm[k](x[k]):fp(x[k])}</td>`:`<td><b>${esc(x.n)}</b></td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  return h+`</div></section>`;
+}
 function vEinst(){
   return `<section class="band lane"><div class="wrap"><h2 style="margin:0">Einstellungen</h2><p style="margin:6px 0 0">Gelten für neue Abende. Bereits angelegte Abende behalten ihre Beträge.</p></div></section>
   <section class="band"><div class="wrap"><div class="grid"><div><label for="ecv">Verlorenes Spiel (Cent)</label><input id="ecv" inputmode="numeric" value="${cfg.cv}"></div>
@@ -306,7 +346,7 @@ function vEinst(){
   <div><label for="eck">Offener Kreis, je anderer Spieler (Cent)</label><input id="eck" inputmode="numeric" value="${cfg.ck}"></div>
   <div><label for="eu">Ungerade Spielerzahl</label><select id="eu"><option value="ab" ${cfg.ungerade!=='auf'?'selected':''}>Kleinere Hälfte verliert (7 → 3)</option><option value="auf" ${cfg.ungerade==='auf'?'selected':''}>Größere Hälfte verliert (7 → 4)</option></select></div></div>
   <div class="row" style="margin-top:14px"><button class="red" data-act="esave">Speichern</button><span id="eok"></span></div>
-  <h2 style="margin-top:32px">Stammspieler</h2><div class="chips">${cfg.stamm.map((n,i)=>`<button class="chip" data-act="sdel" data-i="${i}" aria-label="${esc(n)} entfernen">${esc(n)} ✕</button>`).join('')||'<span class="mut">Noch keine.</span>'}</div>
+  <h2 style="margin-top:32px">Kegler</h2><p class="mut" style="margin:-6px 0 12px">Die feste Liste eurer Vereinskegler. Sie sind bei jedem neuen Abend vorausgewählt. Antippen entfernt einen Kegler aus der Liste, seine bisherigen Abende bleiben erhalten.</p><div class="chips">${cfg.stamm.map((n,i)=>`<button class="chip" data-act="sdel" data-i="${i}" aria-label="${esc(n)} entfernen">${esc(n)} ✕</button>`).join('')||'<span class="mut">Noch keine.</span>'}</div>
   <div class="row" style="margin-top:12px;flex-wrap:nowrap;max-width:420px"><input id="sn" placeholder="Name" autocomplete="off"><button data-act="sadd">Hinzufügen</button></div><h2 style="margin-top:32px">Gerät</h2><button class="ghost" data-act="logout">Auf diesem Gerät abmelden</button></div></section>`;
 }
 
@@ -316,15 +356,16 @@ function addStamm(nm){if(!cfg.stamm.includes(nm)){cfg.stamm=[...cfg.stamm,nm];sa
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-act]');if(!b)return;const act=b.dataset.act,a=cur();
   if(act!=='del'&&act!=='gdel')armed='';
-  const nn=()=>{const v=(document.getElementById('nn').value||'').trim();if(v&&!neu.spieler.includes(v)){neu.spieler.push(v)}};
+  const nn=()=>{const v=(document.getElementById('nn').value||'').trim();if(v&&!neu.spieler.includes(v)){neu.spieler.push(v);if(!cfg.stamm.includes(v))neu.gaeste.push(v)}};
   switch(act){
-  case'neu':neu={datum:today(),spieler:[]};break;
+  case'neu':neu={datum:today(),spieler:[...cfg.stamm],gaeste:[]};break;
+  case'gdelg':{const n=b.dataset.n;neu.gaeste=neu.gaeste.filter(x=>x!==n);neu.spieler=neu.spieler.filter(x=>x!==n);break}
   case'nadd':nn();render();document.getElementById('nn')?.focus();return;
   case'ntog':{const n=b.dataset.n;neu.spieler=neu.spieler.includes(n)?neu.spieler.filter(x=>x!==n):[...neu.spieler,n];break}
   case'nab':neu=null;break;
   case'nok':{const id=Date.now().toString(36);const d=document.getElementById('nd').value||today();
-    const x={id,datum:d,spieler:neu.spieler,spiele:[],gossen:{},kreis:{},schlussStich:{},cv:cfg.cv,cg:cfg.cg,ck:cfg.ck,ungerade:cfg.ungerade,abgeschlossen:false,erstellt:Date.now()};
-    neu.spieler.forEach(addStamm);neu=null;saveA(x);location.hash='abend-'+id;return}
+    const x={id,datum:d,spieler:neu.spieler,spiele:[],gossen:{},kreis:{},schlussStich:{},cv:cfg.cv,cg:cfg.cg,ck:cfg.ck,ungerade:cfg.ungerade,abgeschlossen:false,erstellt:Date.now(),gaeste:neu.gaeste.filter(n=>neu.spieler.includes(n))};
+    neu=null;saveA(x);location.hash='abend-'+id;return}
   case'cp':case'cm':{const k=b.dataset.k;if(k!=='gossen'&&k!=='kreis')break;const nm=a.spieler[+b.dataset.i];const g={...(a[k]||{})};g[nm]=Math.max(0,(g[nm]||0)+(act==='cp'?1:-1));saveA({...a,[k]:g});break}
   case'gneu':draft={id:null,titel:'Spiel '+((a.spiele||[]).length+1),modus:'platz',werte:{},stich:{}};break;
   case'pl':case'tpl':{const o=act==='pl'?draft.werte:draft.twerte,k=act==='pl'?b.dataset.n:b.dataset.t,cur=num(o[k]);
@@ -356,11 +397,12 @@ document.addEventListener('click',e=>{
   case'zu2':{if(abendRes(a).rel.length){closeErr='Es gibt noch einen Gleichstand. Bitte unterschiedliche Ergebnisse eintragen.';break}closing=false;closeErr='';saveA({...a,abgeschlossen:true});draft=null;break}
   case'zuab':closing=false;closeErr='';break;
   case'auf':saveA({...a,abgeschlossen:false});break;
-  case'spadd':{const v=(document.getElementById('spa').value||'').trim();if(v&&!a.spieler.includes(v)){addStamm(v);saveA({...a,spieler:[...a.spieler,v]})}break}
+  case'spadd':{const v=(document.getElementById('spa').value||'').trim();if(v&&!a.spieler.includes(v)){saveA({...a,spieler:[...a.spieler,v],gaeste:cfg.stamm.includes(v)?(a.gaeste||[]):[...(a.gaeste||[]),v]})}break}
   case'del':if(armed!=='del'){armed='del';break}armed='';{const id=a.id;delete abende[id];persist('abende/'+id,null);location.hash='';return}
   case'esave':cfg={...cfg,cv:Math.max(0,Math.round(num(document.getElementById('ecv').value)??cfg.cv)),cg:Math.max(0,Math.round(num(document.getElementById('ecg').value)??cfg.cg)),ck:Math.max(0,Math.round(num(document.getElementById('eck').value)??cfg.ck)),ungerade:document.getElementById('eu').value};saveCfg();render();document.getElementById('eok').innerHTML='<span class="ok">Gespeichert</span>';return;
   case'sadd':{const v=(document.getElementById('sn').value||'').trim();if(v)addStamm(v);break}
   case'logout':F.signOut(auth);return;
+  case'ssort':statSort=b.dataset.k;break;
   case'sdel':cfg.stamm=cfg.stamm.filter((_,i)=>i!==+b.dataset.i);saveCfg();break;
   }
   render();
@@ -379,7 +421,7 @@ document.addEventListener('input',e=>{const el=e.target,a=cur();
     // Nur neu zeichnen, wenn der Gleichstand damit aufgelöst ist; sonst bleibt die Eingabe offen
     const{rel}=abendRes(x);if(!rel.length)render()}
 });
-document.addEventListener('change',e=>{if(e.target.id==='dm'&&draft&&draft.modus!==e.target.value){const was=draft.modus==='platz';draft.modus=e.target.value;if(was!==(draft.modus==='platz')){draft.werte={};draft.stich={};draft.twerte={};draft.tstich={}}render()}});
+document.addEventListener('change',e=>{if(e.target.id==='sj'){statJahr=e.target.value;render();return}if(e.target.id==='dm'&&draft&&draft.modus!==e.target.value){const was=draft.modus==='platz';draft.modus=e.target.value;if(was!==(draft.modus==='platz')){draft.werte={};draft.stich={};draft.twerte={};draft.tstich={}}render()}});
 addEventListener('hashchange',()=>{draft=null;closing=false;neu=null;armed='';render();scrollTo(0,0)});
 
 let authState='unknown',subscribed=false,loginErr='';
@@ -397,7 +439,7 @@ if(ok){const fa=F.initializeApp(firebaseConfig);
 }else{err='Die App ist noch nicht mit der Datenbank verbunden (config.js fehlt).';loaded=true}
 function subscribe(){if(subscribed)return;subscribed=true;
   const to=setTimeout(()=>{if(!loaded){err='Die Daten laden gerade langsam. Die Seite aktualisiert sich, sobald sie da sind.';render()}},10000);
-  db.doc('config/app').onSnapshot(s=>{if(s.exists){cfg={...cfg,...s.data()};cfg.stamm=[...(cfg.stamm||[])]}render()},e=>{err='Einstellungen nicht lesbar: '+(e&&e.message||e);render()});
+  db.doc('config/app').onSnapshot(s=>{if(s.exists){cfg={...cfg,...s.data()};cfg.stamm=[...(cfg.stamm||[])]}if(!s.exists&&Array.isArray(C.KEGLER))cfg.stamm=[...C.KEGLER];render()},e=>{err='Einstellungen nicht lesbar: '+(e&&e.message||e);render()});
   db.collection('abende').onSnapshot(s=>{clearTimeout(to);loaded=true;if(err.startsWith('Die Daten'))err='';
     const m={};s.docs.forEach(d=>{m[d.id]={...JSON.parse(JSON.stringify(d.data())),id:d.id}});
     if(tmr){const r=route();const id=r.slice(6);if(abende[id])m[id]=abende[id]}

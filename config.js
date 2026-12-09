@@ -9,3 +9,5 @@ export const firebaseConfig = {
 };
 // E-Mail des gemeinsamen Vereins-Logins (Firebase Authentication > Nutzer)
 export const VEREIN_EMAIL = "verein@yogibaeren.de";
+// Startliste der Vereinskegler (gilt, bis in der App unter Einstellungen etwas geändert wird)
+export const KEGLER = [];

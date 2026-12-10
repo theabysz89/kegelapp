@@ -394,7 +394,7 @@ function makeTeams(pl,gr){const p=[...pl];for(let i=p.length-1;i>0;i--){const j=
 // Form "Spiel eintragen" (add or edit a game).
 function vDraft(a){
   const team=draft.typ==='team';
-  return `<div class="card" style="border:2px solid var(--red)">${cfg.katalog.length?`<p style="margin:0 0 6px;font-weight:600">Aus dem Spielekatalog</p><div class="chips" style="margin-bottom:14px">${cfg.katalog.map((k,i)=>`<button class="chip ${draft.titel===k.name?'on':''}" data-act="kat" data-i="${i}">${esc(k.name)}</button>`).join('')}</div>`:''}<div class="chips" style="margin-bottom:12px"><button class="chip ${team?'':'on'}" data-act="dtyp" data-v="einzel">Einzelspiel</button><button class="chip ${team?'on':''}" data-act="dtyp" data-v="team">Teamspiel</button></div>
+  return `<div class="card" style="border:2px solid var(--red)">${cfg.katalog.length?`<div style="margin-bottom:14px"><label for="dkat">Aus dem Spielekatalog</label><select id="dkat"><option value="">– Spiel auswählen –</option>${cfg.katalog.map((k,i)=>[k,i]).sort((x,y)=>x[0].name.localeCompare(y[0].name,'de')).map(([k,i])=>`<option value="${i}" ${draft.titel===k.name?'selected':''}>${esc(k.name)}${k.typ==='team'?' (Team)':''}</option>`).join('')}</select></div>`:''}<div class="chips" style="margin-bottom:12px"><button class="chip ${team?'':'on'}" data-act="dtyp" data-v="einzel">Einzelspiel</button><button class="chip ${team?'on':''}" data-act="dtyp" data-v="team">Teamspiel</button></div>
   <div class="grid"><div><label for="dt">Spiel</label><input id="dt" data-b="1" value="${esc(draft.titel)}" autocomplete="off"></div>
   <div><label for="dm">Wertung</label><select id="dm"><option value="platz" ${draft.modus==='platz'?'selected':''}>Platzierung</option><option value="hoch" ${draft.modus==='hoch'?'selected':''}>Höchster Wert gewinnt</option><option value="tief" ${draft.modus==='tief'?'selected':''}>Niedrigster Wert gewinnt</option></select></div></div>
   ${team?vTeams(a):draft.modus==='platz'?`<p style="margin:14px 0 6px;font-weight:600">Spieler in der Reihenfolge der Plätze antippen: zuerst den Ersten, dann den Zweiten und so weiter. Nochmal antippen nimmt den Platz zurück. Wer nicht angetippt wird, spielt nicht mit.</p>
@@ -497,8 +497,8 @@ function vEinst(){
   ${strafEdit.map((q,i)=>`<div class="sfrow"><div><label for="sfn${i}">Name</label><input id="sfn${i}" data-sf="${i}" data-k="name" value="${esc(q.name)}" autocomplete="off"></div><div><label for="sfc${i}">Cent</label><input id="sfc${i}" data-sf="${i}" data-k="cent" inputmode="numeric" value="${esc(q.cent)}"></div><div><label for="sfw${i}">Wer zahlt</label><select id="sfw${i}" data-sf="${i}" data-k="wer"><option value="werfer" ${q.wer!=='andere'?'selected':''}>Der Werfer</option><option value="andere" ${q.wer==='andere'?'selected':''}>Alle anderen</option></select></div><button class="ghost" data-act="sfdel" data-i="${i}" aria-label="Strafe löschen" style="padding:0">✕</button></div>`).join('')||'<p class="mut">Keine Strafen angelegt.</p>'}
   <div class="row"><button class="ghost" data-act="sfadd">+ Strafe hinzufügen</button><button class="red" data-act="sfsave">Strafen speichern</button></div></div>
 
-  <div class="card"><h3>Spielekatalog</h3><p class="mut" style="margin:4px 0 12px">Eure Spiele einmal anlegen, beim Eintragen dann nur noch antippen. Die Statistik wertet jedes Spiel einzeln aus.</p>
-  <div class="chips" style="margin-bottom:12px">${cfg.katalog.map((k,i)=>`<button class="chip" data-act="katdel" data-i="${i}" aria-label="${esc(k.name)} entfernen">${esc(k.name)} <span class="mut" style="font-size:12px">${k.typ==='team'?'Team · ':''}${MO[k.modus]||''}</span> ✕</button>`).join('')||'<span class="mut">Noch keine Spiele im Katalog.</span>'}</div>
+  <div class="card"><h3>Spielekatalog</h3><p class="mut" style="margin:4px 0 12px">Eure Spiele einmal anlegen, beim Eintragen dann nur noch aus der Liste auswählen. Die Statistik wertet jedes Spiel einzeln aus.</p>
+  <div class="chips" style="margin-bottom:12px">${cfg.katalog.map((k,i)=>[k,i]).sort((x,y)=>x[0].name.localeCompare(y[0].name,'de')).map(([k,i])=>`<button class="chip" data-act="katdel" data-i="${i}" aria-label="${esc(k.name)} entfernen">${esc(k.name)} <span class="mut" style="font-size:12px">${k.typ==='team'?'Team · ':''}${MO[k.modus]||''}</span> ✕</button>`).join('')||'<span class="mut">Noch keine Spiele im Katalog.</span>'}</div>
   <div class="grid"><div><label for="kn">Name des Spiels</label><input id="kn" autocomplete="off"></div><div><label for="km">Wertung</label><select id="km">${Object.entries(MO).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></div><div><label for="ktyp">Art</label><select id="ktyp"><option value="einzel">Einzelspiel</option><option value="team">Teamspiel</option></select></div></div>
   <div class="row" style="margin-top:12px"><button data-act="katadd">Spiel hinzufügen</button></div></div>
 
@@ -541,6 +541,9 @@ function vTermine(){
 }
 
 // The evening currently open (from the address #abend-<id>).
+// Take name, scoring mode and type (single/team) from a catalogue game into the game form.
+function applyKat(a,k){draft.titel=k.name;if(draft.modus!==k.modus){draft.modus=k.modus;draft.werte={};draft.stich={};draft.twerte={};draft.tstich={}}
+  if(k.typ==='team'){if(draft.typ!=='team'){draft.typ='team';draft.gr=draft.gr||'2t';draft.teams=draft.teams||makeTeams(a.spieler,draft.gr);draft.twerte=draft.twerte||{};draft.tstich=draft.tstich||{}}}else draft.typ='einzel'}
 function cur(){const r=route();return r.startsWith('abend-')?abende[r.slice(6)]:null}
 
 // ---------------------------------------------------------------------
@@ -572,8 +575,6 @@ document.addEventListener('click',e=>{
   case'share':{const txt=shareText(a);if(navigator.share){navigator.share({text:txt}).catch(()=>{})}else{window.open('https://wa.me/?text='+encodeURIComponent(txt),'_blank')}return}
   case'copy':{const txt=shareText(a);(navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>{flash='Kopiert';render();setTimeout(()=>{flash='';render()},2000)}).catch(()=>{flash='Kopieren nicht möglich';render()});return}
   case'undo':{if(!undoInfo)return;const u=undoInfo;undoInfo=null;toast.style.display='none';upd(abende[u.id]||u.prev,u.prev,...u.inv);break}
-  case'kat':{const k=cfg.katalog[+b.dataset.i];if(!k)break;draft.titel=k.name;if(draft.modus!==k.modus){draft.modus=k.modus;draft.werte={};draft.stich={};draft.twerte={};draft.tstich={}}
-    if(k.typ==='team'){if(draft.typ!=='team'){draft.typ='team';draft.gr=draft.gr||'2t';draft.teams=draft.teams||makeTeams(a.spieler,draft.gr)}}else draft.typ='einzel';break}
   case'payall':{const o=kasseCalc().offen[b.dataset.n];if(!o)break;o.ab.forEach(id=>{const x=abende[id];if(x)upd(x,{...x,bezahlt:{...(x.bezahlt||{}),[b.dataset.n]:true}},FP('bezahlt',b.dataset.n),true)});break}
   case'kadd':{const dt=document.getElementById('kd').value||today(),tx=(document.getElementById('kt').value||'').trim(),v=num(document.getElementById('kb').value),art=document.getElementById('ka').value;
     if(!tx||v==null||v<=0){flash='Bitte Beschreibung und Betrag eintragen.';render();flash='';return}
@@ -662,7 +663,10 @@ document.addEventListener('input',e=>{const el=e.target,a=cur();
     const{rel}=abendRes(x);if(!rel.length)render()}
 });
 // Drop-down lists (e.g. year in the statistics).
-document.addEventListener('change',e=>{if(e.target.id==='sj'){statJahr=e.target.value;render();return}if(e.target.id==='dm'&&draft&&draft.modus!==e.target.value){const was=draft.modus==='platz';draft.modus=e.target.value;if(was!==(draft.modus==='platz')){draft.werte={};draft.stich={};draft.twerte={};draft.tstich={}}render()}});
+document.addEventListener('change',e=>{if(e.target.id==='sj'){statJahr=e.target.value;render();return}
+  // Game catalogue drop-down in the game form (sorted A–Z; the value is the position in cfg.katalog)
+  if(e.target.id==='dkat'&&draft){const k=cfg.katalog[+e.target.value];if(e.target.value!==''&&k){applyKat(cur(),k);render()}return}
+  if(e.target.id==='dm'&&draft&&draft.modus!==e.target.value){const was=draft.modus==='platz';draft.modus=e.target.value;if(was!==(draft.modus==='platz')){draft.werte={};draft.stich={};draft.twerte={};draft.tstich={}}render()}});
 addEventListener('hashchange',()=>{draft=null;closing=false;strafEdit=null;tOpen=false;neu=null;armed='';render();scrollTo(0,0)});
 
 // ---------------------------------------------------------------------

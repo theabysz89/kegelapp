@@ -1,10 +1,65 @@
 # Kegelapp – Die Yogi-Bären
 
-Web-App für den Kegelabend: Spieler, Einzel- und Teamspiele mit Platzierungspunkten, verlorene Spiele, Gossen, offener Kreis, Abrechnung und Gesamtwertung.
+Web app for our bowling evenings: players and guests, individual and team games with placement points, lost games, penalties (Gosse, Offener Kreis, ...), cash book, planned dates, statistics and export.
 
-- `index.html` – die App
-- `config.js` – Firebase-Zugangsdaten und E-Mail des Vereins-Logins
-- `fb.js` – gebündeltes Firebase-SDK (13.3.0)
-- `logo.svg` – Vereinslogo
+Live: https://theabysz89.github.io/kegelapp/
 
-Gehostet über GitHub Pages, Daten in Firebase Firestore (Login mit gemeinsamem Vereins-Passwort).
+## How it works (the big picture)
+
+```
+ Phone / iPad / PC                      Google Firebase (online)
+ ┌──────────────────────┐   login     ┌──────────────────────────┐
+ │ index.html           │ ──────────▶ │ Authentication           │
+ │  (the app, runs in   │             │  one club login          │
+ │   the browser)       │   read /    ├──────────────────────────┤
+ │                      │ ◀── write ─▶│ Firestore database       │
+ └──────────────────────┘   live      │  abende, config, kasse,  │
+        ▲                             │  termine                 │
+        │ files served by             └──────────────────────────┘
+ GitHub Pages (this repository)
+```
+
+- **GitHub** stores the files and serves them as a website (GitHub Pages). Every change pushed to `main` is live after 1–2 minutes.
+- **Firebase** stores the data and handles the login. Only the club account can read or write (security rules in Firebase).
+- There is no server of our own. All the logic runs in the browser.
+
+## Files
+
+| File | What it is | Edit it? |
+|---|---|---|
+| `index.html` | The whole app: design (CSS), page skeleton (HTML) and logic (JavaScript). Read the comments, they explain each section. | yes |
+| `config.js` | Address of our Firebase project. Not secret. | rarely |
+| `fb.js` | The Firebase library, packed into one file. Machine-generated, unreadable on purpose. | no |
+| `logo.svg` | Club logo. | if the logo changes |
+
+## Where to find things in index.html
+
+The JavaScript part is divided into numbered sections (search for `// 1)`, `// 2)` and so on):
+
+1. **Load building blocks**: Firebase and config
+2. **App state**: variables that remember what is loaded or open
+3. **Small helpers**: formatting dates, euros, numbers
+4. **Scoring**: points per place, lost games, penalties, evening totals
+5. **Saving**: writes only changed fields, so several phones can enter data at the same time
+6. **Display**: one function per page (`vStart`, `vAbend`, `vKasse`, `vStat`, `vEinst`, ...)
+7. **User actions**: what happens when a button is tapped (`data-act="..."`)
+8. **Startup**: connect to Firebase, login, live updates
+
+## Data in the database
+
+| Collection | Contents |
+|---|---|
+| `abende/{id}` | One evening: date, players, guests, games, penalty counts, who has paid, closed yes/no |
+| `config/app` | Settings: player list, penalties, game catalogue, price of a lost game |
+| `kasse/{id}` | Cash book entries (amount in cents, negative = expense) |
+| `termine/{id}` | Planned dates with replies |
+
+Amounts are always stored in **cents** (e.g. `50` = 0,50 €) to avoid rounding errors.
+
+## Making a small change yourself
+
+1. Open `index.html` on GitHub and click the pencil icon (Edit).
+2. Change for example a text in quotes, such as `'Abend starten'`.
+3. Click **Commit changes**. After 1–2 minutes the change is live.
+
+If something breaks, every earlier version is kept under **History** and can be restored. A backup of all data can be downloaded in the app under Einstellungen > Export.

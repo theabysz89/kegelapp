@@ -10,12 +10,28 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#ffffff">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<!--
+  ======================================================================
+  KEGELAPP "DIE YOGI-BÄREN" – how this file is organised
+  ======================================================================
+  The whole app lives in this one file. It has three parts:
+    1. <style>  ... </style>   Appearance (colours, fonts, spacing) = CSS
+    2. <body>   ... <main>     Page skeleton: header with logo and menu
+    3. <script> ... </script>  The logic (JavaScript): calculating,
+                               displaying, saving. This is the biggest part.
+  The data is not stored here but online in Firebase (Firestore database).
+  Comments are written between <!-- and --> in HTML, between /* and */
+  in CSS, and after // in JavaScript. The browser ignores them.
+  The texts shown in the app are German on purpose; only comments are English.
+  ======================================================================
+-->
 <style>
-/* VOICE: moderne Vereins-App, schnell und klar am Handy an der Bahn
-   IDEA: eine native App mit Tab-Leiste, Karten und großen Zählern, das Vereinslogo als Absender
-   PICTURE: die Liste selbst: Karten mit Spielern, Zählern und dem roten Siegerfeld
-   COLOUR and TYPE: Weiß und helles Grau, kräftiges Rot als einziger Akzent; Plus Jakarta Sans
-   LAYOUT: eine Spalte bis 960px, oben Kopfleiste, auf dem Handy Tab-Leiste unten */
+/* DESIGN NOTES
+   Look: modern club app, fast and clear on a phone at the lane.
+   Colours: white and light grey, bright red (#e30613) as the only accent. Font: Plus Jakarta Sans.
+   Layout: one column up to 960px wide, header at the top; on phones the tab bar sits at the bottom.
+   The variables in :root below (--red, --bg, ...) define all colours in one place.
+   light-dark(a,b) = colour a in light mode, b in dark mode. */
 :root{color-scheme:light dark;--bg:light-dark(#f3f4f6,#0e0f12);--surf:light-dark(#ffffff,#181a1f);--ink:light-dark(#111318,#f2f3f5);--mut:light-dark(#6b7280,#9ca3af);--line:light-dark(#e5e7eb,#2a2d34);--soft:light-dark(#f3f4f6,#22252b);--red:#e30613;--redSoft:light-dark(#fde7e9,#3a1215);--redInk:light-dark(#c00511,#ff6b74);--ok:light-dark(#15803d,#4ade80);--sh:0 1px 2px rgba(16,24,40,.06),0 4px 16px rgba(16,24,40,.06)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -93,6 +109,8 @@ th{font-size:13px;color:var(--mut);font-weight:600}td.n,th.n{text-align:right;wh
   table{font-size:14px}
 }
 </style>
+<!-- Visible part starts here: header with logo and the four menu items.
+     The links (#kasse, #statistik ...) only change the address; the app then shows the matching page. -->
 </head>
 <body>
 <header class="band"><div class="wrap">
@@ -100,24 +118,64 @@ th{font-size:13px;color:var(--mut);font-weight:600}td.n,th.n{text-align:right;wh
 <div class="brand"><h1>Yogi-Bären</h1><small>Kegelabend</small></div>
 <nav><a href="#" id="n-start"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>Abende</a><a href="#kasse" id="n-kasse"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="14" rx="3"/><path d="M3 10h18M16 15h2M6 6l9-3 1 3"/></svg>Kasse</a><a href="#statistik" id="n-stat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/></svg>Statistik</a><a href="#einstellungen" id="n-einst"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Einstellungen</a></nav>
 </div></header>
+<!-- The JavaScript below writes the current page into this <main> element. -->
 <main id="app"><div class="band"><div class="wrap"><p class="mut" id="lade">Lade gespeicherte Abende …</p></div></div></main>
+<!-- ===================== LOGIC (JavaScript) ===================== -->
 <script type="module">
+// ---------------------------------------------------------------------
+// 1) LOAD BUILDING BLOCKS
+//    fb.js     = Firebase (database + login), pre-packaged, do not edit
+//    config.js = address of our Firebase project
+// ---------------------------------------------------------------------
 import * as F from './fb.js';
 import * as C from './config.js';
 const {firebaseConfig}=C;
 {
+// ---------------------------------------------------------------------
+// 2) APP STATE
+//    These variables remember what is currently loaded or open.
+//    abende  = all bowling evenings from the database (by id)
+//    cfg     = settings: player list (stamm), penalties (strafen),
+//              game catalogue (katalog), price of a lost game (cv, cents)
+//    kasse   = cash book entries, termine = planned dates
+//    neu     = the evening currently being created (otherwise null)
+//    draft   = the game currently being entered (otherwise null)
+//    armed   = remembers that "Löschen" was tapped once (confirm step)
+// ---------------------------------------------------------------------
+// The element every page is drawn into:
 const app=document.getElementById('app');
+// Default penalties if nothing is configured yet (amounts in cents).
+// wer:'werfer' = the thrower pays, wer:'andere' = everyone else pays (Offener Kreis).
 const DEF_STRAFEN=[{id:'gossen',name:'Gosse',cent:10,wer:'werfer'},{id:'kreis',name:'Offener Kreis',cent:5,wer:'andere'}];
 let kasse={},termine={},curStrafe=null,undoInfo=null,undoTmr=null,strafEdit=null,tOpen=false,flash='';
 let db=null,abende={},cfg={cv:50,cg:10,ck:5,ungerade:'ab',stamm:[],strafen:DEF_STRAFEN.map(x=>({...x})),katalog:[]},loaded=false,err='',neu=null,draft=null,armed='',closing=false,closeErr='',statSort='gossen',statJahr='alle';
+// ---------------------------------------------------------------------
+// 3) SMALL HELPERS
+// ---------------------------------------------------------------------
+// esc: makes text safe to display (e.g. names containing < or &)
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// eur: 150 (cents) -> "1,50 €"
 const eur=c=>(c/100).toLocaleString('de-DE',{style:'currency',currency:'EUR'});
+// num: input "2,5" -> number 2.5 (empty -> null)
 const num=v=>{if(v===''||v==null)return null;const n=parseFloat(String(v).replace(',','.'));return isFinite(n)?n:null};
+// today: today's date as "2026-12-10" (the format we store)
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+// fdat: "2026-12-10" -> "10.12.2026" (the format we display)
 const fdat=s=>{const[y,m,d]=String(s).split('-');return d+'.'+m+'.'+y};
+// lossCount: how many of m players lose (bottom half).
+// Odd number of players: 'ab' = smaller half loses, 'auf' = larger half loses.
 const lossCount=(m,u)=>u==='auf'?Math.ceil(m/2):Math.floor(m/2);
 
-// Platzierung: vals {name:Wert}, stich {name:Auswerf-Ergebnis}; hoch=true heißt höchster Wert gewinnt
+// ---------------------------------------------------------------------
+// 4) SCORING – the heart of the app
+//    rank      = order of finish in one game (including ties)
+//    teamRes   = result of a team game
+//    gameRes   = result of one game: points (1st place = number of players,
+//                2nd place = one less ...) and who "lost" the game
+//    abendRes  = totals for the whole evening: points, lost games,
+//                penalties, amount owed per person, ranking
+// ---------------------------------------------------------------------
+// Ranking: vals {name:value}, stich {name:Auswerfen result (tie-break)}; hoch=true means highest value wins
 function rank(names,vals,stich,hoch){
   const p=names.filter(n=>vals[n]!=null);
   const s=n=>stich&&num(stich[n])!=null?num(stich[n]):-Infinity;
@@ -131,8 +189,8 @@ function rank(names,vals,stich,hoch){
 }
 const tName=i=>'Team '+(i+1);
 const fp=x=>String(Math.round(x*10)/10).replace('.',',');
-// Teamspiel: jedes Team belegt einen Block von Plätzen. Jeder Spieler bekommt die Punkte des besten Platzes im Block
-// (n minus Spieler in besseren Teams). Verloren hat ein Team, dessen mittlerer Platz in der unteren Hälfte liegt.
+// Team game: each team takes a block of places. Every member gets the points of the best place in that block
+// (n minus the number of players in better teams). A team loses if its middle place is in the bottom half.
 function teamRes(a,g){
   const teams=(g.teams||[]).map(t=>t.filter(n=>a.spieler.includes(n))).filter(t=>t.length);
   const ids=teams.map((_,i)=>'t'+i),vals={};ids.forEach((id,i)=>vals[id]=num(g.twerte?.[i]));
@@ -146,18 +204,22 @@ function teamRes(a,g){
   const ties=[...new Set(out.filter(o=>o.tie).map(o=>o.rank))].map(k=>out.filter(o=>o.rank===k).map(o=>o.i));
   return{r,ties:ties.map(x=>x.map(tName)),tties:ties,tr:out,teams};
 }
+// Result of a single game (individual or team).
 function gameRes(a,g){
   if(g.typ==='team')return teamRes(a,g);
   const vals={};a.spieler.forEach(n=>vals[n]=num(g.werte?.[n]));
   const r=rank(a.spieler,vals,g.stich,g.modus==='hoch');const m=r.length,lc=lossCount(m,a.ungerade);
   r.forEach(o=>o.verloren=o.rank>m-lc);
-  // Gleichstand nur relevant, wenn er Punkte oder verlorenes Spiel betrifft (immer, da Punkte je Platz verschieden)
+  // A tie always matters here, because every place is worth different points
   const ties=[...new Set(r.filter(o=>o.tie).map(o=>o.rank))].map(k=>r.filter(o=>o.rank===k).map(o=>o.name));
   return{r,ties};
 }
+// Which penalties applied on this evening? (Older evenings only knew Gosse and Kreis.)
 const strafenOf=a=>a.strafen||[{id:'gossen',name:'Gosse',cent:a.cg??10,wer:'werfer'},{id:'kreis',name:'Offener Kreis',cent:a.ck??5,wer:'andere'}];
+// How often did player nm get penalty sid on evening a?
 const cnt=(a,sid,nm)=>(a.z?.[sid]?.[nm]||0)+((sid==='gossen'||sid==='kreis')&&a[sid]&&typeof a[sid]==='object'?(a[sid][nm]||0):0);
 const isGosse=x=>x.id==='gossen'||/goss/i.test(x.name),isKreis=x=>x.id==='kreis'||/kreis/i.test(x.name);
+// Evening totals: points, costs, ranking, ties.
 function abendRes(a){
   const S=strafenOf(a);
   const t={};a.spieler.forEach(n=>{const x=t[n]={punkte:0,verloren:0,spiele:0,z:{},sf:0};S.forEach(q=>x.z[q.id]=cnt(a,q.id,n));
@@ -176,28 +238,39 @@ function abendRes(a){
   return{t,r,rel,relRaw,offen};
 }
 
+// ---------------------------------------------------------------------
+// 5) SAVING TO THE DATABASE
+// ---------------------------------------------------------------------
 const queue=[];let busy=false;
 function persist(path,data){queue.push([path,data]);run()}
 async function run(){if(busy||!queue.length)return;busy=true;const[p,d]=queue.shift();
   try{if(db){if(d===null)await db.doc(p).delete();else await db.doc(p).set(d)}err=''}catch(e){err='Speichern fehlgeschlagen: '+(e&&e.message||e)}
   busy=false;if(err)render();run()}
-// Einzelne Felder speichern, damit gleichzeitige Eingaben auf mehreren Geräten sich nicht überschreiben
+// Only changed fields are saved, so several phones typing at once don't overwrite each other
 const FP=(...p)=>new F.FieldPath(...p);
 let tmr=null,pend={},pendId=null,cfgExists=false;
+// Tie-break values are collected and saved after a 0.6 s typing pause.
 function flushStich(){clearTimeout(tmr);tmr=null;const pr=[];for(const k in pend)pr.push(FP('schlussStich',k),pend[k]);pend={};if(db&&pr.length)db.doc('abende/'+pendId).update(...pr)}
 function saveLater(a,nm,v){abende[a.id]=a;pend[nm]=v;pendId=a.id;clearTimeout(tmr);tmr=setTimeout(flushStich,600)}
+// upd: change an evening locally and update the given fields in the database.
 function upd(a,local,...pairs){flushStich();abende[a.id]=local;if(db)db.doc('abende/'+a.id).update(...pairs)}
+// cfgMerge: save settings (only the parts passed in).
 function cfgMerge(d){if(db)db.doc('config/app').merge(d)}
+// The small bar at the bottom with "Rückgängig" (undo) after the last action.
 const toast=document.createElement('div');toast.id='toast';toast.setAttribute('role','status');document.body.appendChild(toast);
 function showToast(){toast.innerHTML=`<span>${esc(undoInfo.label)}</span><button data-act="undo">Rückgängig</button>`;toast.style.display='flex';clearTimeout(undoTmr);undoTmr=setTimeout(()=>{toast.style.display='none';undoInfo=null},9000)}
+// doUpd: like upd, but remembers how to undo it.
 function doUpd(a,local,label,pairs,inv){undoInfo={id:a.id,prev:a,inv,label};upd(a,local,...pairs);showToast()}
+// Export: download a file (CSV for Excel, JSON as a backup).
 function dl(name,data,type){const blob=new Blob([data],{type});const u=URL.createObjectURL(blob);const l=document.createElement('a');l.href=u;l.download=name;document.body.appendChild(l);l.click();setTimeout(()=>{URL.revokeObjectURL(u);l.remove()},1500)}
 function csv(rows){return '\ufeff'+rows.map(r=>r.map(v=>{v=String(v??'');return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}).join(';')).join('\r\n')}
 const ce=c=>(c/100).toFixed(2).replace('.',',');
+// Cash: what each person still owes and the total collected.
 function kasseCalc(){const offen={};let ein=0;
   Object.values(abende).filter(a=>a.abgeschlossen).forEach(a=>{const{t}=abendRes(a);a.spieler.forEach(n=>{const b=t[n].betrag;if(!b)return;if(a.bezahlt?.[n])ein+=b;else{const o=offen[n]??={sum:0,ab:[],gast:true};o.sum+=b;o.ab.push(a.id);if(!isG(a,n))o.gast=false}})});
   const buch=Object.values(kasse).sort((x,y)=>(y.datum+y.id).localeCompare(x.datum+x.id));const bsum=buch.reduce((u,k)=>u+(k.cent||0),0);
   return{offen,ein,buch,bsum,stand:ein+bsum}}
+// Text with the evening's result for WhatsApp etc.
 function shareText(a){const{t,r}=abendRes(a),n=r.length,L=[`🎳 Yogi-Bären – Kegelabend vom ${fdat(a.datum)}`,''];
   if(n){L.push(`🏆 Sieger: ${r[0].name} (${fp(t[r[0].name].punkte)} Punkte)`);if(n>2)L.push(`Vorletzter: ${r[n-2].name}`);if(n>1)L.push(`Letzter: ${r[n-1].name}`)}
   L.push('','💶 Abrechnung:');r.forEach(o=>L.push(`${o.rank}. ${o.name}${isG(a,o.name)?' (Gast)':''}: ${eur(t[o.name].betrag)}${a.bezahlt?.[o.name]?' ✅':''}`));
@@ -205,14 +278,23 @@ function shareText(a){const{t,r}=abendRes(a),n=r.length,L=[`🎳 Yogi-Bären –
   const S=strafenOf(a),st=S.map(q=>{const w=a.spieler.filter(nm=>t[nm].z[q.id]>0).sort((x,y)=>t[y].z[q.id]-t[x].z[q.id]);const tot=w.reduce((u,nm)=>u+t[nm].z[q.id],0);return tot?`${q.name}: ${tot} (${w.map(nm=>nm+' '+t[nm].z[q.id]).join(', ')})`:''}).filter(Boolean);
   if(st.length)L.push('','📋 Strafen:',...st);
   L.push('',`${(a.spiele||[]).length} Spiele gespielt`);return L.join('\n')}
+// Add a new player to the fixed player list.
 function addStamm(nm){if(!cfg.stamm.includes(nm)){cfg.stamm=[...cfg.stamm,nm];cfgMerge({stamm:cfgExists?F.arrayUnion(nm):cfg.stamm})}}
 
+// ---------------------------------------------------------------------
+// 6) DISPLAY
+//    Principle: after every change, the current page is rebuilt as HTML
+//    text (the v... functions) and inserted into <main> (render).
+//    keep() makes sure the cursor stays in the input field while doing so.
+// ---------------------------------------------------------------------
 function keep(fn){const el=document.activeElement,id=el&&el.id;let s=null;try{s=el.selectionStart}catch(e){}
   const typed={};document.querySelectorAll('#app input[id]:not([type=password])').forEach(i=>{if(i.value!==i.defaultValue&&!Object.keys(i.dataset).length)typed[i.id]=i.value});fn();
   for(const k in typed){const i=document.getElementById(k);if(i&&!Object.keys(i.dataset).length)i.value=typed[k]}
   if(id){const e=document.getElementById(id);if(e){e.focus();try{if(s!=null)e.setSelectionRange(s,s)}catch(x){}}}}
 
+// Which page? It's the part after # in the address, e.g. #statistik.
 function route(){return location.hash.slice(1)}
+// render: pick the right page and show it.
 function render(){keep(()=>{
   const r=route();['start','kasse','stat','einst'].forEach(k=>document.getElementById('n-'+k).classList.toggle('on',(k==='start'&&(!r||r.startsWith('abend-')))||(k==='kasse'&&r==='kasse')||(k==='stat'&&(r==='statistik'||r==='gesamt'))||(k==='einst'&&r==='einstellungen')));
   let h='';
@@ -225,6 +307,7 @@ function render(){keep(()=>{
   app.innerHTML=h;
 })}
 
+// Page "Abende": create a new evening, upcoming dates, list of past evenings.
 function vStart(){
   const list=Object.values(abende).sort((x,y)=>(y.datum+y.id).localeCompare(x.datum+x.id));
   let h=`<section class="band lane"><div class="wrap">`;
@@ -245,12 +328,13 @@ function vStart(){
   return h+`</div></section>`;
 }
 
+// Page for one evening: standings, penalties, games, closing the evening.
 function vAbend(a){
   const{t,r,rel,relRaw,offen}=abendRes(a),ro=a.abgeschlossen,n=r.length;
   let h=`<section class="band lane"><div class="wrap"><div class="row" style="justify-content:space-between"><div><h2 style="margin:0">Abend vom ${fdat(a.datum)}</h2>
   <p style="margin:4px 0 0">${a.spieler.map(n=>esc(n)+(isG(a,n)?' (Gast)':'')).join(', ')}</p><p style="margin:2px 0 0;font-size:14px;opacity:.8">Verlorenes Spiel ${eur(a.cv)}${strafenOf(a).map(q=>` · ${esc(q.name)} ${eur(q.cent)}${q.wer==='andere'?' an alle anderen':''}`).join('')} · ${a.ungerade==='auf'?'bei ungerader Zahl verliert die größere Hälfte':'bei ungerader Zahl verliert die kleinere Hälfte'}</p></div>
   ${ro?'<span class="tag">abgeschlossen</span>':''}</div></div></section>`;
-  // Auswertung
+  // Standings table
   h+=`<section class="band"><div class="wrap"><h2>${ro?'Ergebnis':'Zwischenstand'}</h2>`;
   if(!(a.spiele||[]).length)h+=`<p class="mut">Noch keine Spiele eingetragen.</p>`;
   else{
@@ -268,13 +352,13 @@ function vAbend(a){
     <p style="margin:12px 0 0">In die Kasse: <span class="total">${eur(tot)}</span>${paid?` <span class="mut">· davon bezahlt ${eur(paid)}</span>`:''}</p>
     <div class="row" style="margin-top:12px"><button data-act="share">Abrechnung teilen</button><button class="ghost" data-act="copy">Text kopieren</button>${flash?`<span class="ok">${esc(flash)}</span>`:''}</div>`}
   h+=`</div></section>`;
-  // Strafen-Zähler
+  // Penalty counters (Gosse, Offener Kreis, ...)
   const S=strafenOf(a);
   if(S.length){const cs=S.find(q=>q.id===curStrafe)||S[0];
     h+=`<section class="band" style="padding-top:0"><div class="wrap"><h2>Strafen</h2><div class="chips" style="margin-bottom:10px">${S.map(q=>{const tot=a.spieler.reduce((u,nm)=>u+cnt(a,q.id,nm),0);return`<button class="chip ${q.id===cs.id?'on':''}" data-act="sfsel" data-s="${esc(q.id)}">${esc(q.name)}${tot?` · ${tot}`:''}</button>`}).join('')}</div>
     <p class="mut" style="margin:0 0 12px">${cs.wer==='andere'?`Beim Werfer eintragen. Jeder andere Spieler zahlt ${eur(cs.cent)}.`:`Beim Werfer eintragen. Kostet ${eur(cs.cent)}.`}</p>
     <div class="gos">${a.spieler.map((nm,i)=>`<div class="card"><span class="nm">${esc(nm)}</span>${ro?'':`<button class="ghost" data-act="cm" data-s="${esc(cs.id)}" data-i="${i}" aria-label="${esc(cs.name)} abziehen bei ${esc(nm)}">−</button>`}<span class="ct">${cnt(a,cs.id,nm)}</span>${ro?'':`<button data-act="cp" data-s="${esc(cs.id)}" data-i="${i}" aria-label="${esc(cs.name)} für ${esc(nm)}">+</button>`}</div>`).join('')}</div></div></section>`}
-  // Spiele
+  // List of games
   h+=`<section class="band" style="padding-top:0"><div class="wrap"><div class="row" style="justify-content:space-between;margin-bottom:12px"><h2 style="margin:0">Spiele (${(a.spiele||[]).length})</h2>${ro||draft?'':'<button class="red" data-act="gneu">Spiel eintragen</button>'}</div>`;
   if(draft&&!draft.id)h+=vDraft(a);
   [...(a.spiele||[])].reverse().forEach(g=>{
@@ -287,7 +371,7 @@ function vAbend(a){
     ${ties.length?`<div class="warn">Gleichstand: ${ties.map(x=>x.map(esc).join(' / ')).join('; ')}. Bitte auswerfen.</div>`:''}
     <div class="scroll"><table><thead><tr><th>Platz</th><th>Spieler</th>${g.modus==='platz'?'':'<th class="n">Ergebnis</th>'}<th class="n">Punkte</th><th></th></tr></thead><tbody>${gr.map(o=>`<tr><td>${o.rank}.</td><td>${esc(o.name)}</td>${g.modus==='platz'?'':`<td class="n">${esc(String(o.wert).replace('.',','))}${num(g.stich?.[o.name])!=null?` <span class="mut">(A ${esc(g.stich[o.name])})</span>`:''}</td>`}<td class="n">${o.punkte}</td><td>${o.verloren?'<span class="tag">verloren</span>':''}</td></tr>`).join('')}</tbody></table></div></div>`});
   h+=`</div></section>`;
-  // Aktionen
+  // Buttons: close evening, share, delete
   h+=`<section class="band lane"><div class="wrap"><div class="row">`;
   if(ro)h+=`<button class="ghost" data-act="auf" style="color:inherit;border-color:currentColor">Abend wieder öffnen</button>`;
   else h+=`<button class="red" data-act="zu" ${(a.spiele||[]).length?'':'disabled'}>Abend abschließen</button>
@@ -297,10 +381,12 @@ function vAbend(a){
   return h;
 }
 
+// Team games: team types and random draw (makeTeams shuffles the players).
 const GR={'2t':'2 Teams','2er':'Zweierteams','3er':'Dreierteams'};
 function makeTeams(pl,gr){const p=[...pl];for(let i=p.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[p[i],p[j]]=[p[j],p[i]]}
   const n=p.length,k=Math.max(2,gr==='2t'?2:gr==='2er'?Math.floor(n/2):Math.round(n/3));const t=Array.from({length:Math.min(k,n)},()=>[]);
   p.forEach((x,i)=>t[i%t.length].push(x));return t}
+// Form "Spiel eintragen" (add or edit a game).
 function vDraft(a){
   const team=draft.typ==='team';
   return `<div class="card" style="border:2px solid var(--red)">${cfg.katalog.length?`<p style="margin:0 0 6px;font-weight:600">Aus dem Spielekatalog</p><div class="chips" style="margin-bottom:14px">${cfg.katalog.map((k,i)=>`<button class="chip ${draft.titel===k.name?'on':''}" data-act="kat" data-i="${i}">${esc(k.name)}</button>`).join('')}</div>`:''}<div class="chips" style="margin-bottom:12px"><button class="chip ${team?'':'on'}" data-act="dtyp" data-v="einzel">Einzelspiel</button><button class="chip ${team?'on':''}" data-act="dtyp" data-v="team">Teamspiel</button></div>
@@ -313,11 +399,13 @@ function vDraft(a){
   <div id="vs">${vVor(a)}</div>
   <div class="row" style="margin-top:14px"><button class="red" data-act="gok">Spiel speichern</button><button class="ghost" data-act="gab">Abbrechen</button>${draft.id?`<button class="ghost" data-act="gdel" style="margin-left:auto">${armed==='g'+draft.id?'Wirklich löschen?':'Spiel löschen'}</button>`:''}</div></div>`;
 }
+// Show teams in the form and move players between them.
 function vTeams(a){
   return `<p style="margin:14px 0 6px;font-weight:600">Teams zufällig bilden</p><div class="chips">${Object.entries(GR).map(([k,v])=>`<button class="chip ${draft.gr===k?'on':''}" data-act="tgr" data-v="${k}">${v}</button>`).join('')}<button class="ghost" data-act="tgr" data-v="${draft.gr}">Neu mischen</button></div>
   <p class="mut" style="margin:8px 0">Einen Namen antippen, um den Spieler ins nächste Team zu schieben. Dann das Ergebnis je Team eintragen.</p>
   <div class="grid">${draft.teams.map((t,i)=>`<div class="card" style="margin:0"><label for="tw${i}">${tName(i)}</label><div class="chips" style="margin-bottom:8px">${t.map(nm=>`<button class="chip" data-act="tmv" data-t="${i}" data-n="${esc(nm)}">${esc(nm)}</button>`).join('')||'<span class="mut">leer</span>'}</div>${draft.modus==='platz'?`<button class="chip ${num(draft.twerte[i])!=null?'on':''}" data-act="tpl" data-t="${i}">${num(draft.twerte[i])!=null?draft.twerte[i]+'. Platz':'Platz vergeben'}</button>`:`<input id="tw${i}" inputmode="decimal" data-tw="${i}" value="${esc(draft.twerte[i]??'')}" autocomplete="off" placeholder="Ergebnis">`}</div>`).join('')}</div>${draft.modus==='platz'?'<p class="mut" style="margin:8px 0 0">Teams in der Reihenfolge der Plätze antippen.</p>':''}`;
 }
+// Live preview of the game result while entering it.
 function vVor(a){
   const raw=gameRes(a,{...draft,stich:{},tstich:{}});
   if(draft.typ==='team'){const{tr}=gameRes(a,draft),tties=raw.tties;let h='';
@@ -331,9 +419,11 @@ function vVor(a){
   return h;
 }
 
+// isG: is n a guest on evening a? (Guests don't count in statistics.)
 const isG=(a,n)=>(a.gaeste||[]).includes(n);
 const pct=x=>Math.round(x*100)+' %';
 const f1=x=>(Math.round(x*10)/10).toLocaleString('de-DE');
+// Page "Statistik": records, season table, chart, per-game stats, table.
 function vStat(){
   const all=Object.values(abende).filter(a=>a.abgeschlossen);
   const jahre=[...new Set(all.map(a=>String(a.datum).slice(0,4)))].sort().reverse();
@@ -364,10 +454,10 @@ function vStat(){
     ['Dauerkegler','meiste Abende dabei',top('abende',v=>v+' von '+ab.length+' Abenden')],
   ].filter(x=>x[2]);
   h+=`<div class="pod" style="grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:10px">${rec.map(([t,d,x],i)=>`<div class="${i===0?'win':''}" style="padding:12px 14px"><span>${t}</span><b style="font-size:20px">${x.n.map(esc).join(', ')}</b><span style="font-size:14px">${esc(x.v)}</span><br><span style="font-size:12px;opacity:.75">${d}</span></div>`).join('')}</div>`;
-  // Jahreswertung
+  // Season table (points per year)
   const jw=[...P].sort((x,y)=>y.punkte-x.punkte||y.asiege-x.asiege);
   h+=`<h2 style="margin-top:20px">${statJahr==='alle'?'Gesamtwertung':'Jahreswertung '+esc(statJahr)}</h2><div class="scroll"><table><thead><tr><th>Platz</th><th>Kegler</th><th class="n">Punkte</th><th class="n">Abendsiege</th><th class="n">Letzte 2</th><th class="n">Anwesenheit</th></tr></thead><tbody>${jw.map((x,i)=>`<tr><td>${i+1}.</td><td><b>${esc(x.n)}</b>${i===0?' 🏆':''}</td><td class="n">${fp(x.punkte)}</td><td class="n">${x.asiege}</td><td class="n">${x.letzte}</td><td class="n">${pct(x.anw)}</td></tr>`).join('')}</tbody></table></div>`;
-  // Verlauf
+  // Line chart: cumulative points over the evenings
   const evs=[...ab].sort((x,y)=>x.datum.localeCompare(y.datum)),names=jw.map(x=>x.n);
   if(evs.length>=2){const COL=['#e30613','#2563eb','#16a34a','#d97706','#7c3aed','#0891b2','#db2777','#4b5563','#65a30d','#9333ea','#0f766e','#b45309'];
     const cum={};names.forEach(n=>cum[n]=[0]);evs.forEach(a=>{const{t}=abendRes(a);names.forEach(n=>{const l=cum[n];l.push(l[l.length-1]+(t[n]&&!isG(a,n)?t[n].punkte:0))})});
@@ -377,7 +467,7 @@ function vStat(){
     <text x="${X(0)}" y="${H-8}" font-size="22" fill="var(--mut)">Start</text><text x="${X(evs.length)}" y="${H-8}" text-anchor="end" font-size="22" fill="var(--mut)">${fdat(evs[evs.length-1].datum)}</text>
     ${names.map((n,i)=>`<polyline fill="none" stroke="${COL[i%COL.length]}" stroke-width="${i===0?3.5:2.2}" stroke-linejoin="round" points="${cum[n].map((v,k)=>X(k).toFixed(1)+','+Y(v).toFixed(1)).join(' ')}"/>`).join('')}</svg>
     <div class="legend">${names.map((n,i)=>`<span><i style="background:${COL[i%COL.length]}"></i>${esc(n)}</span>`).join('')}</div></div>`}
-  // Spiele
+  // Statistics per game
   const gs={};ab.forEach(a=>(a.spiele||[]).forEach(g=>{const k=String(g.titel||'').trim();if(!k||/^(spiel|teamspiel)( \d+)?$/i.test(k))return;const x=gs[k.toLowerCase()]??={n:k,c:0,w:{}};x.c++;gameRes(a,g).r.forEach(o=>{if(o.rank===1&&!isG(a,o.name))x.w[o.name]=(x.w[o.name]||0)+1})}));
   const GL=Object.values(gs).sort((x,y)=>y.c-x.c);
   if(GL.length)h+=`<h2 style="margin-top:24px">Statistik pro Spiel</h2><div class="scroll"><table><thead><tr><th>Spiel</th><th class="n">Gespielt</th><th>Meiste Siege</th></tr></thead><tbody>${GL.map(x=>{const m=Math.max(0,...Object.values(x.w));const w=Object.keys(x.w).filter(n=>x.w[n]===m);return`<tr><td><b>${esc(x.n)}</b></td><td class="n">${x.c}×</td><td>${m?w.map(esc).join(', ')+` (${m}×)`:'–'}</td></tr>`}).join('')}</tbody></table></div>`;
@@ -387,6 +477,7 @@ function vStat(){
   h+=`<h2 style="margin-top:20px">Alle Werte</h2><p class="mut" style="margin:-6px 0 10px;font-size:14px">Auf eine Spaltenüberschrift tippen, um danach zu sortieren.</p><div class="scroll"><table><thead><tr>${cols.map(([k,l],i)=>`<th class="${i?'n':''}"><button class="ghost" data-act="ssort" data-k="${k}" style="min-height:32px;padding:4px 8px;font-size:13px;box-shadow:none;${statSort===k?'color:var(--red)':''}">${l}${statSort===k?' ↓':''}</button></th>`).join('')}</tr></thead><tbody>${rows.map(x=>`<tr>${cols.map(([k],i)=>i?`<td class="n">${fm[k]?fm[k](x[k]):fp(x[k])}</td>`:`<td><b>${esc(x.n)}</b></td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
   return h+`</div></section>`;
 }
+// Page "Einstellungen": amounts, penalties, players, game catalogue, export, logout.
 function vEinst(){
   if(!strafEdit)strafEdit=cfg.strafen.map(q=>({...q}));
   const MO={platz:'Platzierung',hoch:'Höchster Wert gewinnt',tief:'Niedrigster Wert gewinnt'};
@@ -416,6 +507,7 @@ function vEinst(){
   </div></section>`;
 }
 
+// Page "Kasse": open amounts per person and cash book.
 function vKasse(){
   const k=kasseCalc();const off=Object.entries(k.offen).sort((x,y)=>y[1].sum-x[1].sum);
   const MO=['einnahme','aus'];
@@ -430,6 +522,7 @@ function vKasse(){
   return h+`</div></section>`;
 }
 
+// Section "Nächste Termine" with yes/no replies. Today's date gets an "Abend starten" button.
 function vTermine(){
   const up=Object.values(termine).filter(x=>x.datum>=today()).sort((x,y)=>(x.datum+(x.zeit||'')).localeCompare(y.datum+(y.zeit||'')));
   const wd=d=>new Date(d+'T12:00:00').toLocaleDateString('de-DE',{weekday:'long'});
@@ -442,8 +535,17 @@ function vTermine(){
   return h+`</div></section>`;
 }
 
+// The evening currently open (from the address #abend-<id>).
 function cur(){const r=route();return r.startsWith('abend-')?abende[r.slice(6)]:null}
 
+// ---------------------------------------------------------------------
+// 7) USER ACTIONS
+//    Every button has data-act="...". On a tap we check which button it was
+//    and run the matching action, then the page is redrawn.
+//    Prefixes: n... = new evening, g... = game, t... = date (Termin),
+//    k... = cash book, sf... = penalty editor, kat... = game catalogue,
+//    ex... = export, zu/auf = close / reopen the evening.
+// ---------------------------------------------------------------------
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-act]');if(!b)return;const act=b.dataset.act,a=cur();
   if(!['del','gdel','kdel','tdel'].includes(act))armed='';
@@ -537,8 +639,10 @@ document.addEventListener('click',e=>{
   }
   render();
 });
+// Enter in an input field = press the matching button.
 document.addEventListener('keydown',e=>{if(e.key!=='Enter')return;const id=e.target.id;
   const m={nn:'nadd',spa:'spadd',sn:'sadd',kn:'katadd'}[id];if(m){e.preventDefault();document.querySelector(`[data-act="${m}"]`)?.click()}});
+// Typing in number fields (values, tie-break ...) is applied right away.
 document.addEventListener('input',e=>{const el=e.target,a=cur();
   if(el.dataset.sf!=null&&strafEdit){const q=strafEdit[+el.dataset.sf];if(q)q[el.dataset.k]=el.value;return}
   if(el.id==='nd'&&neu){neu.datum=el.value;return}
@@ -549,12 +653,19 @@ document.addEventListener('input',e=>{const el=e.target,a=cur();
     else if(el.id==='dt')draft.titel=el.value;else{const was=draft.modus==='platz';draft.modus=el.value;if(was!==(el.value==='platz')){draft.werte={};draft.stich={};draft.twerte={};draft.tstich={};render();return}}
     keep(()=>{document.getElementById('vs').innerHTML=vVor(a)});return}
   if(el.dataset.as!=null){const s={...(a.schlussStich||{})};s[el.dataset.as]=el.value;const x={...a,schlussStich:s};abende[a.id]=x;saveLater(x,el.dataset.as,el.value);
-    // Nur neu zeichnen, wenn der Gleichstand damit aufgelöst ist; sonst bleibt die Eingabe offen
+    // Only redraw once the tie is resolved; otherwise keep the input fields open
     const{rel}=abendRes(x);if(!rel.length)render()}
 });
+// Drop-down lists (e.g. year in the statistics).
 document.addEventListener('change',e=>{if(e.target.id==='sj'){statJahr=e.target.value;render();return}if(e.target.id==='dm'&&draft&&draft.modus!==e.target.value){const was=draft.modus==='platz';draft.modus=e.target.value;if(was!==(draft.modus==='platz')){draft.werte={};draft.stich={};draft.twerte={};draft.tstich={}}render()}});
 addEventListener('hashchange',()=>{draft=null;closing=false;strafEdit=null;tOpen=false;neu=null;armed='';render();scrollTo(0,0)});
 
+// ---------------------------------------------------------------------
+// 8) STARTUP: connect to Firebase, login, load data
+//    Firestore also keeps a copy on the device (works offline).
+//    After login we "subscribe" to abende, config, kasse and termine:
+//    when someone changes something on another phone, it shows up here at once.
+// ---------------------------------------------------------------------
 let authState='unknown',subscribed=false,loginErr='';
 const ok=firebaseConfig&&firebaseConfig.apiKey&&!String(firebaseConfig.apiKey).includes('HIER');
 let fs=null,auth=null;
@@ -568,6 +679,7 @@ if(ok){const fa=F.initializeApp(firebaseConfig);
     collection:p=>({onSnapshot:(f,e)=>F.onSnapshot(F.collection(fs,p),s=>f({docs:s.docs.map(wrap)}),e)})};
   F.onAuthStateChanged(auth,u=>{authState=u?'in':'out';if(u)subscribe();render()});
 }else{err='Die App ist noch nicht mit der Datenbank verbunden (config.js fehlt).';loaded=true}
+// Subscribe to the data (runs automatically on every change in the database).
 function subscribe(){if(subscribed)return;subscribed=true;
   const to=setTimeout(()=>{if(!loaded){err='Die Daten laden gerade langsam. Die Seite aktualisiert sich, sobald sie da sind.';render()}},10000);
   db.doc('config/app').onSnapshot(s=>{cfgExists=s.exists;if(s.exists){const d=s.data();cfg={...cfg,...d};cfg.stamm=[...(d.stamm||[])];cfg.strafen=Array.isArray(d.strafen)?d.strafen.map(x=>({...x})):[{id:'gossen',name:'Gosse',cent:d.cg??10,wer:'werfer'},{id:'kreis',name:'Offener Kreis',cent:d.ck??5,wer:'andere'}];cfg.katalog=Array.isArray(d.katalog)?d.katalog.map(x=>({...x})):[]}if(!s.exists&&Array.isArray(C.KEGLER))cfg.stamm=[...C.KEGLER];render()},e=>{err='Einstellungen nicht lesbar: '+(e&&e.message||e);render()});
@@ -579,10 +691,12 @@ function subscribe(){if(subscribed)return;subscribed=true;
     abende=m;const ae=document.activeElement;if(ae&&ae.dataset&&(ae.dataset.w!=null||ae.dataset.s!=null||ae.dataset.tw!=null||ae.dataset.ts!=null||ae.dataset.as!=null))return;render()},
     e=>{clearTimeout(to);loaded=true;err='Abende nicht lesbar: '+(e&&e.message||e);render()});
 }
+// Login page. The username is remembered on the device (lastUser).
 function vLogin(){return `<section class="band"><div class="wrap" style="max-width:420px;padding-top:6vh"><div class="card" style="padding:24px;text-align:center"><img src="logo.svg" alt="" style="width:120px;height:120px"><h2 style="margin:12px 0 4px">Willkommen</h2><p class="mut" style="margin:0 0 16px">Bitte mit dem Vereinszugang anmelden.</p>
   <form id="lf" style="text-align:left"><label for="lu">Benutzername (E-Mail)</label><input id="lu" type="email" autocomplete="username" autocapitalize="off" value="${esc(lastUser())}" data-b="1"><label for="pw" style="margin-top:12px">Passwort</label><input id="pw" type="password" autocomplete="current-password">${loginErr?`<p style="color:var(--redInk);font-weight:600;margin:8px 0 0">${esc(loginErr)}</p>`:''}<button class="red" style="width:100%;margin-top:14px" type="submit">Anmelden</button></form>
   <button class="ghost" style="width:100%;margin-top:10px;box-shadow:none;color:var(--mut)" data-act="pwreset">Passwort vergessen?</button></div></div></section>`}
 function lastUser(){try{return localStorage.getItem('kegel-user')||''}catch(e){return''}}
+// Log in with e-mail and password via Firebase.
 document.addEventListener('submit',async e=>{if(e.target.id!=='lf')return;e.preventDefault();loginErr='';
   const u=(document.getElementById('lu').value||'').trim();
   try{await F.signInWithEmailAndPassword(auth,u,document.getElementById('pw').value);try{localStorage.setItem('kegel-user',u)}catch(e){}}catch(x){loginErr='Benutzername oder Passwort stimmen nicht.';render()}});

@@ -379,7 +379,9 @@ function vAbend(a){
   if(ro)h+=`<button class="ghost" data-act="auf" style="color:inherit;border-color:currentColor">Abend wieder öffnen</button>`;
   else h+=`<button class="red" data-act="zu" ${(a.spiele||[]).length?'':'disabled'}>Abend abschließen</button>
     <div class="row" style="flex-wrap:nowrap"><input id="spa" placeholder="Kegler oder Gast nachtragen" autocomplete="off" style="max-width:240px"><button data-act="spadd">+</button></div>`;
-  h+=`<button class="ghost" data-act="del" style="color:inherit;border-color:currentColor;margin-left:auto">${armed==='del'?'Wirklich löschen?':'Abend löschen'}</button></div>
+  // Delete needs two taps. Both labels are stacked in one grid cell (the hidden one keeps its space),
+  // so the button keeps the same width and doesn't jump to the next line when the label changes.
+  h+=`<button class="ghost" data-act="del" style="color:inherit;border-color:currentColor;margin-left:auto;display:inline-grid;white-space:nowrap"><span style="grid-area:1/1;visibility:${armed==='del'?'hidden':'visible'}">Abend löschen</span><span style="grid-area:1/1;visibility:${armed==='del'?'visible':'hidden'}">Wirklich löschen?</span></button></div>
   ${rel.length&&!ro?'':''}</div></section>`;
   return h;
 }

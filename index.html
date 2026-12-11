@@ -66,6 +66,8 @@ try{applyTheme(localStorage.getItem('kegel-theme')||'auto')}catch(e){}
 :root[data-theme=dark]{color-scheme:dark;--bg:#1b1d21;--surf:#25282d;--ink:#f2f3f5;--mut:#a3a9b3;--line:#383c43;--soft:#30343a;--redTxt:#ff4d57;--redSoft:#3a1215;--redInk:#ff6b74;--ok:#4ade80;--sh:0 0 0 1px rgba(255,255,255,.07);--toast:#3a3e46;--toastInk:#f2f3f5;--toastBtn:#ff6b74;--scrim:rgba(0,0,0,.65);
   --c0:#ff4d57;--c1:#60a5fa;--c2:#4ade80;--c3:#fbbf24;--c4:#a78bfa;--c5:#22d3ee;--c6:#f472b6;--c7:#d1d5db;--c8:#a3e635;--c9:#e879f9;--c10:#2dd4bf;--c11:#fb923c}
 *{box-sizing:border-box;min-width:0}
+/* No sideways scrolling: on iPhone, clipping only on <body> is not enough, so <html> clips too */
+html{overflow-x:clip}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Plus Jakarta Sans",system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
 h1,h2,h3{line-height:1.1;margin:0;text-wrap:balance;letter-spacing:-.02em}
 h1{font-size:20px;font-weight:800}h2{font-size:clamp(24px,4vw,32px);font-weight:800;margin-bottom:12px}h3{font-size:18px;font-weight:700}
@@ -415,11 +417,12 @@ function vAbend(a){
   // so the button keeps the same width and doesn't jump to the next line when the label changes.
   h+=`<button class="ghost" data-act="del" style="color:inherit;border-color:currentColor;margin-left:auto;display:inline-grid;white-space:nowrap"><span style="grid-area:1/1;visibility:${armed==='del'?'hidden':'visible'}">Abend löschen</span><span style="grid-area:1/1;visibility:${armed==='del'?'visible':'hidden'}">Wirklich löschen?</span></button></div>
   ${rel.length&&!ro?'':''}`;
-  // Add a player to a running evening: club players not yet playing as chips (one tap), guests via the text field
+  // Add a player to a running evening: club players not yet playing as chips (one tap), guests via the text field.
+  // The field takes the free width (flex:1) and the button keeps its size (flex:none), so nothing sticks out on small phones.
   if(!ro){const fehlt=cfg.stamm.filter(n=>!a.spieler.includes(n));
     h+=`<div style="margin-top:18px"><p style="margin:0 0 8px;font-weight:600">Spieler nachtragen</p>
     ${fehlt.length?`<div class="chips" style="margin-bottom:10px">${fehlt.map(n=>`<button class="chip" data-act="spadd" data-n="${esc(n)}" aria-label="${esc(n)} zum Abend hinzufügen">+ ${esc(n)}</button>`).join('')}</div>`:''}
-    <div class="row" style="flex-wrap:nowrap;max-width:420px"><input id="spa" placeholder="Name des Gastes" autocomplete="off"><button data-act="spadd" style="white-space:nowrap">Gast hinzufügen</button></div></div>`}
+    <div class="row" style="flex-wrap:nowrap;max-width:420px"><input id="spa" placeholder="Name des Gastes" autocomplete="off" style="flex:1"><button data-act="spadd" style="flex:none" aria-label="Gast hinzufügen">Hinzufügen</button></div></div>`}
   h+=`</div></section>`;
   return h;
 }

@@ -2,7 +2,7 @@
 
 Web app for our bowling evenings: players and guests, individual and team games with placement points, lost games, penalties (Gosse, Offener Kreis, ...), cash book, planned dates, statistics and export.
 
-Live: https://theabysz89.github.io/kegelapp/
+Live: https://yogibaeren.de (old address https://theabysz89.github.io/kegelapp/ forwards there automatically)
 
 ## How it works (the big picture)
 
@@ -57,6 +57,17 @@ The app follows the light/dark setting of the phone or computer automatically. U
 - The dark values (anthracite greys, red accent) are in the **DARK MODE** block right below. That block exists twice (once for "device is dark", once for "Dunkel" chosen): when you change a dark colour, change it in both.
 - The colours of the lines in the Statistik chart are `--c0` to `--c11`, with lighter versions in dark mode.
 - A small script in `<head>` (`applyTheme`) applies the saved choice before the page is drawn and sets the colour of the phone's status bar (`theme-color`).
+
+## Domain (web address)
+
+The app runs at **https://yogibaeren.de** (also `www.yogibaeren.de`). The second domain **yogibären.de** only forwards visitors to yogibaeren.de.
+
+- Both domains are registered at **netcup** (no hosting there, only DNS). netcup's DNS points them to GitHub Pages.
+- `yogibaeren.de` in netcup DNS: four `A` records for `@` (185.199.108.153, .109.153, .110.153, .111.153), four `AAAA` records for `@` (2606:50c0:8000::153, 8001::153, 8002::153, 8003::153) and a `CNAME` record `www` → `theabysz89.github.io.`
+- This repository: **Settings > Pages > Custom domain** = `yogibaeren.de`, "Enforce HTTPS" on. GitHub stores this in a file called `CNAME` in this repository. Do not delete it, otherwise the domain stops working.
+- `yogibären.de` (written `xn--yogibren-4za.de` for computers) has the same DNS records and is served by a second, tiny repository `theabysz89/yogibaeren-weiterleitung`. That repository only contains a page that forwards to https://yogibaeren.de, because GitHub can serve only one domain per repository.
+- Saved login name and the light/dark choice are stored per web address, so on a new address each device has to log in once again.
+- Firebase needs no change for the domain: the login uses e-mail and password, which works on any address.
 
 ## Data in the database
 

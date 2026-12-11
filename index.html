@@ -219,6 +219,9 @@ function rank(names,vals,stich,hoch){
   const m=out.length;out.forEach(o=>o.punkte=m-o.rank+1);
   return out;
 }
+// Typed name -> spelling from the club player list if it matches ignoring upper/lower case and spaces
+// ("tobias " -> "Tobias"), so a club player typed by hand is not counted as a guest.
+const stammName=v=>{const t=String(v).trim();return cfg.stamm.find(n=>n.trim().toLowerCase()===t.toLowerCase())||t};
 const tName=i=>'Team '+(i+1);
 const fp=x=>String(Math.round(x*10)/10).replace('.',',');
 // Team game: each team takes a block of places. Every member gets the points of the best place in that block
@@ -407,11 +410,17 @@ function vAbend(a){
   h+=`<section class="band lane"><div class="wrap"><div class="row">`;
   if(ro)h+=`<button class="ghost" data-act="auf" style="color:inherit;border-color:currentColor">Abend wieder öffnen</button>`;
   else h+=`<button class="red" data-act="zu" ${(a.spiele||[]).length?'':'disabled'}>Abend abschließen</button>
-    <div class="row" style="flex-wrap:nowrap"><input id="spa" placeholder="Kegler oder Gast nachtragen" autocomplete="off" style="max-width:240px"><button data-act="spadd">+</button></div>`;
+`;
   // Delete needs two taps. Both labels are stacked in one grid cell (the hidden one keeps its space),
   // so the button keeps the same width and doesn't jump to the next line when the label changes.
   h+=`<button class="ghost" data-act="del" style="color:inherit;border-color:currentColor;margin-left:auto;display:inline-grid;white-space:nowrap"><span style="grid-area:1/1;visibility:${armed==='del'?'hidden':'visible'}">Abend löschen</span><span style="grid-area:1/1;visibility:${armed==='del'?'visible':'hidden'}">Wirklich löschen?</span></button></div>
-  ${rel.length&&!ro?'':''}</div></section>`;
+  ${rel.length&&!ro?'':''}`;
+  // Add a player to a running evening: club players not yet playing as chips (one tap), guests via the text field
+  if(!ro){const fehlt=cfg.stamm.filter(n=>!a.spieler.includes(n));
+    h+=`<div style="margin-top:18px"><p style="margin:0 0 8px;font-weight:600">Spieler nachtragen</p>
+    ${fehlt.length?`<div class="chips" style="margin-bottom:10px">${fehlt.map(n=>`<button class="chip" data-act="spadd" data-n="${esc(n)}" aria-label="${esc(n)} zum Abend hinzufügen">+ ${esc(n)}</button>`).join('')}</div>`:''}
+    <div class="row" style="flex-wrap:nowrap;max-width:420px"><input id="spa" placeholder="Name des Gastes" autocomplete="off"><button data-act="spadd" style="white-space:nowrap">Gast hinzufügen</button></div></div>`}
+  h+=`</div></section>`;
   return h;
 }
 
@@ -589,7 +598,7 @@ function cur(){const r=route();return r.startsWith('abend-')?abende[r.slice(6)]:
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-act]');if(!b)return;const act=b.dataset.act,a=cur();
   if(!['del','gdel','kdel','tdel'].includes(act))armed='';
-  const nn=()=>{const v=(document.getElementById('nn').value||'').trim();if(v&&!neu.spieler.includes(v)){neu.spieler.push(v);if(!cfg.stamm.includes(v))neu.gaeste.push(v)}};
+  const nn=()=>{const v=stammName(document.getElementById('nn').value||'');if(v&&!neu.spieler.includes(v)){neu.spieler.push(v);if(!cfg.stamm.includes(v))neu.gaeste.push(v)}};
   switch(act){
   case'neu':{const tt=termine[b.dataset.t]||Object.values(termine).find(x=>x.datum===today());neu={datum:tt?tt.datum:today(),spieler:cfg.stamm.filter(n=>!(tt&&tt.zusagen?.[n]===false)),gaeste:[]};if(b.dataset.t)setTimeout(()=>scrollTo({top:0,behavior:'smooth'}),0);break}
   case'gdelg':{const n=b.dataset.n;neu.gaeste=neu.gaeste.filter(x=>x!==n);neu.spieler=neu.spieler.filter(x=>x!==n);break}
@@ -665,7 +674,8 @@ document.addEventListener('click',e=>{
   case'zu2':{if(abendRes(a).rel.length){closeErr='Es gibt noch einen Gleichstand. Bitte unterschiedliche Ergebnisse eintragen.';break}closing=false;closeErr='';doUpd(a,{...a,abgeschlossen:true},'Abend abgeschlossen',['abgeschlossen',true],['abgeschlossen',false]);draft=null;break}
   case'zuab':closing=false;closeErr='';break;
   case'auf':doUpd(a,{...a,abgeschlossen:false},'Abend wieder geöffnet',['abgeschlossen',false],['abgeschlossen',true]);break;
-  case'spadd':{const v=(document.getElementById('spa').value||'').trim();if(v&&!a.spieler.includes(v)){const gast=!cfg.stamm.includes(v);const pr=['spieler',F.arrayUnion(v)];if(gast)pr.push('gaeste',F.arrayUnion(v));upd(a,{...a,spieler:[...a.spieler,v],gaeste:gast?[...(a.gaeste||[]),v]:(a.gaeste||[])},...pr)}break}
+  // Chip tap passes the name in data-n; otherwise the typed name. A typed club player name counts as club player, not guest.
+  case'spadd':{const v=stammName(b.dataset.n??document.getElementById('spa').value??'');if(v&&!a.spieler.includes(v)){const gast=!cfg.stamm.includes(v);const pr=['spieler',F.arrayUnion(v)];if(gast)pr.push('gaeste',F.arrayUnion(v));upd(a,{...a,spieler:[...a.spieler,v],gaeste:gast?[...(a.gaeste||[]),v]:(a.gaeste||[])},...pr)}break}
   case'del':if(armed!=='del'){armed='del';break}armed='';{const id=a.id;delete abende[id];persist('abende/'+id,null);location.hash='';return}
   case'esave':cfg={...cfg,cv:Math.max(0,Math.round(num(document.getElementById('ecv').value)??cfg.cv)),ungerade:document.getElementById('eu').value};cfgMerge({cv:cfg.cv,ungerade:cfg.ungerade,...(cfgExists?{}:{stamm:cfg.stamm,strafen:cfg.strafen})});render();document.getElementById('eok').innerHTML='<span class="ok">Gespeichert</span>';return;
   case'sadd':{const v=(document.getElementById('sn').value||'').trim();if(v)addStamm(v);break}

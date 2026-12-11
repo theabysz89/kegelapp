@@ -45,6 +45,19 @@ The JavaScript part is divided into numbered sections (search for `// 1)`, `// 2
 7. **User actions**: what happens when a button is tapped (`data-act="..."`)
 8. **Startup**: connect to Firebase, login, live updates
 
+## Adding a player to a running evening
+
+At the bottom of an open evening, under **Spieler nachtragen**, every club player (Einstellungen > Kegler) who is not playing yet appears as a button: one tap adds them. The text field below is for guests. If a club player's name is typed there anyway (any upper/lower case, extra spaces), the app uses the spelling from the club list (`stammName` in section 3), so they count as club player and not as guest. The same check applies to guests added when starting a new evening.
+
+## Light and dark mode
+
+The app follows the light/dark setting of the phone or computer automatically. Under **Einstellungen > Gerät > Darstellung** each device can instead choose *Hell* or *Dunkel* (saved only on that device, in the browser's `localStorage` as `kegel-theme`).
+
+- All colours are CSS variables at the top of the `<style>` block in `index.html` (`--bg`, `--surf`, `--ink`, `--red`, ...).
+- The dark values (anthracite greys, red accent) are in the **DARK MODE** block right below. That block exists twice (once for "device is dark", once for "Dunkel" chosen): when you change a dark colour, change it in both.
+- The colours of the lines in the Statistik chart are `--c0` to `--c11`, with lighter versions in dark mode.
+- A small script in `<head>` (`applyTheme`) applies the saved choice before the page is drawn and sets the colour of the phone's status bar (`theme-color`).
+
 ## Data in the database
 
 | Collection | Contents |

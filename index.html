@@ -8,7 +8,23 @@
 <link rel="icon" href="logo.svg">
 <link rel="apple-touch-icon" href="logo.svg">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="theme-color" content="#ffffff">
+<!-- Colour of the browser bar / phone status bar: white in light mode, dark grey in dark mode. -->
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#25282d" media="(prefers-color-scheme: dark)">
+<script>
+/* Applies the light/dark choice saved on this device BEFORE the page is drawn,
+   so the screen does not flash white when dark mode is forced.
+   'auto' (default) = follow the device setting; 'light' / 'dark' = fixed.
+   The same logic is reused later in the app as window.applyTheme. */
+window.applyTheme=function(t){
+  var r=document.documentElement;
+  if(t==='light'||t==='dark')r.setAttribute('data-theme',t);else r.removeAttribute('data-theme');
+  document.querySelectorAll('meta[name=theme-color]').forEach(function(m){
+    var own=/dark/.test(m.media)?'#25282d':'#ffffff';
+    m.content=t==='light'?'#ffffff':t==='dark'?'#25282d':own;});
+};
+try{applyTheme(localStorage.getItem('kegel-theme')||'auto')}catch(e){}
+</script>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <!--
   ======================================================================
@@ -34,9 +50,21 @@
    Colours: white and light grey, bright red (#e30613) as the only accent. Font: Plus Jakarta Sans.
    Layout: one column up to 960px wide, header at the top; on phones the tab bar sits at the bottom.
    The variables in :root below (--red, --bg, ...) define all colours in one place.
-   light-dark(a,b) = colour a in light mode, b in dark mode. */
-:root{color-scheme:light dark;--bg:light-dark(#f3f4f6,#0e0f12);--surf:light-dark(#ffffff,#181a1f);--ink:light-dark(#111318,#f2f3f5);--mut:light-dark(#6b7280,#9ca3af);--line:light-dark(#e5e7eb,#2a2d34);--soft:light-dark(#f3f4f6,#22252b);--red:#e30613;--redSoft:light-dark(#fde7e9,#3a1215);--redInk:light-dark(#c00511,#ff6b74);--ok:light-dark(#15803d,#4ade80);--sh:0 1px 2px rgba(16,24,40,.06),0 4px 16px rgba(16,24,40,.06)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+   Dark mode only swaps these variables (see the DARK MODE block below). */
+:root{color-scheme:light;--bg:#f3f4f6;--surf:#ffffff;--ink:#111318;--mut:#6b7280;--line:#e5e7eb;--soft:#f3f4f6;--red:#e30613;--redTxt:#e30613;--redSoft:#fde7e9;--redInk:#c00511;--ok:#15803d;--sh:0 1px 2px rgba(16,24,40,.06),0 4px 16px rgba(16,24,40,.06);--toast:#111318;--toastInk:#fff;--toastBtn:#ff6b74;--scrim:rgba(17,19,24,.45);
+  /* chart line colours (Statistik), one per player */
+  --c0:#e30613;--c1:#2563eb;--c2:#16a34a;--c3:#d97706;--c4:#7c3aed;--c5:#0891b2;--c6:#db2777;--c7:#4b5563;--c8:#65a30d;--c9:#9333ea;--c10:#0f766e;--c11:#b45309}
+/* DARK MODE. The same variables with dark values. They apply when
+   a) the device is set to dark mode and nobody chose "Hell" in Einstellungen, or
+   b) "Dunkel" was chosen in Einstellungen (data-theme="dark" on <html>).
+   The red accent stays; red TEXT uses a lighter red (--redTxt) so it stays readable on dark grey.
+   Dark colours are anthracite greys (Tobias's wish), not pure black.
+   Shadows are invisible on dark backgrounds, so cards get a thin light outline instead.
+   Both blocks must stay identical: change one, change the other. */
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#1b1d21;--surf:#25282d;--ink:#f2f3f5;--mut:#a3a9b3;--line:#383c43;--soft:#30343a;--redTxt:#ff4d57;--redSoft:#3a1215;--redInk:#ff6b74;--ok:#4ade80;--sh:0 0 0 1px rgba(255,255,255,.07);--toast:#3a3e46;--toastInk:#f2f3f5;--toastBtn:#ff6b74;--scrim:rgba(0,0,0,.65);
+  --c0:#ff4d57;--c1:#60a5fa;--c2:#4ade80;--c3:#fbbf24;--c4:#a78bfa;--c5:#22d3ee;--c6:#f472b6;--c7:#d1d5db;--c8:#a3e635;--c9:#e879f9;--c10:#2dd4bf;--c11:#fb923c}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#1b1d21;--surf:#25282d;--ink:#f2f3f5;--mut:#a3a9b3;--line:#383c43;--soft:#30343a;--redTxt:#ff4d57;--redSoft:#3a1215;--redInk:#ff6b74;--ok:#4ade80;--sh:0 0 0 1px rgba(255,255,255,.07);--toast:#3a3e46;--toastInk:#f2f3f5;--toastBtn:#ff6b74;--scrim:rgba(0,0,0,.65);
+  --c0:#ff4d57;--c1:#60a5fa;--c2:#4ade80;--c3:#fbbf24;--c4:#a78bfa;--c5:#22d3ee;--c6:#f472b6;--c7:#d1d5db;--c8:#a3e635;--c9:#e879f9;--c10:#2dd4bf;--c11:#fb923c}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Plus Jakarta Sans",system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
 h1,h2,h3{line-height:1.1;margin:0;text-wrap:balance;letter-spacing:-.02em}
@@ -49,7 +77,7 @@ header .wrap{display:flex;gap:12px;align-items:center}
 nav{display:flex;gap:4px;margin-left:auto;background:var(--soft);padding:4px;border-radius:12px}
 nav a{color:var(--mut);text-decoration:none;padding:8px 14px;border-radius:9px;font-weight:600;font-size:15px;min-height:40px;display:inline-flex;align-items:center;gap:6px}
 nav a svg{width:20px;height:20px;display:none}
-nav a.on{background:var(--surf);color:var(--red);box-shadow:var(--sh)}
+nav a.on{background:var(--surf);color:var(--redTxt);box-shadow:var(--sh)}
 .lane{background:var(--surf);border-bottom:1px solid var(--line)}
 .lane .wrap>.row>div>p,.lane p{color:var(--mut)}
 .mut{color:var(--mut)}
@@ -92,14 +120,15 @@ th{font-size:13px;color:var(--mut);font-weight:600}td.n,th.n{text-align:right;wh
 .list a{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:14px 10px;border-bottom:1px solid var(--line);color:var(--ink);text-decoration:none;border-radius:10px}
 .list a:last-child{border-bottom:0}
 .list a:hover{background:var(--soft)}
-.total{font-weight:800;font-size:clamp(28px,5vw,36px);color:var(--red);letter-spacing:-.02em}
+.total{font-weight:800;font-size:clamp(28px,5vw,36px);color:var(--redTxt);letter-spacing:-.02em}
 .ok{color:var(--ok);font-weight:600}
 .scroll{overflow-x:auto}
-#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:24px;z-index:60;display:none;align-items:center;gap:12px;background:#111318;color:#fff;padding:8px 8px 8px 16px;border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.25);max-width:calc(100vw - 24px);font-size:15px}
-#toast button{background:transparent;color:#ff6b74;min-height:40px;padding:4px 10px;box-shadow:none}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:24px;z-index:60;display:none;align-items:center;gap:12px;width:max-content;background:var(--toast);color:var(--toastInk);padding:8px 8px 8px 16px;border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.25);max-width:calc(100vw - 24px);font-size:15px}
+#toast button{flex:none;white-space:nowrap;background:transparent;color:var(--toastBtn);min-height:40px;padding:4px 10px;box-shadow:none}
 .legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;margin-top:8px}.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
 .sfrow{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,.8fr) minmax(0,1.4fr) 44px;gap:8px;align-items:end;margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid var(--line)}.sfrow>button{width:44px;min-height:48px}
 @media(max-width:600px){.hm{display:none}.sfrow{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) 44px}.sfrow>div:first-child{grid-column:1/-1}}
+/* width:max-content: without it the toast, starting at the middle (left:50%), was squeezed to half the screen and the button stuck out */
 @media(max-width:700px){#toast{bottom:calc(84px + env(safe-area-inset-bottom))}}
 @media(max-width:700px){
   body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
@@ -190,6 +219,9 @@ function rank(names,vals,stich,hoch){
   const m=out.length;out.forEach(o=>o.punkte=m-o.rank+1);
   return out;
 }
+// Typed name -> spelling from the club player list if it matches ignoring upper/lower case and spaces
+// ("tobias " -> "Tobias"), so a club player typed by hand is not counted as a guest.
+const stammName=v=>{const t=String(v).trim();return cfg.stamm.find(n=>n.trim().toLowerCase()===t.toLowerCase())||t};
 const tName=i=>'Team '+(i+1);
 const fp=x=>String(Math.round(x*10)/10).replace('.',',');
 // Team game: each team takes a block of places. Every member gets the points of the best place in that block
@@ -347,7 +379,7 @@ function vAbend(a){
       <div class="card"><span>Vorletzter</span><b>${esc(at(n-2))}</b>${r[n-2]?t[r[n-2].name].punkte+' Punkte':''}${lbl(n-2)}</div>
       <div class="card"><span>Letzter</span><b>${esc(at(n-1))}</b>${r[n-1]?t[r[n-1].name].punkte+' Punkte':''}${lbl(n-1)}</div></div>`;
     if(offen)h+=`<div class="warn">${offen} Spiel${offen>1?'e haben':' hat'} noch einen offenen Gleichstand. Bitte beim Spiel das Auswerfen eintragen.</div>`;
-    if(closing&&!ro)h+=`<div style="position:fixed;inset:0;z-index:50;background:rgba(17,19,24,.45);display:grid;place-items:center;padding:16px"><div class="card" role="dialog" aria-modal="true" aria-labelledby="atit" style="max-width:520px;width:100%;max-height:90vh;overflow:auto;margin:0"><h2 id="atit" style="font-size:24px">Auswerfen</h2><p class="mut" style="margin-top:0">Vor dem Abschluss muss der Gleichstand entschieden werden. Ergebnis vom Auswerfen eintragen, mehr Holz gewinnt.</p>`+relRaw.map(g=>`<div class="warn"><b>${t[g[0]].punkte} Punkte:</b> ${g.map(esc).join(', ')}<div class="grid" style="margin-top:8px">${g.map(nm=>{const i=a.spieler.indexOf(nm);return`<div><label for="as${i}">${esc(nm)}</label><input id="as${i}" inputmode="numeric" data-as="${esc(nm)}" value="${esc(a.schlussStich?.[nm]??'')}"></div>`}).join('')}</div></div>`).join('')+(closeErr?`<p style="color:var(--redInk);font-weight:600">${esc(closeErr)}</p>`:'')+`<div class="row" style="margin-top:14px"><button class="red" data-act="zu2">Abend abschließen</button><button class="ghost" data-act="zuab">Abbrechen</button></div></div></div>`;
+    if(closing&&!ro)h+=`<div style="position:fixed;inset:0;z-index:50;background:var(--scrim);display:grid;place-items:center;padding:16px"><div class="card" role="dialog" aria-modal="true" aria-labelledby="atit" style="max-width:520px;width:100%;max-height:90vh;overflow:auto;margin:0"><h2 id="atit" style="font-size:24px">Auswerfen</h2><p class="mut" style="margin-top:0">Vor dem Abschluss muss der Gleichstand entschieden werden. Ergebnis vom Auswerfen eintragen, mehr Holz gewinnt.</p>`+relRaw.map(g=>`<div class="warn"><b>${t[g[0]].punkte} Punkte:</b> ${g.map(esc).join(', ')}<div class="grid" style="margin-top:8px">${g.map(nm=>{const i=a.spieler.indexOf(nm);return`<div><label for="as${i}">${esc(nm)}</label><input id="as${i}" inputmode="numeric" data-as="${esc(nm)}" value="${esc(a.schlussStich?.[nm]??'')}"></div>`}).join('')}</div></div>`).join('')+(closeErr?`<p style="color:var(--redInk);font-weight:600">${esc(closeErr)}</p>`:'')+`<div class="row" style="margin-top:14px"><button class="red" data-act="zu2">Abend abschließen</button><button class="ghost" data-act="zuab">Abbrechen</button></div></div></div>`;
     const tot=r.reduce((s,o)=>s+t[o.name].betrag,0),kc=kasseCalc();
     const alt=nm=>{const o=kc.offen[nm];if(!o)return 0;return o.sum-(o.ab.includes(a.id)?t[nm].betrag:0)};
     const paid=r.filter(o=>a.bezahlt?.[o.name]).reduce((s,o)=>s+t[o.name].betrag,0);
@@ -378,11 +410,17 @@ function vAbend(a){
   h+=`<section class="band lane"><div class="wrap"><div class="row">`;
   if(ro)h+=`<button class="ghost" data-act="auf" style="color:inherit;border-color:currentColor">Abend wieder öffnen</button>`;
   else h+=`<button class="red" data-act="zu" ${(a.spiele||[]).length?'':'disabled'}>Abend abschließen</button>
-    <div class="row" style="flex-wrap:nowrap"><input id="spa" placeholder="Kegler oder Gast nachtragen" autocomplete="off" style="max-width:240px"><button data-act="spadd">+</button></div>`;
+`;
   // Delete needs two taps. Both labels are stacked in one grid cell (the hidden one keeps its space),
   // so the button keeps the same width and doesn't jump to the next line when the label changes.
   h+=`<button class="ghost" data-act="del" style="color:inherit;border-color:currentColor;margin-left:auto;display:inline-grid;white-space:nowrap"><span style="grid-area:1/1;visibility:${armed==='del'?'hidden':'visible'}">Abend löschen</span><span style="grid-area:1/1;visibility:${armed==='del'?'visible':'hidden'}">Wirklich löschen?</span></button></div>
-  ${rel.length&&!ro?'':''}</div></section>`;
+  ${rel.length&&!ro?'':''}`;
+  // Add a player to a running evening: club players not yet playing as chips (one tap), guests via the text field
+  if(!ro){const fehlt=cfg.stamm.filter(n=>!a.spieler.includes(n));
+    h+=`<div style="margin-top:18px"><p style="margin:0 0 8px;font-weight:600">Spieler nachtragen</p>
+    ${fehlt.length?`<div class="chips" style="margin-bottom:10px">${fehlt.map(n=>`<button class="chip" data-act="spadd" data-n="${esc(n)}" aria-label="${esc(n)} zum Abend hinzufügen">+ ${esc(n)}</button>`).join('')}</div>`:''}
+    <div class="row" style="flex-wrap:nowrap;max-width:420px"><input id="spa" placeholder="Name des Gastes" autocomplete="off"><button data-act="spadd" style="white-space:nowrap">Gast hinzufügen</button></div></div>`}
+  h+=`</div></section>`;
   return h;
 }
 
@@ -464,7 +502,7 @@ function vStat(){
   h+=`<h2 style="margin-top:20px">${statJahr==='alle'?'Gesamtwertung':'Jahreswertung '+esc(statJahr)}</h2><div class="scroll"><table><thead><tr><th>Platz</th><th>Kegler</th><th class="n">Punkte</th><th class="n">Abendsiege</th><th class="n">Letzte 2</th><th class="n">Anwesenheit</th></tr></thead><tbody>${jw.map((x,i)=>`<tr><td>${i+1}.</td><td><b>${esc(x.n)}</b>${i===0?' 🏆':''}</td><td class="n">${fp(x.punkte)}</td><td class="n">${x.asiege}</td><td class="n">${x.letzte}</td><td class="n">${pct(x.anw)}</td></tr>`).join('')}</tbody></table></div>`;
   // Line chart: cumulative points over the evenings
   const evs=[...ab].sort((x,y)=>x.datum.localeCompare(y.datum)),names=jw.map(x=>x.n);
-  if(evs.length>=2){const COL=['#e30613','#2563eb','#16a34a','#d97706','#7c3aed','#0891b2','#db2777','#4b5563','#65a30d','#9333ea','#0f766e','#b45309'];
+  if(evs.length>=2){const COL=Array.from({length:12},(_,i)=>`var(--c${i})`); // colours defined in CSS (--c0..--c11), lighter in dark mode
     const cum={};names.forEach(n=>cum[n]=[0]);evs.forEach(a=>{const{t}=abendRes(a);names.forEach(n=>{const l=cum[n];l.push(l[l.length-1]+(t[n]&&!isG(a,n)?t[n].punkte:0))})});
     const W=640,H=320,L=56,R=14,T=16,B=44,mx=Math.max(1,...names.map(n=>cum[n][cum[n].length-1])),X=i=>L+(W-L-R)*i/evs.length,Y=v=>T+(H-T-B)*(1-v/mx);
     const ticks=[0,.25,.5,.75,1].map(f=>Math.round(mx*f));
@@ -508,7 +546,10 @@ function vEinst(){
   <div class="card"><h3>Datensicherung</h3><p class="mut" style="margin:4px 0 12px">Dateien zum Öffnen in Excel oder als Komplettsicherung.</p>
   <div class="row"><button class="ghost" data-act="ex1">Abende (CSV)</button><button class="ghost" data-act="ex2">Spiele (CSV)</button><button class="ghost" data-act="ex3">Kassenbuch (CSV)</button><button class="ghost" data-act="ex4">Komplettsicherung (JSON)</button></div></div>
 
-  <div class="card"><h3>Gerät</h3><div class="row" style="margin-top:10px"><button class="ghost" data-act="logout">Auf diesem Gerät abmelden</button></div></div>
+  <div class="card"><h3>Gerät</h3>
+  <label style="margin-top:12px">Darstellung</label><div class="chips">${[['auto','Automatisch'],['light','Hell'],['dark','Dunkel']].map(([k,v])=>`<button class="chip ${themePref()===k?'on':''}" data-act="theme" data-v="${k}" aria-pressed="${themePref()===k}">${v}</button>`).join('')}</div>
+  <p class="mut" style="margin:6px 0 0;font-size:14px">Automatisch folgt der Einstellung des Geräts. Gilt nur für dieses Gerät.</p>
+  <div class="row" style="margin-top:14px"><button class="ghost" data-act="logout">Auf diesem Gerät abmelden</button></div></div>
   </div></section>`;
 }
 
@@ -557,7 +598,7 @@ function cur(){const r=route();return r.startsWith('abend-')?abende[r.slice(6)]:
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-act]');if(!b)return;const act=b.dataset.act,a=cur();
   if(!['del','gdel','kdel','tdel'].includes(act))armed='';
-  const nn=()=>{const v=(document.getElementById('nn').value||'').trim();if(v&&!neu.spieler.includes(v)){neu.spieler.push(v);if(!cfg.stamm.includes(v))neu.gaeste.push(v)}};
+  const nn=()=>{const v=stammName(document.getElementById('nn').value||'');if(v&&!neu.spieler.includes(v)){neu.spieler.push(v);if(!cfg.stamm.includes(v))neu.gaeste.push(v)}};
   switch(act){
   case'neu':{const tt=termine[b.dataset.t]||Object.values(termine).find(x=>x.datum===today());neu={datum:tt?tt.datum:today(),spieler:cfg.stamm.filter(n=>!(tt&&tt.zusagen?.[n]===false)),gaeste:[]};if(b.dataset.t)setTimeout(()=>scrollTo({top:0,behavior:'smooth'}),0);break}
   case'gdelg':{const n=b.dataset.n;neu.gaeste=neu.gaeste.filter(x=>x!==n);neu.spieler=neu.spieler.filter(x=>x!==n);break}
@@ -633,10 +674,13 @@ document.addEventListener('click',e=>{
   case'zu2':{if(abendRes(a).rel.length){closeErr='Es gibt noch einen Gleichstand. Bitte unterschiedliche Ergebnisse eintragen.';break}closing=false;closeErr='';doUpd(a,{...a,abgeschlossen:true},'Abend abgeschlossen',['abgeschlossen',true],['abgeschlossen',false]);draft=null;break}
   case'zuab':closing=false;closeErr='';break;
   case'auf':doUpd(a,{...a,abgeschlossen:false},'Abend wieder geöffnet',['abgeschlossen',false],['abgeschlossen',true]);break;
-  case'spadd':{const v=(document.getElementById('spa').value||'').trim();if(v&&!a.spieler.includes(v)){const gast=!cfg.stamm.includes(v);const pr=['spieler',F.arrayUnion(v)];if(gast)pr.push('gaeste',F.arrayUnion(v));upd(a,{...a,spieler:[...a.spieler,v],gaeste:gast?[...(a.gaeste||[]),v]:(a.gaeste||[])},...pr)}break}
+  // Chip tap passes the name in data-n; otherwise the typed name. A typed club player name counts as club player, not guest.
+  case'spadd':{const v=stammName(b.dataset.n??document.getElementById('spa').value??'');if(v&&!a.spieler.includes(v)){const gast=!cfg.stamm.includes(v);const pr=['spieler',F.arrayUnion(v)];if(gast)pr.push('gaeste',F.arrayUnion(v));upd(a,{...a,spieler:[...a.spieler,v],gaeste:gast?[...(a.gaeste||[]),v]:(a.gaeste||[])},...pr)}break}
   case'del':if(armed!=='del'){armed='del';break}armed='';{const id=a.id;delete abende[id];persist('abende/'+id,null);location.hash='';return}
   case'esave':cfg={...cfg,cv:Math.max(0,Math.round(num(document.getElementById('ecv').value)??cfg.cv)),ungerade:document.getElementById('eu').value};cfgMerge({cv:cfg.cv,ungerade:cfg.ungerade,...(cfgExists?{}:{stamm:cfg.stamm,strafen:cfg.strafen})});render();document.getElementById('eok').innerHTML='<span class="ok">Gespeichert</span>';return;
   case'sadd':{const v=(document.getElementById('sn').value||'').trim();if(v)addStamm(v);break}
+  // Light/dark mode choice, saved only on this device (window.applyTheme is in <head>)
+  case'theme':try{localStorage.setItem('kegel-theme',b.dataset.v)}catch(e){}applyTheme(b.dataset.v);render();return;
   case'logout':F.signOut(auth);return;
   case'pwreset':{const u=(document.getElementById('lu')?.value||'').trim();if(!u){loginErr='Bitte zuerst den Benutzernamen (E-Mail) eintragen.';render();return}
     F.sendPasswordResetEmail(auth,u).then(()=>{loginErr='Falls die Adresse stimmt, kommt gleich eine E-Mail zum Zurücksetzen.';render()}).catch(()=>{loginErr='Das hat nicht geklappt. Stimmt die Adresse?';render()});return}
@@ -701,9 +745,11 @@ function subscribe(){if(subscribed)return;subscribed=true;
     e=>{clearTimeout(to);loaded=true;err='Abende nicht lesbar: '+(e&&e.message||e);render()});
 }
 // Login page. The username is remembered on the device (lastUser).
-function vLogin(){return `<section class="band"><div class="wrap" style="max-width:420px;padding-top:6vh"><div class="card" style="padding:24px;text-align:center"><img src="logo.svg" alt="" style="width:120px;height:120px"><h2 style="margin:12px 0 4px">Willkommen</h2><p class="mut" style="margin:0 0 16px">Bitte mit dem Vereinszugang anmelden.</p>
+function vLogin(){return `<section class="band"><div class="wrap" style="max-width:420px;padding-top:6vh"><div class="card" style="padding:24px;text-align:center"><img class="logo" src="logo.svg" alt="" style="width:120px;height:120px;padding:6px"><h2 style="margin:12px 0 4px">Willkommen</h2><p class="mut" style="margin:0 0 16px">Bitte mit dem Vereinszugang anmelden.</p>
   <form id="lf" style="text-align:left"><label for="lu">Benutzername (E-Mail)</label><input id="lu" type="email" autocomplete="username" autocapitalize="off" value="${esc(lastUser())}" data-b="1"><label for="pw" style="margin-top:12px">Passwort</label><input id="pw" type="password" autocomplete="current-password">${loginErr?`<p style="color:var(--redInk);font-weight:600;margin:8px 0 0">${esc(loginErr)}</p>`:''}<button class="red" style="width:100%;margin-top:14px" type="submit">Anmelden</button></form>
   <button class="ghost" style="width:100%;margin-top:10px;box-shadow:none;color:var(--mut)" data-act="pwreset">Passwort vergessen?</button></div></div></section>`}
+// Saved light/dark choice of this device: 'auto' (follow device), 'light' or 'dark'
+function themePref(){try{return localStorage.getItem('kegel-theme')||'auto'}catch(e){return'auto'}}
 function lastUser(){try{return localStorage.getItem('kegel-user')||''}catch(e){return''}}
 // Log in with e-mail and password via Firebase.
 document.addEventListener('submit',async e=>{if(e.target.id!=='lf')return;e.preventDefault();loginErr='';

@@ -31,6 +31,9 @@ Live: https://theabysz89.github.io/kegelapp/
 | `config.js` | Address of our Firebase project. Not secret. | rarely |
 | `fb.js` | The Firebase library, packed into one file. Machine-generated, unreadable on purpose. | no |
 | `logo.svg` | Club logo. | if the logo changes |
+| `manifest.webmanifest` | App name, colours and icons for the home screen (PWA). | rarely |
+| `sw.js` | Service worker: keeps a copy of the app files on the phone. Never caches database data. | rarely |
+| `icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, `apple-touch-icon.png` | Home screen icons, made from `logo.svg`. | if the logo changes |
 
 ## Where to find things in index.html
 
@@ -57,6 +60,21 @@ The app follows the light/dark setting of the phone or computer automatically. U
 - The dark values (anthracite greys, red accent) are in the **DARK MODE** block right below. That block exists twice (once for "device is dark", once for "Dunkel" chosen): when you change a dark colour, change it in both.
 - The colours of the lines in the Statistik chart are `--c0` to `--c11`, with lighter versions in dark mode.
 - A small script in `<head>` (`applyTheme`) applies the saved choice before the page is drawn and sets the colour of the phone's status bar (`theme-color`).
+
+## Installing as an app (PWA)
+
+The app can be put on the home screen of a phone and then opens full screen like a normal app, with the club logo as icon.
+
+- **iPhone/iPad:** open the site in Safari, tap *Teilen* (square with arrow), then *Zum Home-Bildschirm*.
+- **Android:** open the site in Chrome, menu (⋮) > *App installieren*, or tap the button under Einstellungen > Gerät.
+
+Einstellungen > Gerät shows these instructions (section 8, `installHint`); they are hidden when the app is already opened from the home screen.
+
+How it works:
+- `manifest.webmanifest` tells the phone the name (*Kegelabend*), icons and colours. All paths are relative, so it works both on `theabysz89.github.io/kegelapp/` and on a custom domain.
+- `sw.js` (service worker) stores the app files on the phone so the app opens fast and even without internet. The page itself is always loaded fresh from the internet first, so changes are visible on the next start. Requests to Firebase (database and login) are never touched, so the data is always live.
+- To force all phones to drop their stored files (rarely needed), change `CACHE = 'kegel-v1'` in `sw.js` to a new name, e.g. `'kegel-v2'`.
+- The icons were generated from `logo.svg`. If the logo changes, the PNG icons need to be recreated.
 
 ## Data in the database
 

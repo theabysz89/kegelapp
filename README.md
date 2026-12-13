@@ -73,8 +73,8 @@ Einstellungen > Gerät shows these instructions (section 8, `installHint`); they
 How it works:
 - `manifest.webmanifest` tells the phone the name (*Kegelabend*), icons and colours. All paths are relative, so it works both on `theabysz89.github.io/kegelapp/` and on a custom domain.
 - `sw.js` (service worker) stores the app files on the phone so the app opens fast and even without internet. The page itself is always loaded fresh from the internet first, so changes are visible on the next start. Requests to Firebase (database and login) are never touched, so the data is always live.
-- To force all phones to drop their stored files (rarely needed), change `CACHE = 'kegel-v2'` in `sw.js` to a new name, e.g. `'kegel-v3'`.
-- iPhone screen edges ("safe areas"): the viewport tag has `viewport-fit=cover`, and the CSS block *Safe areas* (end of the styles) uses `env(safe-area-inset-*)` so the bottom tab bar stays above the home indicator and the header below the status bar. In the installed app the tab bar always keeps at least 16px room at the bottom. In a normal browser tab these values are 0, so nothing changes there.
+- To force all phones to drop their stored files (rarely needed), change `CACHE = 'kegel-v3'` in `sw.js` to a new name, e.g. `'kegel-v4'`.
+- iPhone screen edges ("safe areas"): the viewport tag has `viewport-fit=cover`, and the CSS block *Safe areas* (end of the styles) uses `env(safe-area-inset-*)` so the header stays below the status bar. The bottom tab bar uses `--navpad` (home-indicator inset minus 18px, at least 6px): like in native iOS apps the labels sit just above the home indicator and the bar's background runs to the screen edge, without a big empty strip. In a normal browser tab the insets are 0, so only the 6px minimum applies.
 - The icons were generated from `logo.svg`. If the logo changes, the PNG icons need to be recreated.
 
 ## Data in the database

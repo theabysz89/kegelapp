@@ -142,26 +142,27 @@ th{font-size:13px;color:var(--mut);font-weight:600}td.n,th.n{text-align:right;wh
 .sfrow{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,.8fr) minmax(0,1.4fr) 44px;gap:8px;align-items:end;margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid var(--line)}.sfrow>button{width:44px;min-height:48px}
 @media(max-width:600px){.hm{display:none}.sfrow{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) 44px}.sfrow>div:first-child{grid-column:1/-1}}
 /* width:max-content: without it the toast, starting at the middle (left:50%), was squeezed to half the screen and the button stuck out */
-@media(max-width:700px){#toast{bottom:calc(84px + env(safe-area-inset-bottom))}}
+@media(max-width:700px){#toast{bottom:calc(84px + var(--navpad))}}
 /* While the undo bar is shown, add room at the end of the page so it never covers the last button */
 body.toast-on main{padding-bottom:72px}
 /* Safe areas (iPhone notch, status bar and home indicator).
    env(safe-area-inset-*) is the room the phone needs at each edge; it is 0 in a normal browser tab
    and on devices without notch/home indicator, so these rules change nothing there.
    - header: moves its content below the status bar when the installed app draws under it
-   - left/right: keeps content away from the notch when the phone is held sideways */
-header.band{padding-top:calc(clamp(16px,3vw,28px) + env(safe-area-inset-top))}
+     (status bar height + 6px, never less than the normal header padding)
+   - left/right: keeps content away from the notch when the phone is held sideways
+   - --navpad: room under the icons of the bottom tab bar. Like native iOS apps, the labels sit just
+     above the home indicator (inset minus 18px, at least 6px); the bar's background still runs to the edge. */
+:root{--navpad:max(6px,calc(env(safe-area-inset-bottom) - 18px))}
+header.band{padding-top:max(clamp(16px,3vw,28px),calc(env(safe-area-inset-top) + 6px))}
 .band{padding-left:max(4vw,16px,env(safe-area-inset-left));padding-right:max(4vw,16px,env(safe-area-inset-right))}
 @media(max-width:700px){
-  body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+  body{padding-bottom:calc(76px + var(--navpad))}
   header{backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--surf)}
-  nav{position:fixed;left:0;right:0;bottom:0;margin:0;border-radius:0;background:var(--surf);border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom));justify-content:space-around;z-index:20}
+  nav{position:fixed;left:0;right:0;bottom:0;margin:0;border-radius:0;background:var(--surf);border-top:1px solid var(--line);padding:6px max(8px,env(safe-area-inset-right)) var(--navpad) max(8px,env(safe-area-inset-left));justify-content:space-around;z-index:20}
   nav a{flex:1;flex-direction:column;gap:2px;font-size:12px;padding:6px 4px;justify-content:center}
   nav a svg{display:block}
   nav a.on{box-shadow:none;background:var(--redSoft)}
-  /* Installed app (opened from the home screen): the tab bar gets the full home-indicator room
-     plus a little extra, and at least 16px even if the phone reports no safe area. */
-  @media(display-mode:standalone){nav{padding-bottom:max(16px,calc(8px + env(safe-area-inset-bottom)))}}
   .logo{width:44px;height:44px}
   table{font-size:14px}
 }

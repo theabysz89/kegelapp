@@ -139,6 +139,8 @@ th{font-size:13px;color:var(--mut);font-weight:600}td.n,th.n{text-align:right;wh
 @media(max-width:600px){.hm{display:none}.sfrow{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) 44px}.sfrow>div:first-child{grid-column:1/-1}}
 /* width:max-content: without it the toast, starting at the middle (left:50%), was squeezed to half the screen and the button stuck out */
 @media(max-width:700px){#toast{bottom:calc(84px + env(safe-area-inset-bottom))}}
+/* While the undo bar is shown, add room at the end of the page so it never covers the last button */
+body.toast-on main{padding-bottom:72px}
 @media(max-width:700px){
   body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
   header{backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--surf)}
@@ -235,18 +237,19 @@ const tName=i=>'Team '+(i+1);
 const fp=x=>String(Math.round(x*10)/10).replace('.',',');
 // Team game: each team takes a block of places. Every member gets the points of the best place in that block
 // (n minus the number of players in better teams). A team loses if its middle place is in the bottom half.
+// Teams are looked up by their position in g.teams (the same number the form uses for "Team 1", "Team 2" ...),
+// so an emptied team in the form doesn't shift the results of the teams after it.
 function teamRes(a,g){
-  const teams=(g.teams||[]).map(t=>t.filter(n=>a.spieler.includes(n))).filter(t=>t.length);
-  const ids=teams.map((_,i)=>'t'+i),vals={};ids.forEach((id,i)=>vals[id]=num(g.twerte?.[i]));
+  const teams=[],ids=[],vals={};(g.teams||[]).forEach((t,i)=>{const m=t.filter(n=>a.spieler.includes(n));teams[i]=m;if(m.length){ids.push('t'+i);vals['t'+i]=num(g.twerte?.[i])}});
   const tr=rank(ids,vals,Object.fromEntries(Object.entries(g.tstich||{}).map(([k,v])=>['t'+k,v])),g.modus==='hoch');
-  const n=teams.reduce((s,t)=>s+t.length,0),r=[],out=[];
+  const n=teams.reduce((s,t)=>s+(t?t.length:0),0),r=[],out=[];
   tr.forEach(o=>{const i=+o.name.slice(1),t=teams[i];
     const ahead=tr.filter(x=>x.rank<o.rank).reduce((s,x)=>s+teams[+x.name.slice(1)].length,0);
     const p=n-ahead,verl=ahead+(t.length+1)/2>(n+1)/2;
     out.push({i,members:t,wert:o.wert,rank:tr.filter(x=>x.rank<o.rank).length+1,tie:o.tie,punkte:p,verloren:verl});
     t.forEach(nm=>r.push({name:nm,wert:o.wert,rank:ahead+1,punkte:p,verloren:verl}))});
   const ties=[...new Set(out.filter(o=>o.tie).map(o=>o.rank))].map(k=>out.filter(o=>o.rank===k).map(o=>o.i));
-  return{r,ties:ties.map(x=>x.map(tName)),tties:ties,tr:out,teams};
+  return{r,ties:ties.map(x=>x.map(tName)),tties:ties,tr:out,teams:teams.filter(t=>t&&t.length)};
 }
 // Result of a single game (individual or team).
 function gameRes(a,g){
@@ -296,28 +299,37 @@ let tmr=null,pend={},pendId=null,cfgExists=false;
 // Tie-break values are collected and saved after a 0.6 s typing pause.
 function flushStich(){clearTimeout(tmr);tmr=null;const pr=[];for(const k in pend)pr.push(FP('schlussStich',k),pend[k]);pend={};if(db&&pr.length)db.doc('abende/'+pendId).update(...pr)}
 function saveLater(a,nm,v){abende[a.id]=a;pend[nm]=v;pendId=a.id;clearTimeout(tmr);tmr=setTimeout(flushStich,600)}
+// Firestore cannot store a list inside a list, so a team game's teams [[..],[..]] are saved
+// as a numbered map {0:[..],1:[..]} (gameToDb) and turned back into a list when loaded (gameFromDb).
+const gameToDb=g=>g&&Array.isArray(g.teams)?{...g,teams:Object.fromEntries(g.teams.map((t,i)=>[i,t]))}:g;
+const gameFromDb=g=>{if(g&&g.teams&&!Array.isArray(g.teams))g.teams=Object.keys(g.teams).sort((x,y)=>x-y).map(k=>g.teams[k]);return g};
 // upd: change an evening locally and update the given fields in the database.
 function upd(a,local,...pairs){flushStich();abende[a.id]=local;if(db)db.doc('abende/'+a.id).update(...pairs)}
 // cfgMerge: save settings (only the parts passed in).
 function cfgMerge(d){if(db)db.doc('config/app').merge(d)}
 // The small bar at the bottom with "Rückgängig" (undo) after the last action.
 const toast=document.createElement('div');toast.id='toast';toast.setAttribute('role','status');document.body.appendChild(toast);
-function showToast(){toast.innerHTML=`<span>${esc(undoInfo.label)}</span><button data-act="undo">Rückgängig</button>`;toast.style.display='flex';clearTimeout(undoTmr);undoTmr=setTimeout(()=>{toast.style.display='none';undoInfo=null},9000)}
+function showToast(){toast.innerHTML=`<span>${esc(undoInfo.label)}</span><button data-act="undo">Rückgängig</button>`;toast.style.display='flex';document.body.classList.add('toast-on');clearTimeout(undoTmr);undoTmr=setTimeout(()=>{hideToast();undoInfo=null},9000)}
+function hideToast(){toast.style.display='none';document.body.classList.remove('toast-on')}
 // doUpd: like upd, but remembers how to undo it.
 function doUpd(a,local,label,pairs,inv){undoInfo={id:a.id,prev:a,inv,label};upd(a,local,...pairs);showToast()}
 // Export: download a file (CSV for Excel, JSON as a backup).
 function dl(name,data,type){const blob=new Blob([data],{type});const u=URL.createObjectURL(blob);const l=document.createElement('a');l.href=u;l.download=name;document.body.appendChild(l);l.click();setTimeout(()=>{URL.revokeObjectURL(u);l.remove()},1500)}
 function csv(rows){return '\ufeff'+rows.map(r=>r.map(v=>{v=String(v??'');return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}).join(';')).join('\r\n')}
 const ce=c=>(c/100).toFixed(2).replace('.',',');
+// How many cents did player n pay on evening a (b = amount owed)?
+// a.bezahlt[n] holds the amount paid. Older evenings stored just true = everything paid.
+// Storing the amount means a penalty added after paying stays open as "Rest" instead of vanishing.
+const paidOf=(a,n,b)=>{const v=a.bezahlt?.[n];return v===true?b:typeof v==='number'?v:0};
 // Cash: what each person still owes and the total collected.
 function kasseCalc(){const offen={};let ein=0;
-  Object.values(abende).filter(a=>a.abgeschlossen).forEach(a=>{const{t}=abendRes(a);a.spieler.forEach(n=>{const b=t[n].betrag;if(!b)return;if(a.bezahlt?.[n])ein+=b;else{const o=offen[n]??={sum:0,ab:[],gast:true};o.sum+=b;o.ab.push(a.id);if(!isG(a,n))o.gast=false}})});
+  Object.values(abende).filter(a=>a.abgeschlossen).forEach(a=>{const{t}=abendRes(a);a.spieler.forEach(n=>{const b=t[n].betrag,p=paidOf(a,n,b);ein+=p;if(b-p>0){const o=offen[n]??={sum:0,ab:[],gast:true};o.sum+=b-p;o.ab.push(a.id);if(!isG(a,n))o.gast=false}})});
   const buch=Object.values(kasse).sort((x,y)=>(y.datum+y.id).localeCompare(x.datum+x.id));const bsum=buch.reduce((u,k)=>u+(k.cent||0),0);
   return{offen,ein,buch,bsum,stand:ein+bsum}}
 // Text with the evening's result for WhatsApp etc.
 function shareText(a){const{t,r}=abendRes(a),n=r.length,L=[`🎳 Yogi-Bären – Kegelabend vom ${fdat(a.datum)}`,''];
   if(n){L.push(`🏆 Sieger: ${r[0].name} (${fp(t[r[0].name].punkte)} Punkte)`);if(n>2)L.push(`Vorletzter: ${r[n-2].name}`);if(n>1)L.push(`Letzter: ${r[n-1].name}`)}
-  L.push('','💶 Abrechnung:');r.forEach(o=>L.push(`${o.rank}. ${o.name}${isG(a,o.name)?' (Gast)':''}: ${eur(t[o.name].betrag)}${a.bezahlt?.[o.name]?' ✅':''}`));
+  L.push('','💶 Abrechnung:');r.forEach(o=>L.push(`${o.rank}. ${o.name}${isG(a,o.name)?' (Gast)':''}: ${eur(t[o.name].betrag)}${t[o.name].betrag&&paidOf(a,o.name,t[o.name].betrag)>=t[o.name].betrag?' ✅':''}`));
   L.push(`Zusammen: ${eur(r.reduce((u,o)=>u+t[o.name].betrag,0))}`);
   const S=strafenOf(a),st=S.map(q=>{const w=a.spieler.filter(nm=>t[nm].z[q.id]>0).sort((x,y)=>t[y].z[q.id]-t[x].z[q.id]);const tot=w.reduce((u,nm)=>u+t[nm].z[q.id],0);return tot?`${q.name}: ${tot} (${w.map(nm=>nm+' '+t[nm].z[q.id]).join(', ')})`:''}).filter(Boolean);
   if(st.length)L.push('','📋 Strafen:',...st);
@@ -390,9 +402,9 @@ function vAbend(a){
     if(offen)h+=`<div class="warn">${offen} Spiel${offen>1?'e haben':' hat'} noch einen offenen Gleichstand. Bitte beim Spiel das Auswerfen eintragen.</div>`;
     if(closing&&!ro)h+=`<div style="position:fixed;inset:0;z-index:50;background:var(--scrim);display:grid;place-items:center;padding:16px"><div class="card" role="dialog" aria-modal="true" aria-labelledby="atit" style="max-width:520px;width:100%;max-height:90vh;overflow:auto;margin:0"><h2 id="atit" style="font-size:24px">Auswerfen</h2><p class="mut" style="margin-top:0">Vor dem Abschluss muss der Gleichstand entschieden werden. Ergebnis vom Auswerfen eintragen, mehr Holz gewinnt.</p>`+relRaw.map(g=>`<div class="warn"><b>${t[g[0]].punkte} Punkte:</b> ${g.map(esc).join(', ')}<div class="grid" style="margin-top:8px">${g.map(nm=>{const i=a.spieler.indexOf(nm);return`<div><label for="as${i}">${esc(nm)}</label><input id="as${i}" inputmode="numeric" data-as="${esc(nm)}" value="${esc(a.schlussStich?.[nm]??'')}"></div>`}).join('')}</div></div>`).join('')+(closeErr?`<p style="color:var(--redInk);font-weight:600">${esc(closeErr)}</p>`:'')+`<div class="row" style="margin-top:14px"><button class="red" data-act="zu2">Abend abschließen</button><button class="ghost" data-act="zuab">Abbrechen</button></div></div></div>`;
     const tot=r.reduce((s,o)=>s+t[o.name].betrag,0),kc=kasseCalc();
-    const alt=nm=>{const o=kc.offen[nm];if(!o)return 0;return o.sum-(o.ab.includes(a.id)?t[nm].betrag:0)};
-    const paid=r.filter(o=>a.bezahlt?.[o.name]).reduce((s,o)=>s+t[o.name].betrag,0);
-    h+=`<div class="scroll"><table><thead><tr><th>Platz</th><th>Spieler</th><th class="n">Punkte</th><th class="n hm">Verl. Spiele</th><th class="n hm">Strafen</th><th class="n">Betrag</th><th>Bezahlt</th></tr></thead><tbody>${r.map(o=>{const x=t[o.name],al=alt(o.name),bz=!!a.bezahlt?.[o.name];return`<tr><td>${o.rank}.</td><td>${esc(o.name)}${isG(a,o.name)?' <span class="mut" style="font-size:12px">Gast</span>':''}</td><td class="n">${fp(x.punkte)}</td><td class="n hm">${x.verloren}</td><td class="n hm">${eur(x.sf)}</td><td class="n"><b>${eur(x.betrag)}</b>${al>0?`<br><span style="font-size:12px;color:var(--redInk)">+${eur(al)} alt offen</span>`:''}</td><td>${x.betrag||al?`<button class="chip ${bz?'on':''}" style="min-height:36px;padding:4px 12px;font-size:14px;white-space:nowrap" data-act="bz" data-n="${esc(o.name)}">${bz?'✓ bezahlt':'offen'}</button>`:''}</td></tr>`}).join('')}</tbody></table></div>
+    const alt=nm=>{const o=kc.offen[nm];if(!o)return 0;return o.sum-(o.ab.includes(a.id)?t[nm].betrag-paidOf(a,nm,t[nm].betrag):0)};
+    const paid=r.reduce((s,o)=>s+paidOf(a,o.name,t[o.name].betrag),0);
+    h+=`<div class="scroll"><table><thead><tr><th>Platz</th><th>Spieler</th><th class="n">Punkte</th><th class="n hm">Verl. Spiele</th><th class="n hm">Strafen</th><th class="n">Betrag</th><th>Bezahlt</th></tr></thead><tbody>${r.map(o=>{const x=t[o.name],al=alt(o.name),pd=paidOf(a,o.name,x.betrag),rest=x.betrag-pd,bz=pd>0&&rest<=0;return`<tr><td>${o.rank}.</td><td>${esc(o.name)}${isG(a,o.name)?' <span class="mut" style="font-size:12px">Gast</span>':''}</td><td class="n">${fp(x.punkte)}</td><td class="n hm">${x.verloren}</td><td class="n hm">${eur(x.sf)}</td><td class="n"><b>${eur(x.betrag)}</b>${al>0?`<br><span style="font-size:12px;color:var(--redInk)">+${eur(al)} alt offen</span>`:''}</td><td>${x.betrag||al?`<button class="chip ${bz?'on':''}" style="min-height:36px;padding:4px 12px;font-size:14px;white-space:nowrap" data-act="bz" data-n="${esc(o.name)}">${bz?'✓ bezahlt':pd>0?'Rest '+eur(rest):'offen'}</button>`:''}</td></tr>`}).join('')}</tbody></table></div>
     <p style="margin:12px 0 0">In die Kasse: <span class="total">${eur(tot)}</span>${paid?` <span class="mut">· davon bezahlt ${eur(paid)}</span>`:''}</p>
     <div class="row" style="margin-top:12px"><button data-act="share">Abrechnung teilen</button><button class="ghost" data-act="copy">Text kopieren</button>${flash?`<span class="ok">${esc(flash)}</span>`:''}</div>`}
   h+=`</div></section>`;
@@ -606,6 +618,9 @@ function cur(){const r=route();return r.startsWith('abend-')?abende[r.slice(6)]:
 //    k... = cash book, sf... = penalty editor, kat... = game catalogue,
 //    ex... = export, zu/auf = close / reopen the evening.
 // ---------------------------------------------------------------------
+// Empty a text field after its name was added, so the next name isn't typed onto the old one
+// (keep() would otherwise put the typed text back after redrawing).
+function clearInput(id){const e=document.getElementById(id);if(e){e.value='';e.defaultValue=''}}
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-act]');if(!b)return;const act=b.dataset.act,a=cur();
   if(!['del','gdel','kdel','tdel'].includes(act))armed='';
@@ -613,7 +628,7 @@ document.addEventListener('click',e=>{
   switch(act){
   case'neu':{const tt=termine[b.dataset.t]||Object.values(termine).find(x=>x.datum===today());neu={datum:tt?tt.datum:today(),spieler:cfg.stamm.filter(n=>!(tt&&tt.zusagen?.[n]===false)),gaeste:[]};if(b.dataset.t)setTimeout(()=>scrollTo({top:0,behavior:'smooth'}),0);break}
   case'gdelg':{const n=b.dataset.n;neu.gaeste=neu.gaeste.filter(x=>x!==n);neu.spieler=neu.spieler.filter(x=>x!==n);break}
-  case'nadd':nn();render();document.getElementById('nn')?.focus();return;
+  case'nadd':nn();clearInput('nn');render();document.getElementById('nn')?.focus();return;
   case'ntog':{const n=b.dataset.n;neu.spieler=neu.spieler.includes(n)?neu.spieler.filter(x=>x!==n):[...neu.spieler,n];break}
   case'nab':neu=null;break;
   case'nok':{const id=Date.now().toString(36);const d=document.getElementById('nd').value||today();
@@ -623,11 +638,13 @@ document.addEventListener('click',e=>{
     const z={...(a.z||{})};z[sid]={...(z[sid]||{})};z[sid][nm]=(z[sid][nm]||0)+d;
     doUpd(a,{...a,z},`${q.name} ${d>0?'für':'abgezogen bei'} ${nm}`,[FP('z',sid,nm),F.increment(d)],[FP('z',sid,nm),F.increment(-d)]);break}
   case'sfsel':curStrafe=b.dataset.s;break;
-  case'bz':{const nm=b.dataset.n,v=!a.bezahlt?.[nm];doUpd(a,{...a,bezahlt:{...(a.bezahlt||{}),[nm]:v}},`${nm}: ${v?'bezahlt':'wieder offen'}`,[FP('bezahlt',nm),v],[FP('bezahlt',nm),!v]);break}
+  // Paid button: not (fully) paid -> save the current amount as paid; fully paid -> back to open.
+  case'bz':{const nm=b.dataset.n,bt=abendRes(a).t[nm].betrag,old=a.bezahlt?.[nm]??false,full=paidOf(a,nm,bt)>=bt&&paidOf(a,nm,bt)>0,v=full?false:bt;
+    doUpd(a,{...a,bezahlt:{...(a.bezahlt||{}),[nm]:v}},`${nm}: ${v?'bezahlt':'wieder offen'}`,[FP('bezahlt',nm),v],[FP('bezahlt',nm),old]);break}
   case'share':{const txt=shareText(a);if(navigator.share){navigator.share({text:txt}).catch(()=>{})}else{window.open('https://wa.me/?text='+encodeURIComponent(txt),'_blank')}return}
   case'copy':{const txt=shareText(a);(navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>{flash='Kopiert';render();setTimeout(()=>{flash='';render()},2000)}).catch(()=>{flash='Kopieren nicht möglich';render()});return}
-  case'undo':{if(!undoInfo)return;const u=undoInfo;undoInfo=null;toast.style.display='none';upd(abende[u.id]||u.prev,u.prev,...u.inv);break}
-  case'payall':{const o=kasseCalc().offen[b.dataset.n];if(!o)break;o.ab.forEach(id=>{const x=abende[id];if(x)upd(x,{...x,bezahlt:{...(x.bezahlt||{}),[b.dataset.n]:true}},FP('bezahlt',b.dataset.n),true)});break}
+  case'undo':{if(!undoInfo)return;const u=undoInfo;undoInfo=null;hideToast();upd(abende[u.id]||u.prev,u.prev,...u.inv);break}
+  case'payall':{const o=kasseCalc().offen[b.dataset.n];if(!o)break;o.ab.forEach(id=>{const x=abende[id];if(!x)return;const bt=abendRes(x).t[b.dataset.n].betrag;upd(x,{...x,bezahlt:{...(x.bezahlt||{}),[b.dataset.n]:bt}},FP('bezahlt',b.dataset.n),bt)});break}
   case'kadd':{const dt=document.getElementById('kd').value||today(),tx=(document.getElementById('kt').value||'').trim(),v=num(document.getElementById('kb').value),art=document.getElementById('ka').value;
     if(!tx||v==null||v<=0){flash='Bitte Beschreibung und Betrag eintragen.';render();flash='';return}
     const id=Date.now().toString(36),d={datum:dt,text:tx,cent:Math.round(v*100)*(art==='aus'?-1:1)};kasse[id]={...d,id};if(db)db.doc('kasse/'+id).set(d);
@@ -648,7 +665,7 @@ document.addEventListener('click',e=>{
   case'katadd':{const n=(document.getElementById('kn').value||'').trim();if(!n)break;const k={id:'k'+Date.now().toString(36),name:n,modus:document.getElementById('km').value,typ:document.getElementById('ktyp').value};cfg.katalog=[...cfg.katalog,k];cfgMerge({katalog:cfg.katalog});const e=document.getElementById('kn');if(e){e.value='';e.defaultValue=''}break}
   case'katdel':cfg.katalog=cfg.katalog.filter((_,i)=>i!==+b.dataset.i);cfgMerge({katalog:cfg.katalog});break;
   case'ex1':{const R=[['Datum','Spieler','Gast','Platz','Punkte','Spiele','Verlorene Spiele',...cfg.strafen.map(q=>q.name),'Betrag (EUR)','Bezahlt','Abgeschlossen']];
-    Object.values(abende).sort((x,y)=>x.datum.localeCompare(y.datum)).forEach(a=>{const{t,r}=abendRes(a);r.forEach(o=>{const x=t[o.name];R.push([fdat(a.datum),o.name,isG(a,o.name)?'ja':'',o.rank,fp(x.punkte),x.spiele,x.verloren,...cfg.strafen.map(q=>cnt(a,q.id,o.name)),ce(x.betrag),a.bezahlt?.[o.name]?'ja':'nein',a.abgeschlossen?'ja':'nein'])})});
+    Object.values(abende).sort((x,y)=>x.datum.localeCompare(y.datum)).forEach(a=>{const{t,r}=abendRes(a);r.forEach(o=>{const x=t[o.name];R.push([fdat(a.datum),o.name,isG(a,o.name)?'ja':'',o.rank,fp(x.punkte),x.spiele,x.verloren,...cfg.strafen.map(q=>cnt(a,q.id,o.name)),ce(x.betrag),x.betrag&&paidOf(a,o.name,x.betrag)>=x.betrag?'ja':x.betrag?'nein':'',a.abgeschlossen?'ja':'nein'])})});
     dl('kegelabende.csv',csv(R),'text/csv;charset=utf-8');return}
   case'ex2':{const R=[['Datum','Spiel','Art','Spieler','Platz','Punkte','Verloren']];
     Object.values(abende).sort((x,y)=>x.datum.localeCompare(y.datum)).forEach(a=>(a.spiele||[]).forEach(g=>gameRes(a,g).r.forEach(o=>R.push([fdat(a.datum),g.titel,g.typ==='team'?'Team':'Einzel',o.name,o.rank,fp(o.punkte),o.verloren?'ja':'']))));
@@ -674,22 +691,22 @@ document.addEventListener('click',e=>{
       const ix=draft.teams.map((t,i)=>t.length?i:-1).filter(i=>i>=0);
       const g={id:draft.id||Date.now().toString(36),typ:'team',titel:draft.titel.trim()||'Teamspiel',modus:draft.modus,gr:draft.gr,teams:ix.map(i=>draft.teams[i]),twerte:{},tstich:{}};
       ix.forEach((i,j)=>{const v=num(draft.twerte[i]);if(v!=null)g.twerte[j]=v;const s=num(draft.tstich[i]);if(s!=null)g.tstich[j]=s});
-      const sp=[...(a.spiele||[])];const k=sp.findIndex(x=>x.id===g.id);const pv=k>=0?sp[k]:null;g.t=pv?(pv.t||Date.now()):Date.now();if(k>=0)sp[k]=g;else sp.push(g);draft=null;doUpd(a,{...a,spiele:sp},`${g.titel} gespeichert`,[FP('games',g.id),g],[FP('games',g.id),pv||F.deleteField()]);break}
+      const sp=[...(a.spiele||[])];const k=sp.findIndex(x=>x.id===g.id);const pv=k>=0?sp[k]:null;g.t=pv?(pv.t||Date.now()):Date.now();if(k>=0)sp[k]=g;else sp.push(g);draft=null;doUpd(a,{...a,spiele:sp},`${g.titel} gespeichert`,[FP('games',g.id),gameToDb(g)],[FP('games',g.id),pv?gameToDb(pv):F.deleteField()]);break}
     if(r.length<2){err='Bitte mindestens zwei Ergebnisse eintragen.';render();err='';return}
     if(ties.length){err='Es gibt noch einen Gleichstand. Bitte das Auswerfen eintragen.';render();err='';return}
     const g={id:draft.id||Date.now().toString(36),titel:draft.titel.trim()||'Spiel',modus:draft.modus,werte:{},stich:{}};
     a.spieler.forEach(n=>{const v=num(draft.werte[n]);if(v!=null)g.werte[n]=v;const s=num(draft.stich[n]);if(s!=null)g.stich[n]=s});
-    const sp=[...(a.spiele||[])];const i=sp.findIndex(x=>x.id===g.id);const pv=i>=0?sp[i]:null;g.t=pv?(pv.t||Date.now()):Date.now();if(i>=0)sp[i]=g;else sp.push(g);draft=null;doUpd(a,{...a,spiele:sp},`${g.titel} gespeichert`,[FP('games',g.id),g],[FP('games',g.id),pv||F.deleteField()]);break}
-  case'gdel':if(armed!=='g'+draft.id){armed='g'+draft.id;break}armed='';{const id=draft.id,pv=a.spiele.find(x=>x.id===id);draft=null;doUpd(a,{...a,spiele:a.spiele.filter(x=>x.id!==id)},`${pv?.titel||'Spiel'} gelöscht`,[FP('games',id),F.deleteField()],[FP('games',id),pv])}break;
+    const sp=[...(a.spiele||[])];const i=sp.findIndex(x=>x.id===g.id);const pv=i>=0?sp[i]:null;g.t=pv?(pv.t||Date.now()):Date.now();if(i>=0)sp[i]=g;else sp.push(g);draft=null;doUpd(a,{...a,spiele:sp},`${g.titel} gespeichert`,[FP('games',g.id),gameToDb(g)],[FP('games',g.id),pv?gameToDb(pv):F.deleteField()]);break}
+  case'gdel':if(armed!=='g'+draft.id){armed='g'+draft.id;break}armed='';{const id=draft.id,pv=a.spiele.find(x=>x.id===id);draft=null;doUpd(a,{...a,spiele:a.spiele.filter(x=>x.id!==id)},`${pv?.titel||'Spiel'} gelöscht`,[FP('games',id),F.deleteField()],[FP('games',id),gameToDb(pv)])}break;
   case'zu':closeErr='';if(abendRes(a).rel.length){closing=true;render();document.querySelector('[data-as]')?.focus();return}doUpd(a,{...a,abgeschlossen:true},'Abend abgeschlossen',['abgeschlossen',true],['abgeschlossen',false]);draft=null;break;
   case'zu2':{if(abendRes(a).rel.length){closeErr='Es gibt noch einen Gleichstand. Bitte unterschiedliche Ergebnisse eintragen.';break}closing=false;closeErr='';doUpd(a,{...a,abgeschlossen:true},'Abend abgeschlossen',['abgeschlossen',true],['abgeschlossen',false]);draft=null;break}
   case'zuab':closing=false;closeErr='';break;
   case'auf':doUpd(a,{...a,abgeschlossen:false},'Abend wieder geöffnet',['abgeschlossen',false],['abgeschlossen',true]);break;
   // Chip tap passes the name in data-n; otherwise the typed name. A typed club player name counts as club player, not guest.
-  case'spadd':{const v=stammName(b.dataset.n??document.getElementById('spa').value??'');if(v&&!a.spieler.includes(v)){const gast=!cfg.stamm.includes(v);const pr=['spieler',F.arrayUnion(v)];if(gast)pr.push('gaeste',F.arrayUnion(v));upd(a,{...a,spieler:[...a.spieler,v],gaeste:gast?[...(a.gaeste||[]),v]:(a.gaeste||[])},...pr)}break}
+  case'spadd':{const v=stammName(b.dataset.n??document.getElementById('spa').value??'');if(v&&!a.spieler.includes(v)){const gast=!cfg.stamm.includes(v);const pr=['spieler',F.arrayUnion(v)];if(gast)pr.push('gaeste',F.arrayUnion(v));upd(a,{...a,spieler:[...a.spieler,v],gaeste:gast?[...(a.gaeste||[]),v]:(a.gaeste||[])},...pr)}if(b.dataset.n==null)clearInput('spa');break}
   case'del':if(armed!=='del'){armed='del';break}armed='';{const id=a.id;delete abende[id];persist('abende/'+id,null);location.hash='';return}
   case'esave':cfg={...cfg,cv:Math.max(0,Math.round(num(document.getElementById('ecv').value)??cfg.cv)),ungerade:document.getElementById('eu').value};cfgMerge({cv:cfg.cv,ungerade:cfg.ungerade,...(cfgExists?{}:{stamm:cfg.stamm,strafen:cfg.strafen})});render();document.getElementById('eok').innerHTML='<span class="ok">Gespeichert</span>';return;
-  case'sadd':{const v=(document.getElementById('sn').value||'').trim();if(v)addStamm(v);break}
+  case'sadd':{const v=(document.getElementById('sn').value||'').trim();if(v)addStamm(v);clearInput('sn');break}
   // Light/dark mode choice, saved only on this device (window.applyTheme is in <head>)
   case'install':if(installEvt){installEvt.prompt();installEvt.userChoice.finally(()=>{installEvt=null;render()})}return;
   case'theme':try{localStorage.setItem('kegel-theme',b.dataset.v)}catch(e){}applyTheme(b.dataset.v);render();return;
@@ -752,7 +769,7 @@ function subscribe(){if(subscribed)return;subscribed=true;
   const sub=(c,set)=>db.collection(c).onSnapshot(s=>{const m={};s.docs.forEach(d=>m[d.id]={...JSON.parse(JSON.stringify(d.data())),id:d.id});set(m);render()},e=>{err=c+' nicht lesbar: '+(e&&e.message||e);render()});
   sub('kasse',m=>kasse=m);sub('termine',m=>termine=m);
   db.collection('abende').onSnapshot(s=>{clearTimeout(to);loaded=true;if(err.startsWith('Die Daten'))err='';
-    const m={};s.docs.forEach(d=>{const x={...JSON.parse(JSON.stringify(d.data())),id:d.id};const gm=Object.values(x.games||{});const ids=new Set(gm.map(g=>g.id));x.spiele=[...(x.spiele||[]).filter(g=>!ids.has(g.id)),...gm.sort((p,q)=>(p.t||0)-(q.t||0))];delete x.games;m[d.id]=x});
+    const m={};s.docs.forEach(d=>{const x={...JSON.parse(JSON.stringify(d.data())),id:d.id};const gm=Object.values(x.games||{}).map(gameFromDb);const ids=new Set(gm.map(g=>g.id));x.spiele=[...(x.spiele||[]).filter(g=>!ids.has(g.id)),...gm.sort((p,q)=>(p.t||0)-(q.t||0))];delete x.games;m[d.id]=x});
     if(tmr){const r=route();const id=r.slice(6);if(abende[id])m[id]=abende[id]}
     abende=m;const ae=document.activeElement;if(ae&&ae.dataset&&(ae.dataset.w!=null||ae.dataset.s!=null||ae.dataset.tw!=null||ae.dataset.ts!=null||ae.dataset.as!=null))return;render()},
     e=>{clearTimeout(to);loaded=true;err='Abende nicht lesbar: '+(e&&e.message||e);render()});

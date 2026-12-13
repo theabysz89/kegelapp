@@ -87,6 +87,15 @@ How it works:
 
 Amounts are always stored in **cents** (e.g. `50` = 0,50 €) to avoid rounding errors.
 
+Details worth knowing:
+- Games are stored in the map `games` of an evening (one entry per game), so several phones can add games at the same time.
+- Firestore cannot store a list inside a list. A team game's teams are therefore saved as a numbered map (`{0: [...], 1: [...]}`) and turned back into a list when loaded (`gameToDb` / `gameFromDb` in `index.html`).
+- `bezahlt.{name}` holds the amount in cents that the player paid on that evening. If a penalty is added after paying, the difference shows as "Rest" and stays open in the Kasse. Older evenings may still contain `true`, which means "everything paid".
+
+## Testing
+
+Changes can be tried without touching the real data: run the Firebase emulator (Firestore + Auth) locally, point a copy of the app at it and play evenings in a browser. In December 2026 about 15 random evenings (2–12 players, guests, team games, ties, penalties, undo, two phones at once) were played this way and the totals compared with independently calculated values.
+
 ## Making a small change yourself
 
 1. Open `index.html` on GitHub and click the pencil icon (Edit).

@@ -9,7 +9,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Yogi-Bären Kegelabend</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="icon" href="logo.svg">
+<!-- Before login only a neutral placeholder is shown (placeholder.svg); the real club logo
+     (logo.svg) is swapped in after login by showLogo() in section 8. -->
+<link rel="icon" id="favicon" href="placeholder.svg">
 <!-- Installable app (PWA): manifest = name, icons and colours for the home screen;
      apple-* tags = the same for iPhone/iPad, which partly ignore the manifest.
      sw.js (service worker) is registered at the end of section 8. -->
@@ -172,7 +174,7 @@ header.band{padding-top:max(clamp(16px,3vw,28px),calc(env(safe-area-inset-top) +
 </head>
 <body>
 <header class="band"><div class="wrap">
-<img class="logo" src="logo.svg" alt="Logo Die Yogi-Bären">
+<img class="logo" id="hlogo" src="placeholder.svg" alt="">
 <div class="brand"><h1>Yogi-Bären</h1><small>Kegelabend</small></div>
 <nav><a href="#" id="n-start"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>Abende</a><a href="#kasse" id="n-kasse"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="14" rx="3"/><path d="M3 10h18M16 15h2M6 6l9-3 1 3"/></svg>Kasse</a><a href="#statistik" id="n-stat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/></svg>Statistik</a><a href="#einstellungen" id="n-einst"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Einstellungen</a></nav>
 </div></header>
@@ -775,7 +777,11 @@ if(ok){const fa=F.initializeApp(firebaseConfig);
   db={doc:p=>({set:d=>{F.setDoc(F.doc(fs,p),d).catch(onErr);return Promise.resolve()},update:(...x)=>{F.updateDoc(F.doc(fs,p),...x).catch(onErr);return Promise.resolve()},merge:d=>{F.setDoc(F.doc(fs,p),d,{merge:true}).catch(onErr);return Promise.resolve()},delete:()=>{F.deleteDoc(F.doc(fs,p)).catch(onErr);return Promise.resolve()},
       onSnapshot:(f,e)=>F.onSnapshot(F.doc(fs,p),s=>f(wrap(s)),e)}),
     collection:p=>({onSnapshot:(f,e)=>F.onSnapshot(F.collection(fs,p),s=>f({docs:s.docs.map(wrap)}),e)})};
-  F.onAuthStateChanged(auth,u=>{authState=u?'in':'out';if(u)subscribe();render()});
+// Show the real club logo only when logged in; otherwise the neutral placeholder.
+function showLogo(on){const f=on?'logo.svg':'placeholder.svg';
+  document.getElementById('hlogo').src=f;document.getElementById('favicon').href=f;
+  document.getElementById('hlogo').alt=on?'Logo Die Yogi-Bären':''}
+F.onAuthStateChanged(auth,u=>{authState=u?'in':'out';showLogo(!!u);if(u)subscribe();render()});
 }else{err='Die App ist noch nicht mit der Datenbank verbunden (config.js fehlt).';loaded=true}
 // Subscribe to the data (runs automatically on every change in the database).
 function subscribe(){if(subscribed)return;subscribed=true;
@@ -790,7 +796,7 @@ function subscribe(){if(subscribed)return;subscribed=true;
     e=>{clearTimeout(to);loaded=true;err='Abende nicht lesbar: '+(e&&e.message||e);render()});
 }
 // Login page. The username is remembered on the device (lastUser).
-function vLogin(){return `<section class="band"><div class="wrap" style="max-width:420px;padding-top:6vh"><div class="card" style="padding:24px;text-align:center"><img class="logo" src="logo.svg" alt="" style="width:120px;height:120px;padding:6px"><h2 style="margin:12px 0 4px">Willkommen</h2><p class="mut" style="margin:0 0 16px">Bitte mit dem Vereinszugang anmelden.</p>
+function vLogin(){return `<section class="band"><div class="wrap" style="max-width:420px;padding-top:6vh"><div class="card" style="padding:24px;text-align:center"><img class="logo" src="placeholder.svg" alt="" style="width:120px;height:120px;padding:6px"><h2 style="margin:12px 0 4px">Willkommen</h2><p class="mut" style="margin:0 0 16px">Bitte mit dem Vereinszugang anmelden.</p>
   <form id="lf" style="text-align:left"><label for="lu">Benutzername (E-Mail)</label><input id="lu" type="email" autocomplete="username" autocapitalize="off" value="${esc(lastUser())}" data-b="1"><label for="pw" style="margin-top:12px">Passwort</label><input id="pw" type="password" autocomplete="current-password">${loginErr?`<p style="color:var(--redInk);font-weight:600;margin:8px 0 0">${esc(loginErr)}</p>`:''}<button class="red" style="width:100%;margin-top:14px" type="submit">Anmelden</button></form>
   <button class="ghost" style="width:100%;margin-top:10px;box-shadow:none;color:var(--mut)" data-act="pwreset">Passwort vergessen?</button></div></div></section>`}
 // Saved light/dark choice of this device: 'auto' (follow device), 'light' or 'dark'

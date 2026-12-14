@@ -30,7 +30,8 @@ Live: https://yogibaeren.de (old address https://theabysz89.github.io/kegelapp/ 
 | `index.html` | The whole app: design (CSS), page skeleton (HTML) and logic (JavaScript). Read the comments, they explain each section. | yes |
 | `config.js` | Address of our Firebase project. Not secret. | rarely |
 | `fb.js` | The Firebase library, packed into one file. Machine-generated, unreadable on purpose. | no |
-| `logo.svg` | Club logo. | if the logo changes |
+| `logo.svg` | Club logo. Shown only after login. | if the logo changes |
+| `placeholder.svg` | Neutral bowling pin shown instead of the logo before login (header, login page, browser tab icon). | rarely |
 | `manifest.webmanifest` | App name, colours and icons for the home screen (PWA). | rarely |
 | `sw.js` | Service worker: keeps a copy of the app files on the phone. Never caches database data. | rarely |
 | `icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, `apple-touch-icon.png` | Home screen icons, made from `logo.svg`. | if the logo changes |
@@ -73,9 +74,15 @@ Einstellungen > Gerät shows these instructions (section 8, `installHint`); they
 How it works:
 - `manifest.webmanifest` tells the phone the name (*Kegelabend*), icons and colours. All paths are relative, so it works both on `theabysz89.github.io/kegelapp/` and on a custom domain.
 - `sw.js` (service worker) stores the app files on the phone so the app opens fast and even without internet. The page itself is always loaded fresh from the internet first, so changes are visible on the next start. Requests to Firebase (database and login) are never touched, so the data is always live.
-- To force all phones to drop their stored files (rarely needed), change `CACHE = 'kegel-v3'` in `sw.js` to a new name, e.g. `'kegel-v4'`.
+- To force all phones to drop their stored files (rarely needed), change `CACHE = 'kegel-v4'` in `sw.js` to a new name, e.g. `'kegel-v5'`.
 - iPhone screen edges ("safe areas"): the viewport tag has `viewport-fit=cover`, and the CSS block *Safe areas* (end of the styles) uses `env(safe-area-inset-*)` so the header stays below the status bar. The bottom tab bar uses `--navpad` (home-indicator inset minus 18px, at least 6px): like in native iOS apps the labels sit just above the home indicator and the bar's background runs to the screen edge, without a big empty strip. In a normal browser tab the insets are 0, so only the 6px minimum applies.
 - The icons were generated from `logo.svg`. If the logo changes, the PNG icons need to be recreated.
+
+## Logo only after login
+
+Before login the header, the login page and the browser tab show `placeholder.svg` (a plain bowling pin). After login `showLogo()` (section 8, called from `onAuthStateChanged`) swaps in the real `logo.svg`, and back on logout.
+
+Note: this only hides the logo on the page. Because this repository is public, `logo.svg` and the home-screen icons made from it (`icon-*.png`, `apple-touch-icon.png`) can still be opened directly by anyone who knows the address.
 
 ## Domain (web address)
 

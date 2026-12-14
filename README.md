@@ -2,7 +2,7 @@
 
 Web app for our bowling evenings: players and guests, individual and team games with placement points, lost games, penalties (Gosse, Offener Kreis, ...), cash book, planned dates, statistics and export.
 
-Live: https://theabysz89.github.io/kegelapp/
+Live: https://yogibaeren.de (old address https://theabysz89.github.io/kegelapp/ forwards there automatically)
 
 ## How it works (the big picture)
 
@@ -76,6 +76,18 @@ How it works:
 - To force all phones to drop their stored files (rarely needed), change `CACHE = 'kegel-v3'` in `sw.js` to a new name, e.g. `'kegel-v4'`.
 - iPhone screen edges ("safe areas"): the viewport tag has `viewport-fit=cover`, and the CSS block *Safe areas* (end of the styles) uses `env(safe-area-inset-*)` so the header stays below the status bar. The bottom tab bar uses `--navpad` (home-indicator inset minus 18px, at least 6px): like in native iOS apps the labels sit just above the home indicator and the bar's background runs to the screen edge, without a big empty strip. In a normal browser tab the insets are 0, so only the 6px minimum applies.
 - The icons were generated from `logo.svg`. If the logo changes, the PNG icons need to be recreated.
+
+## Domain (web address)
+
+The app runs at **https://yogibaeren.de** (also `www.yogibaeren.de`). The second domain **yogibären.de** only forwards visitors to yogibaeren.de.
+
+- Both domains are registered at **netcup** (no hosting there, only DNS). netcup's DNS points them to GitHub Pages.
+- `yogibaeren.de` in netcup DNS: four `A` records for `@` (185.199.108.153, .109.153, .110.153, .111.153), four `AAAA` records for `@` (2606:50c0:8000::153, 8001::153, 8002::153, 8003::153) and a `CNAME` record `www` → `theabysz89.github.io.`
+- This repository: **Settings > Pages > Custom domain** = `yogibaeren.de`, "Enforce HTTPS" on. GitHub stores this in a file called `CNAME` in this repository. Do not delete it, otherwise the domain stops working.
+- `yogibären.de` (written `xn--yogibren-4za.de` for computers) has the same DNS records and is served by a second, tiny repository `theabysz89/yogibaeren-weiterleitung`. That repository only contains a page that forwards to https://yogibaeren.de, because GitHub can serve only one domain per repository.
+- Saved login name and the light/dark choice are stored per web address, so on a new address each device has to log in once again.
+- Firebase needs no change for the domain: the login uses e-mail and password, which works on any address.
+- An app icon put on the home screen under the old address should be removed and added again from https://yogibaeren.de.
 
 ## Data in the database
 

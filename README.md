@@ -31,6 +31,9 @@ Live: https://yogibaeren.de (old address https://theabysz89.github.io/kegelapp/ 
 | `config.js` | Address of our Firebase project. Not secret. | rarely |
 | `fb.js` | The Firebase library, packed into one file. Machine-generated, unreadable on purpose. | no |
 | `logo.svg` | Club logo. | if the logo changes |
+| `manifest.webmanifest` | App name, colours and icons for the home screen (PWA). | rarely |
+| `sw.js` | Service worker: keeps a copy of the app files on the phone. Never caches database data. | rarely |
+| `icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, `apple-touch-icon.png` | Home screen icons, made from `logo.svg`. | if the logo changes |
 
 ## Where to find things in index.html
 
@@ -58,6 +61,22 @@ The app follows the light/dark setting of the phone or computer automatically. U
 - The colours of the lines in the Statistik chart are `--c0` to `--c11`, with lighter versions in dark mode.
 - A small script in `<head>` (`applyTheme`) applies the saved choice before the page is drawn and sets the colour of the phone's status bar (`theme-color`).
 
+## Installing as an app (PWA)
+
+The app can be put on the home screen of a phone and then opens full screen like a normal app, with the club logo as icon.
+
+- **iPhone/iPad:** open the site in Safari, tap *Teilen* (square with arrow), then *Zum Home-Bildschirm*.
+- **Android:** open the site in Chrome, menu (⋮) > *App installieren*, or tap the button under Einstellungen > Gerät.
+
+Einstellungen > Gerät shows these instructions (section 8, `installHint`); they are hidden when the app is already opened from the home screen.
+
+How it works:
+- `manifest.webmanifest` tells the phone the name (*Kegelabend*), icons and colours. All paths are relative, so it works both on `theabysz89.github.io/kegelapp/` and on a custom domain.
+- `sw.js` (service worker) stores the app files on the phone so the app opens fast and even without internet. The page itself is always loaded fresh from the internet first, so changes are visible on the next start. Requests to Firebase (database and login) are never touched, so the data is always live.
+- To force all phones to drop their stored files (rarely needed), change `CACHE = 'kegel-v3'` in `sw.js` to a new name, e.g. `'kegel-v4'`.
+- iPhone screen edges ("safe areas"): the viewport tag has `viewport-fit=cover`, and the CSS block *Safe areas* (end of the styles) uses `env(safe-area-inset-*)` so the header stays below the status bar. The bottom tab bar uses `--navpad` (home-indicator inset minus 18px, at least 6px): like in native iOS apps the labels sit just above the home indicator and the bar's background runs to the screen edge, without a big empty strip. In a normal browser tab the insets are 0, so only the 6px minimum applies.
+- The icons were generated from `logo.svg`. If the logo changes, the PNG icons need to be recreated.
+
 ## Domain (web address)
 
 The app runs at **https://yogibaeren.de** (also `www.yogibaeren.de`). The second domain **yogibären.de** only forwards visitors to yogibaeren.de.
@@ -68,6 +87,7 @@ The app runs at **https://yogibaeren.de** (also `www.yogibaeren.de`). The second
 - `yogibären.de` (written `xn--yogibren-4za.de` for computers) has the same DNS records and is served by a second, tiny repository `theabysz89/yogibaeren-weiterleitung`. That repository only contains a page that forwards to https://yogibaeren.de, because GitHub can serve only one domain per repository.
 - Saved login name and the light/dark choice are stored per web address, so on a new address each device has to log in once again.
 - Firebase needs no change for the domain: the login uses e-mail and password, which works on any address.
+- An app icon put on the home screen under the old address should be removed and added again from https://yogibaeren.de.
 
 ## Data in the database
 
@@ -79,6 +99,15 @@ The app runs at **https://yogibaeren.de** (also `www.yogibaeren.de`). The second
 | `termine/{id}` | Planned dates with replies |
 
 Amounts are always stored in **cents** (e.g. `50` = 0,50 €) to avoid rounding errors.
+
+Details worth knowing:
+- Games are stored in the map `games` of an evening (one entry per game), so several phones can add games at the same time.
+- Firestore cannot store a list inside a list. A team game's teams are therefore saved as a numbered map (`{0: [...], 1: [...]}`) and turned back into a list when loaded (`gameToDb` / `gameFromDb` in `index.html`).
+- `bezahlt.{name}` holds the amount in cents that the player paid on that evening. If a penalty is added after paying, the difference shows as "Rest" and stays open in the Kasse. Older evenings may still contain `true`, which means "everything paid".
+
+## Testing
+
+Changes can be tried without touching the real data: run the Firebase emulator (Firestore + Auth) locally, point a copy of the app at it and play evenings in a browser. In December 2026 about 15 random evenings (2–12 players, guests, team games, ties, penalties, undo, two phones at once) were played this way and the totals compared with independently calculated values.
 
 ## Making a small change yourself
 

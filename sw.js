@@ -20,8 +20,8 @@
 // If you ever need to force every phone to throw away its stored copies,
 // change the number in CACHE below (e.g. 'kegel-v2').
 // =====================================================================
-const CACHE = 'kegel-v3';
-const SHELL = ['./', 'index.html', 'config.js', 'fb.js', 'logo.svg', 'manifest.webmanifest',
+const CACHE = 'kegel-v4';
+const SHELL = ['./', 'index.html', 'config.js', 'fb.js', 'logo.svg', 'placeholder.svg', 'manifest.webmanifest',
   'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 
 // Install: store the app files once, so the app also opens without internet.

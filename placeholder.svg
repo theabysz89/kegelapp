@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <!-- Neutral placeholder shown instead of the club logo before login:
+       a bowling pin with a red stripe. Plain shapes, no club branding. -->
+  <circle cx="50" cy="50" r="48" fill="#fff"/>
+  <path d="M50 10c-6 0-9 5-9 11 0 5 2 8 3 11 1 3-1 6-4 11-4 7-7 14-7 23 0 10 4 17 7 22h20c3-5 7-12 7-22 0-9-3-16-7-23-3-5-5-8-4-11 1-3 3-6 3-11 0-6-3-11-9-11z" fill="#e30613"/>
+  <path d="M43 31h14M42 36h16" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+</svg>

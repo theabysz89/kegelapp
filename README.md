@@ -53,6 +53,18 @@ The JavaScript part is divided into numbered sections (search for `// 1)`, `// 2
 
 At the bottom of an open evening, under **Spieler nachtragen**, every club player (Einstellungen > Kegler) who is not playing yet appears as a button: one tap adds them. The text field below is for guests. If a club player's name is typed there anyway (any upper/lower case, extra spaces), the app uses the spelling from the club list (`stammName` in section 3), so they count as club player and not as guest. The same check applies to guests added when starting a new evening.
 
+## Removing a player who isn't there
+
+When a new evening is started, all club players are preselected. If someone was left in by mistake, the section **Doch nicht da?** at the bottom of the running evening lists every player for whom nothing has been entered yet (no game result, no penalty, nothing paid). One tap takes them out of the evening; *Rückgängig* in the bar at the bottom brings them back. This matters for money: with *Offener Kreis* every other player of the evening pays, so a player who isn't there would otherwise pay too, and would also count as "Letzter" and as present in the statistics.
+
+## Several phones and poor signal
+
+- Penalty taps are saved as "+1 / −1" (increments), so taps from several phones add up. If two phones press "−" on the same counter at the same moment, the stored number can drop below 0; the app shows it as 0, counts it as 0 and corrects it on the next tap (`zRaw` / `cnt` in section 4).
+- When another phone changes something, the page is redrawn. Text typed into fields **and** choices in drop-down lists (e.g. *Einnahme/Ausgabe* in the cash book) are kept (`keep` in section 6).
+- Without internet, a red note says so. Entries stay on the phone and are sent automatically once there is signal again (Firestore's offline copy).
+- New ids (evenings, games, cash entries, dates) contain the time plus a random part (`newId`), so two phones saving at the same moment can't overwrite each other.
+- If a game can't be saved (tie without Auswerfen, missing result), the message appears inside the game form right above *Spiel speichern*.
+
 ## Light and dark mode
 
 The app follows the light/dark setting of the phone or computer automatically. Under **Einstellungen > Gerät > Darstellung** each device can instead choose *Hell* or *Dunkel* (saved only on that device, in the browser's `localStorage` as `kegel-theme`).
@@ -114,7 +126,7 @@ Details worth knowing:
 
 ## Testing
 
-Changes can be tried without touching the real data: run the Firebase emulator (Firestore + Auth) locally, point a copy of the app at it and play evenings in a browser. In December 2026 about 15 random evenings (2–12 players, guests, team games, ties, penalties, undo, two phones at once) were played this way and the totals compared with independently calculated values.
+Changes can be tried without touching the real data: run the Firebase emulator (Firestore + Auth) locally, point a copy of the app at it and play evenings in a browser. In December 2026 about 15 random evenings (2–12 players, guests, team games, ties, penalties, undo, two phones at once) were played this way and the totals compared with independently calculated values. Before the evening of 18 December 2026 this was repeated more thoroughly: about 25 evenings (2–9 players, odd and even, guests, late arrivals, players taken out again, all game kinds, ties with Auswerfen, editing and deleting games, undo, paying and reopening), three phones on the same evening at once and one phone offline for a while. Points, lost games, penalties and amounts matched the independent calculation every time; statistics and exports were checked too.
 
 ## Making a small change yourself
 

@@ -196,7 +196,8 @@ const {firebaseConfig}=C;
 //    These variables remember what is currently loaded or open.
 //    abende  = all bowling evenings from the database (by id)
 //    cfg     = settings: player list (stamm), penalties (strafen),
-//              game catalogue (katalog), price of a lost game (cv, cents)
+//              game catalogue (katalog), price of a lost game (cv, cents;
+//              club rule: 20 ct per lost game, 10 ct per Gosse, guests pay the same)
 //    kasse   = cash book entries, termine = planned dates
 //    neu     = the evening currently being created (otherwise null)
 //    draft   = the game currently being entered (otherwise null)
@@ -208,7 +209,7 @@ const app=document.getElementById('app');
 // wer:'werfer' = the thrower pays, wer:'andere' = everyone else pays (Offener Kreis).
 const DEF_STRAFEN=[{id:'gossen',name:'Gosse',cent:10,wer:'werfer'},{id:'kreis',name:'Offener Kreis',cent:5,wer:'andere'}];
 let kasse={},termine={},curStrafe=null,undoInfo=null,undoTmr=null,strafEdit=null,tOpen=false,flash='',draftErr='';
-let db=null,abende={},cfg={cv:50,cg:10,ck:5,ungerade:'ab',stamm:[],strafen:DEF_STRAFEN.map(x=>({...x})),katalog:[]},loaded=false,err='',neu=null,draft=null,armed='',closing=false,closeErr='',statSort='gossen',statJahr='alle';
+let db=null,abende={},cfg={cv:20,cg:10,ck:5,ungerade:'ab',stamm:[],strafen:DEF_STRAFEN.map(x=>({...x})),katalog:[]},loaded=false,err='',neu=null,draft=null,armed='',closing=false,closeErr='',statSort='gossen',statJahr='alle';
 // ---------------------------------------------------------------------
 // 3) SMALL HELPERS
 // ---------------------------------------------------------------------

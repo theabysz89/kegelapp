@@ -107,6 +107,12 @@ input,select{font:16px "Plus Jakarta Sans",sans-serif;min-height:48px;padding:10
 input:focus,select:focus{border-color:var(--red)}
 label{display:block;font-weight:600;font-size:14px;margin-bottom:6px;color:var(--mut)}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}
+/* Action rows (e.g. "Abend abschließen"/"wieder öffnen" + "Abend löschen"): the buttons share the width.
+   If they don't fit next to each other, each one takes a full line, so they are always lined up. */
+.acts{max-width:560px}.acts>button{flex:1 1 auto}
+/* A text field with a button next to it: the field takes the free width, the button keeps its size
+   and is exactly as tall as the field (inputs are 48px, buttons only 44px). */
+.ib{flex-wrap:nowrap;align-items:stretch}.ib>input{flex:1}.ib>button{flex:none}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px}
 .card,.list,.band:not(.lane)>.wrap>.scroll{background:var(--surf);border-radius:18px;padding:16px;margin-bottom:12px;box-shadow:var(--sh)}
 .card .card{box-shadow:none;background:var(--soft)}
@@ -142,7 +148,8 @@ th{font-size:13px;color:var(--mut);font-weight:600}td.n,th.n{text-align:right;wh
 #toast button{flex:none;white-space:nowrap;background:transparent;color:var(--toastBtn);min-height:40px;padding:4px 10px;box-shadow:none}
 .legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;margin-top:8px}.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
 .sfrow{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,.8fr) minmax(0,1.4fr) 44px;gap:8px;align-items:end;margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid var(--line)}.sfrow>button{width:44px;min-height:48px}
-@media(max-width:600px){.hm{display:none}.sfrow{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) 44px}.sfrow>div:first-child{grid-column:1/-1}}
+/* Phones: tables get less space between columns, so the "offen"/"Löschen" buttons in the last column fit on screen */
+@media(max-width:600px){th,td{padding:10px 5px}th:first-child,td:first-child{padding-left:2px}th:last-child,td:last-child{padding-right:0}.hm{display:none}.sfrow{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) 44px}.sfrow>div:first-child{grid-column:1/-1}}
 /* width:max-content: without it the toast, starting at the middle (left:50%), was squeezed to half the screen and the button stuck out */
 @media(max-width:700px){#toast{bottom:calc(84px + var(--navpad))}}
 /* While the undo bar is shown, add room at the end of the page so it never covers the last button */
@@ -396,14 +403,14 @@ function render(){keep(()=>{
 function vStart(){
   const list=Object.values(abende).sort((x,y)=>(y.datum+y.id).localeCompare(x.datum+x.id));
   let h=`<section class="band lane"><div class="wrap">`;
-  if(!neu){h+=`<div class="row" style="justify-content:space-between"><div><h2 style="margin:0">Neuer Kegelabend</h2><p class="mut" style="margin:4px 0 0;color:inherit;opacity:.8">Spieler wählen, Spiele eintragen, abrechnen.</p></div><button class="red" data-act="neu">Abend starten</button></div>`}
+  if(!neu){h+=`<div class="row" style="justify-content:space-between;align-items:center"><div><h2 style="margin:0">Neuer Kegelabend</h2><p class="mut" style="margin:4px 0 0;color:inherit;opacity:.8">Spieler wählen, Spiele eintragen, abrechnen.</p></div><button class="red" data-act="neu">Abend starten</button></div>`}
   else{
     h+=`<h2>Neuer Kegelabend</h2><div class="grid"><div><label for="nd">Datum</label><input type="date" id="nd" value="${esc(neu.datum)}"></div></div>
     <p style="margin:16px 0 6px;font-weight:600">Wer kegelt heute mit? (${neu.spieler.length})</p><p class="mut" style="margin:0 0 8px;font-size:14px">Alle Kegler sind vorausgewählt. Wer fehlt, einfach abwählen.</p>
     <div class="chips">${cfg.stamm.map(n=>`<button class="chip ${neu.spieler.includes(n)?'on':''}" data-act="ntog" data-n="${esc(n)}">${esc(n)}</button>`).join('')||'<span class="mut">Noch keine Kegler angelegt. Das geht unter Einstellungen.</span>'}</div>
     <p style="margin:16px 0 6px;font-weight:600">Gastkegler</p>
     ${neu.gaeste.length?`<div class="chips" style="margin-bottom:8px">${neu.gaeste.map(n=>`<button class="chip on" data-act="gdelg" data-n="${esc(n)}" aria-label="Gast ${esc(n)} entfernen">${esc(n)} (Gast) ✕</button>`).join('')}</div>`:''}
-    <div class="row" style="flex-wrap:nowrap;max-width:420px"><input id="nn" placeholder="Name des Gastes" autocomplete="off"><button data-act="nadd">Gast hinzufügen</button></div>
+    <div class="row ib" style="max-width:420px"><input id="nn" placeholder="Name des Gastes" autocomplete="off"><button data-act="nadd">Gast hinzufügen</button></div>
     <div class="row" style="margin-top:16px"><button class="red" data-act="nok" ${neu.spieler.length<2?'disabled':''}>Abend anlegen</button><button class="ghost" data-act="nab">Abbrechen</button></div>
     <p style="font-size:14px;opacity:.8;margin-bottom:0">Verlorenes Spiel ${eur(cfg.cv)}${cfg.strafen.map(q=>`, ${esc(q.name)} ${eur(q.cent)}${q.wer==='andere'?' je anderer Spieler':''}`).join('')}. Änderbar unter Einstellungen.</p>`}
   h+=`</div></section>`+vTermine()+`<section class="band"><div class="wrap"><h2>Bisherige Abende</h2>`;
@@ -437,7 +444,7 @@ function vAbend(a){
     // as "+x alt offen" and are paid in the Kasse tab ("Alles bezahlt"); a button here would do nothing for them.
     h+=`<div class="scroll"><table><thead><tr><th>Platz</th><th>Spieler</th><th class="n">Punkte</th><th class="n hm">Verl. Spiele</th><th class="n hm">Strafen</th><th class="n">Betrag</th><th>Bezahlt</th></tr></thead><tbody>${r.map(o=>{const x=t[o.name],al=alt(o.name),pd=paidOf(a,o.name,x.betrag),rest=x.betrag-pd,bz=pd>0&&rest<=0;return`<tr><td>${o.rank}.</td><td>${esc(o.name)}${isG(a,o.name)?' <span class="mut" style="font-size:12px">Gast</span>':''}</td><td class="n">${fp(x.punkte)}</td><td class="n hm">${x.verloren}</td><td class="n hm">${eur(x.sf)}</td><td class="n"><b>${eur(x.betrag)}</b>${al>0?`<br><span style="font-size:12px;color:var(--redInk)">+${eur(al)} alt offen</span>`:''}</td><td>${x.betrag?`<button class="chip ${bz?'on':''}" style="min-height:36px;padding:4px 12px;font-size:14px;white-space:nowrap" data-act="bz" data-n="${esc(o.name)}">${bz?'✓ bezahlt':pd>0?'Rest '+eur(rest):'offen'}</button>`:''}</td></tr>`}).join('')}</tbody></table></div>
     <p style="margin:12px 0 0">In die Kasse: <span class="total">${eur(tot)}</span>${paid?` <span class="mut">· davon bezahlt ${eur(paid)}</span>`:''}</p>
-    <div class="row" style="margin-top:12px"><button data-act="share">Abrechnung teilen</button><button class="ghost" data-act="copy">Text kopieren</button>${flash?`<span class="ok">${esc(flash)}</span>`:''}</div>`}
+    <div class="row" style="margin-top:12px"><button class="ghost" data-act="share">Abrechnung teilen</button><button class="ghost" data-act="copy">Text kopieren</button>${flash?`<span class="ok">${esc(flash)}</span>`:''}</div>`}
   h+=`</div></section>`;
   // Penalty counters (Gosse, Offener Kreis, ...)
   const S=strafenOf(a);
@@ -446,33 +453,33 @@ function vAbend(a){
     <p class="mut" style="margin:0 0 12px">${cs.wer==='andere'?`Beim Werfer eintragen. Jeder andere Spieler zahlt ${eur(cs.cent)}.`:`Beim Werfer eintragen. Kostet ${eur(cs.cent)}.`}</p>
     <div class="gos">${a.spieler.map((nm,i)=>`<div class="card"><span class="nm">${esc(nm)}</span>${ro?'':`<button class="ghost" data-act="cm" data-s="${esc(cs.id)}" data-i="${i}" aria-label="${esc(cs.name)} abziehen bei ${esc(nm)}">−</button>`}<span class="ct">${cnt(a,cs.id,nm)}</span>${ro?'':`<button data-act="cp" data-s="${esc(cs.id)}" data-i="${i}" aria-label="${esc(cs.name)} für ${esc(nm)}">+</button>`}</div>`).join('')}</div></div></section>`}
   // List of games
-  h+=`<section class="band" style="padding-top:0"><div class="wrap"><div class="row" style="justify-content:space-between;margin-bottom:12px"><h2 style="margin:0">Spiele (${(a.spiele||[]).length})</h2>${ro||draft?'':'<button class="red" data-act="gneu">Spiel eintragen</button>'}</div>`;
+  h+=`<section class="band" style="padding-top:0"><div class="wrap"><div class="row" style="justify-content:space-between;align-items:center;margin-bottom:12px"><h2 style="margin:0">Spiele (${(a.spiele||[]).length})</h2>${ro||draft?'':'<button class="red" data-act="gneu">Spiel eintragen</button>'}</div>`;
   if(draft&&!draft.id)h+=vDraft(a);
   [...(a.spiele||[])].reverse().forEach(g=>{
     if(draft&&draft.id===g.id){h+=vDraft(a);return}
     const{r:gr,ties,tr}=gameRes(a,g);
-    if(g.typ==='team'){h+=`<div class="card"><div class="row" style="justify-content:space-between"><h3>${esc(g.titel)}${/team/i.test(g.titel)?'':' <span class="tag">Teamspiel</span>'}</h3>${ro?'':`<button class="ghost" data-act="gedit" data-g="${esc(g.id)}">Bearbeiten</button>`}</div>
+    if(g.typ==='team'){h+=`<div class="card"><div class="row" style="justify-content:space-between;align-items:center"><h3>${esc(g.titel)}${/team/i.test(g.titel)?'':' <span class="tag">Teamspiel</span>'}</h3>${ro?'':`<button class="ghost" data-act="gedit" data-g="${esc(g.id)}">Bearbeiten</button>`}</div>
     ${ties.length?`<div class="warn">Gleichstand: ${ties.map(x=>x.join(' / ')).join('; ')}. Bitte auswerfen.</div>`:''}
     <div class="scroll"><table><thead><tr><th>Platz</th><th>Team</th>${g.modus==='platz'?'':'<th class="n">Ergebnis</th>'}<th class="n">Punkte je Spieler</th><th></th></tr></thead><tbody>${tr.map(o=>`<tr><td>${o.rank}.</td><td>${o.members.map(esc).join(', ')}</td>${g.modus==='platz'?'':`<td class="n">${esc(String(o.wert).replace('.',','))}${num(g.tstich?.[o.i])!=null?` <span class="mut">(A ${esc(g.tstich[o.i])})</span>`:''}</td>`}<td class="n">${fp(o.punkte)}</td><td>${o.verloren?'<span class="tag">verloren</span>':''}</td></tr>`).join('')}</tbody></table></div></div>`;return}
-    h+=`<div class="card"><div class="row" style="justify-content:space-between"><h3>${esc(g.titel)}</h3>${ro?'':`<button class="ghost" data-act="gedit" data-g="${esc(g.id)}">Bearbeiten</button>`}</div>
+    h+=`<div class="card"><div class="row" style="justify-content:space-between;align-items:center"><h3>${esc(g.titel)}</h3>${ro?'':`<button class="ghost" data-act="gedit" data-g="${esc(g.id)}">Bearbeiten</button>`}</div>
     ${ties.length?`<div class="warn">Gleichstand: ${ties.map(x=>x.map(esc).join(' / ')).join('; ')}. Bitte auswerfen.</div>`:''}
     <div class="scroll"><table><thead><tr><th>Platz</th><th>Spieler</th>${g.modus==='platz'?'':'<th class="n">Ergebnis</th>'}<th class="n">Punkte</th><th></th></tr></thead><tbody>${gr.map(o=>`<tr><td>${o.rank}.</td><td>${esc(o.name)}</td>${g.modus==='platz'?'':`<td class="n">${esc(String(o.wert).replace('.',','))}${num(g.stich?.[o.name])!=null?` <span class="mut">(A ${esc(g.stich[o.name])})</span>`:''}</td>`}<td class="n">${o.punkte}</td><td>${o.verloren?'<span class="tag">verloren</span>':''}</td></tr>`).join('')}</tbody></table></div></div>`});
   h+=`</div></section>`;
   // Buttons: close evening, share, delete
-  h+=`<section class="band lane"><div class="wrap"><div class="row">`;
+  h+=`<section class="band lane"><div class="wrap"><div class="row acts">`;
   if(ro)h+=`<button class="ghost" data-act="auf" style="color:inherit;border-color:currentColor">Abend wieder öffnen</button>`;
   else h+=`<button class="red" data-act="zu" ${(a.spiele||[]).length?'':'disabled'}>Abend abschließen</button>
 `;
   // Delete needs two taps. Both labels are stacked in one grid cell (the hidden one keeps its space),
   // so the button keeps the same width and doesn't jump to the next line when the label changes.
-  h+=`<button class="ghost" data-act="del" style="color:inherit;border-color:currentColor;margin-left:auto;display:inline-grid;white-space:nowrap"><span style="grid-area:1/1;visibility:${armed==='del'?'hidden':'visible'}">Abend löschen</span><span style="grid-area:1/1;visibility:${armed==='del'?'visible':'hidden'}">Wirklich löschen?</span></button></div>
+  h+=`<button class="ghost" data-act="del" style="color:inherit;border-color:currentColor;display:inline-grid;place-content:center;white-space:nowrap"><span style="grid-area:1/1;visibility:${armed==='del'?'hidden':'visible'}">Abend löschen</span><span style="grid-area:1/1;visibility:${armed==='del'?'visible':'hidden'}">Wirklich löschen?</span></button></div>
   ${rel.length&&!ro?'':''}`;
   // Add a player to a running evening: club players not yet playing as chips (one tap), guests via the text field.
   // The field takes the free width (flex:1) and the button keeps its size (flex:none), so nothing sticks out on small phones.
   if(!ro){const fehlt=cfg.stamm.filter(n=>!a.spieler.includes(n));
     h+=`<div style="margin-top:18px"><p style="margin:0 0 8px;font-weight:600">Spieler nachtragen</p>
     ${fehlt.length?`<div class="chips" style="margin-bottom:10px">${fehlt.map(n=>`<button class="chip" data-act="spadd" data-n="${esc(n)}" aria-label="${esc(n)} zum Abend hinzufügen">+ ${esc(n)}</button>`).join('')}</div>`:''}
-    <div class="row" style="flex-wrap:nowrap;max-width:420px"><input id="spa" placeholder="Name des Gastes" autocomplete="off" style="flex:1"><button data-act="spadd" style="flex:none" aria-label="Gast hinzufügen">Hinzufügen</button></div></div>`;
+    <div class="row ib" style="max-width:420px"><input id="spa" placeholder="Name des Gastes" autocomplete="off"><button data-act="spadd" aria-label="Gast hinzufügen">Hinzufügen</button></div></div>`;
     // Remove a player who was selected by mistake (not there tonight). Only offered while the player has
     // no game result, no penalty and nothing paid, so nothing already entered can get lost.
     const weg=a.spieler.filter(nm=>!t[nm].spiele&&!strafenOf(a).some(q=>cnt(a,q.id,nm))&&!a.bezahlt?.[nm]&&!(a.spiele||[]).some(g=>g.typ==='team'&&g.teams.some(tm=>tm.includes(nm))));
@@ -576,7 +583,7 @@ function vStat(){
   const cols=[['n','Kegler'],['abende','Abende'],['anw','Anwesenheit'],['spiele','Spiele'],['oP','Ø Punkte'],['ssiege','Spielsiege'],['asiege','Abendsiege'],['letzte','Letzte 2'],['gossen','Gossen'],['oG','Ø Gossen'],['kreis','Off. Kreise'],['quote','Verl.-Quote'],['betrag','Betrag'],['oB','Ø Betrag']];
   const fm={oP:f1,oG:f1,quote:pct,betrag:eur,oB:eur,anw:pct};
   const rows=[...P].sort((x,y)=>statSort==='n'?x.n.localeCompare(y.n):(y[statSort]-x[statSort]));
-  h+=`<h2 style="margin-top:20px">Alle Werte</h2><p class="mut" style="margin:-6px 0 10px;font-size:14px">Auf eine Spaltenüberschrift tippen, um danach zu sortieren.</p><div class="scroll"><table><thead><tr>${cols.map(([k,l],i)=>`<th class="${i?'n':''}"><button class="ghost" data-act="ssort" data-k="${k}" style="min-height:32px;padding:4px 8px;font-size:13px;box-shadow:none;${statSort===k?'color:var(--red)':''}">${l}${statSort===k?' ↓':''}</button></th>`).join('')}</tr></thead><tbody>${rows.map(x=>`<tr>${cols.map(([k],i)=>i?`<td class="n">${fm[k]?fm[k](x[k]):fp(x[k])}</td>`:`<td><b>${esc(x.n)}</b></td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  h+=`<h2 style="margin-top:20px">Alle Werte</h2><p class="mut" style="margin:-6px 0 10px;font-size:14px">Auf eine Spaltenüberschrift tippen, um danach zu sortieren.</p><div class="scroll"><table><thead><tr>${cols.map(([k,l],i)=>`<th class="${i?'n':''}"><button class="ghost" data-act="ssort" data-k="${k}" style="min-height:32px;padding:4px 0;font-size:13px;box-shadow:none;${statSort===k?'color:var(--red)':''}">${l}${statSort===k?' ↓':''}</button></th>`).join('')}</tr></thead><tbody>${rows.map(x=>`<tr>${cols.map(([k],i)=>i?`<td class="n">${fm[k]?fm[k](x[k]):fp(x[k])}</td>`:`<td><b>${esc(x.n)}</b></td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
   return h+`</div></section>`;
 }
 // Page "Einstellungen": amounts, penalties, players, game catalogue, export, logout.
@@ -600,7 +607,7 @@ function vEinst(){
   <div class="row" style="margin-top:12px"><button data-act="katadd">Spiel hinzufügen</button></div></div>
 
   <div class="card"><h3>Kegler</h3><p class="mut" style="margin:4px 0 12px">Die feste Liste eurer Vereinskegler. Sie sind bei jedem neuen Abend vorausgewählt. Antippen entfernt einen Kegler aus der Liste, seine bisherigen Abende bleiben erhalten.</p><div class="chips">${cfg.stamm.map((n,i)=>`<button class="chip" data-act="sdel" data-i="${i}" aria-label="${esc(n)} entfernen">${esc(n)} ✕</button>`).join('')||'<span class="mut">Noch keine.</span>'}</div>
-  <div class="row" style="margin-top:12px;flex-wrap:nowrap;max-width:420px"><input id="sn" placeholder="Name" autocomplete="off"><button data-act="sadd">Hinzufügen</button></div></div>
+  <div class="row ib" style="margin-top:12px;max-width:420px"><input id="sn" placeholder="Name" autocomplete="off"><button data-act="sadd">Hinzufügen</button></div></div>
 
   <div class="card"><h3>Datensicherung</h3><p class="mut" style="margin:4px 0 12px">Dateien zum Öffnen in Excel oder als Komplettsicherung.</p>
   <div class="row"><button class="ghost" data-act="ex1">Abende (CSV)</button><button class="ghost" data-act="ex2">Spiele (CSV)</button><button class="ghost" data-act="ex3">Kassenbuch (CSV)</button><button class="ghost" data-act="ex4">Komplettsicherung (JSON)</button></div></div>
@@ -623,7 +630,9 @@ function vKasse(){
   h+=off.length?`<div class="list">${off.map(([n,o])=>`<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 10px;border-bottom:1px solid var(--line)"><span><b>${esc(n)}</b>${o.gast?' <span class="mut" style="font-size:12px">Gast</span>':''}<br><span class="mut" style="font-size:14px">aus ${o.ab.length} Abend${o.ab.length>1?'en':''}</span></span><span style="display:flex;gap:10px;align-items:center"><b style="color:var(--redInk)">${eur(o.sum)}</b><button class="ghost" data-act="payall" data-n="${esc(n)}">Alles bezahlt</button></span></div>`).join('')}</div>`:`<p class="mut">Alle haben bezahlt. 🎉</p>`;
   h+=`<h2 style="margin-top:28px">Kassenbuch</h2><div class="card"><div class="grid"><div><label for="kd">Datum</label><input id="kd" type="date" value="${today()}"></div><div><label for="kt">Beschreibung</label><input id="kt" placeholder="z. B. Bahnmiete" autocomplete="off"></div><div><label for="kb">Betrag in €</label><input id="kb" inputmode="decimal" placeholder="0,00" autocomplete="off"></div><div><label for="ka">Art</label><select id="ka"><option value="aus">Ausgabe</option><option value="ein">Einnahme</option></select></div></div>
   ${flash?`<p style="color:var(--redInk);font-weight:600;margin:10px 0 0">${esc(flash)}</p>`:''}<div class="row" style="margin-top:12px"><button class="red" data-act="kadd">Eintragen</button></div></div>`;
-  if(k.buch.length)h+=`<div class="scroll"><table><thead><tr><th>Datum</th><th>Beschreibung</th><th class="n">Betrag</th><th></th></tr></thead><tbody>${k.buch.map(x=>`<tr><td style="white-space:nowrap">${fdat(x.datum)}</td><td>${esc(x.text)}</td><td class="n" style="color:${x.cent<0?'var(--redInk)':'var(--ok)'}"><b>${x.cent>0?'+':''}${eur(x.cent)}</b></td><td class="n"><button class="ghost" style="min-height:36px;padding:4px 10px;font-size:14px" data-act="kdel" data-k="${esc(x.id)}">${armed==='k'+x.id?'Wirklich?':'Löschen'}</button></td></tr>`).join('')}</tbody></table></div>`;
+  // Kassenbuch table. The delete button (two taps: "Löschen", then "Wirklich?") sits under the amount,
+  // not in an extra column, so the row fits on a phone screen.
+  if(k.buch.length)h+=`<div class="scroll"><table><thead><tr><th>Datum</th><th>Beschreibung</th><th class="n">Betrag</th></tr></thead><tbody>${k.buch.map(x=>`<tr><td style="white-space:nowrap">${fdat(x.datum)}</td><td>${esc(x.text)}</td><td class="n" style="color:${x.cent<0?'var(--redInk)':'var(--ok)'}"><b>${x.cent>0?'+':''}${eur(x.cent)}</b><br><button class="ghost" style="min-height:36px;padding:4px 10px;margin-top:6px;font-size:14px;white-space:nowrap" data-act="kdel" data-k="${esc(x.id)}">${armed==='k'+x.id?'Wirklich?':'Löschen'}</button></td></tr>`).join('')}</tbody></table></div>`;
   else h+=`<p class="mut">Noch keine Einträge im Kassenbuch.</p>`;
   return h+`</div></section>`;
 }
@@ -632,7 +641,7 @@ function vKasse(){
 function vTermine(){
   const up=Object.values(termine).filter(x=>x.datum>=today()).sort((x,y)=>(x.datum+(x.zeit||'')).localeCompare(y.datum+(y.zeit||'')));
   const wd=d=>new Date(d+'T12:00:00').toLocaleDateString('de-DE',{weekday:'long'});
-  let h=`<section class="band" style="padding-bottom:0"><div class="wrap"><div class="row" style="justify-content:space-between;margin-bottom:12px"><h2 style="margin:0">Nächste Termine</h2>${tOpen?'':'<button class="ghost" data-act="tneu">+ Termin</button>'}</div>`;
+  let h=`<section class="band" style="padding-bottom:0"><div class="wrap"><div class="row" style="justify-content:space-between;align-items:center;margin-bottom:12px"><h2 style="margin:0">Nächste Termine</h2>${tOpen?'':'<button class="ghost" data-act="tneu">+ Termin</button>'}</div>`;
   if(tOpen)h+=`<div class="card"><div class="grid"><div><label for="td">Datum</label><input id="td" type="date"></div><div><label for="tz">Uhrzeit</label><input id="tz" type="time" value="19:00"></div><div><label for="tn">Notiz</label><input id="tn" placeholder="z. B. Bahn 2" autocomplete="off"></div></div>${flash?`<p style="color:var(--redInk);font-weight:600;margin:10px 0 0">${esc(flash)}</p>`:''}<div class="row" style="margin-top:12px"><button class="red" data-act="tok">Termin speichern</button><button class="ghost" data-act="tab">Abbrechen</button></div></div>`;
   if(!up.length&&!tOpen)h+=`<p class="mut" style="margin-top:0">Kein Termin geplant.</p>`;
   h+=up.slice(0,4).map(x=>{const z=x.zusagen||{},ja=cfg.stamm.filter(n=>z[n]===true).length,nein=cfg.stamm.filter(n=>z[n]===false).length;

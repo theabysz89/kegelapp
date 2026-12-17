@@ -196,7 +196,8 @@ const {firebaseConfig}=C;
 //    These variables remember what is currently loaded or open.
 //    abende  = all bowling evenings from the database (by id)
 //    cfg     = settings: player list (stamm), penalties (strafen),
-//              game catalogue (katalog), price of a lost game (cv, cents)
+//              game catalogue (katalog), price of a lost game (cv, cents;
+//              club rule: 20 ct per lost game, 10 ct per Gosse, guests pay the same)
 //    kasse   = cash book entries, termine = planned dates
 //    neu     = the evening currently being created (otherwise null)
 //    draft   = the game currently being entered (otherwise null)
@@ -207,8 +208,8 @@ const app=document.getElementById('app');
 // Default penalties if nothing is configured yet (amounts in cents).
 // wer:'werfer' = the thrower pays, wer:'andere' = everyone else pays (Offener Kreis).
 const DEF_STRAFEN=[{id:'gossen',name:'Gosse',cent:10,wer:'werfer'},{id:'kreis',name:'Offener Kreis',cent:5,wer:'andere'}];
-let kasse={},termine={},curStrafe=null,undoInfo=null,undoTmr=null,strafEdit=null,tOpen=false,flash='';
-let db=null,abende={},cfg={cv:50,cg:10,ck:5,ungerade:'ab',stamm:[],strafen:DEF_STRAFEN.map(x=>({...x})),katalog:[]},loaded=false,err='',neu=null,draft=null,armed='',closing=false,closeErr='',statSort='gossen',statJahr='alle';
+let kasse={},termine={},curStrafe=null,undoInfo=null,undoTmr=null,strafEdit=null,tOpen=false,flash='',draftErr='';
+let db=null,abende={},cfg={cv:20,cg:10,ck:5,ungerade:'ab',stamm:[],strafen:DEF_STRAFEN.map(x=>({...x})),katalog:[]},loaded=false,err='',neu=null,draft=null,armed='',closing=false,closeErr='',statSort='gossen',statJahr='alle';
 // ---------------------------------------------------------------------
 // 3) SMALL HELPERS
 // ---------------------------------------------------------------------
@@ -225,6 +226,9 @@ const fdat=s=>{const[y,m,d]=String(s).split('-');return d+'.'+m+'.'+y};
 // lossCount: how many of m players lose (bottom half).
 // Odd number of players: 'ab' = smaller half loses, 'auf' = larger half loses.
 const lossCount=(m,u)=>u==='auf'?Math.ceil(m/2):Math.floor(m/2);
+// newId: id for a new evening, game, cash entry or date. Time in base 36 plus a random part,
+// so two phones saving something in the very same millisecond can't overwrite each other.
+const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,5);
 
 // ---------------------------------------------------------------------
 // 4) SCORING – the heart of the app
@@ -281,7 +285,10 @@ function gameRes(a,g){
 // Which penalties applied on this evening? (Older evenings only knew Gosse and Kreis.)
 const strafenOf=a=>a.strafen||[{id:'gossen',name:'Gosse',cent:a.cg??10,wer:'werfer'},{id:'kreis',name:'Offener Kreis',cent:a.ck??5,wer:'andere'}];
 // How often did player nm get penalty sid on evening a?
-const cnt=(a,sid,nm)=>(a.z?.[sid]?.[nm]||0)+((sid==='gossen'||sid==='kreis')&&a[sid]&&typeof a[sid]==='object'?(a[sid][nm]||0):0);
+// zRaw = the stored counter. It can drop below 0 if two phones press "−" at the same moment
+// (each phone subtracts 1); such a value is treated as 0 and fixed on the next tap.
+const zRaw=(a,sid,nm)=>a.z?.[sid]?.[nm]||0;
+const cnt=(a,sid,nm)=>Math.max(0,zRaw(a,sid,nm))+((sid==='gossen'||sid==='kreis')&&a[sid]&&typeof a[sid]==='object'?(a[sid][nm]||0):0);
 const isGosse=x=>x.id==='gossen'||/goss/i.test(x.name),isKreis=x=>x.id==='kreis'||/kreis/i.test(x.name);
 // Evening totals: points, costs, ranking, ties.
 function abendRes(a){
@@ -360,8 +367,11 @@ function addStamm(nm){if(!cfg.stamm.includes(nm)){cfg.stamm=[...cfg.stamm,nm];cf
 //    text (the v... functions) and inserted into <main> (render).
 //    keep() makes sure the cursor stays in the input field while doing so.
 // ---------------------------------------------------------------------
+// Drop-down lists (<select>) are kept too: otherwise a change from another phone would reset
+// e.g. "Einnahme" back to "Ausgabe" in the cash book while someone is filling it in.
+const dflt=i=>i.tagName==='SELECT'?([...i.options].find(o=>o.defaultSelected)||i.options[0])?.value:i.defaultValue;
 function keep(fn){const el=document.activeElement,id=el&&el.id;let s=null;try{s=el.selectionStart}catch(e){}
-  const typed={};document.querySelectorAll('#app input[id]:not([type=password])').forEach(i=>{if(i.value!==i.defaultValue&&!Object.keys(i.dataset).length)typed[i.id]=i.value});fn();
+  const typed={};document.querySelectorAll('#app input[id]:not([type=password]),#app select[id]').forEach(i=>{if(i.value!==dflt(i)&&!Object.keys(i.dataset).length)typed[i.id]=i.value});fn();
   for(const k in typed){const i=document.getElementById(k);if(i&&!Object.keys(i.dataset).length)i.value=typed[k]}
   if(id){const e=document.getElementById(id);if(e){e.focus();try{if(s!=null)e.setSelectionRange(s,s)}catch(x){}}}}
 
@@ -372,6 +382,8 @@ function render(){keep(()=>{
   const r=route();['start','kasse','stat','einst'].forEach(k=>document.getElementById('n-'+k).classList.toggle('on',(k==='start'&&(!r||r.startsWith('abend-')))||(k==='kasse'&&r==='kasse')||(k==='stat'&&(r==='statistik'||r==='gesamt'))||(k==='einst'&&r==='einstellungen')));
   let h='';
   if(err)h+=`<div class="band" style="padding-bottom:0"><div class="wrap warn">${esc(err)}</div></div>`;
+  // No internet (e.g. poor signal at the bowling alley): entries are kept on the phone and sent automatically later.
+  if(!navigator.onLine&&authState==='in')h+=`<div class="band" style="padding-bottom:0"><div class="wrap warn" role="status">Kein Internet. Eingaben bleiben auf dem Handy und werden automatisch übertragen, sobald wieder Netz da ist.</div></div>`;
   if(authState==='out'){app.innerHTML=h+vLogin();return}
   if(authState==='unknown'&&ok){app.innerHTML=h+`<div class="band"><div class="wrap"><p class="mut">Lade …</p></div></div>`;return}
   if(!loaded&&db)h+=`<div class="band"><div class="wrap"><p class="mut">Lade gespeicherte Abende …</p></div></div>`;
@@ -414,14 +426,16 @@ function vAbend(a){
     const at=k=>r[k]?r[k].name:'–';const relSet=new Set(rel.flat());
     const lbl=k=>'';
     h+=`<div class="pod"><div class="win"><span>Sieger</span><b>${esc(at(0))}</b>${r[0]?t[r[0].name].punkte+' Punkte':''}${lbl(0)}</div>
-      <div class="card"><span>Vorletzter</span><b>${esc(at(n-2))}</b>${r[n-2]?t[r[n-2].name].punkte+' Punkte':''}${lbl(n-2)}</div>
+      ${n>2?`<div class="card"><span>Vorletzter</span><b>${esc(at(n-2))}</b>${r[n-2]?t[r[n-2].name].punkte+' Punkte':''}${lbl(n-2)}</div>`:''}
       <div class="card"><span>Letzter</span><b>${esc(at(n-1))}</b>${r[n-1]?t[r[n-1].name].punkte+' Punkte':''}${lbl(n-1)}</div></div>`;
     if(offen)h+=`<div class="warn">${offen} Spiel${offen>1?'e haben':' hat'} noch einen offenen Gleichstand. Bitte beim Spiel das Auswerfen eintragen.</div>`;
     if(closing&&!ro)h+=`<div style="position:fixed;inset:0;z-index:50;background:var(--scrim);display:grid;place-items:center;padding:16px"><div class="card" role="dialog" aria-modal="true" aria-labelledby="atit" style="max-width:520px;width:100%;max-height:90vh;overflow:auto;margin:0"><h2 id="atit" style="font-size:24px">Auswerfen</h2><p class="mut" style="margin-top:0">Vor dem Abschluss muss der Gleichstand entschieden werden. Ergebnis vom Auswerfen eintragen, mehr Holz gewinnt.</p>`+relRaw.map(g=>`<div class="warn"><b>${t[g[0]].punkte} Punkte:</b> ${g.map(esc).join(', ')}<div class="grid" style="margin-top:8px">${g.map(nm=>{const i=a.spieler.indexOf(nm);return`<div><label for="as${i}">${esc(nm)}</label><input id="as${i}" inputmode="numeric" data-as="${esc(nm)}" value="${esc(a.schlussStich?.[nm]??'')}"></div>`}).join('')}</div></div>`).join('')+(closeErr?`<p style="color:var(--redInk);font-weight:600">${esc(closeErr)}</p>`:'')+`<div class="row" style="margin-top:14px"><button class="red" data-act="zu2">Abend abschließen</button><button class="ghost" data-act="zuab">Abbrechen</button></div></div></div>`;
     const tot=r.reduce((s,o)=>s+t[o.name].betrag,0),kc=kasseCalc();
     const alt=nm=>{const o=kc.offen[nm];if(!o)return 0;return o.sum-(o.ab.includes(a.id)?t[nm].betrag-paidOf(a,nm,t[nm].betrag):0)};
     const paid=r.reduce((s,o)=>s+paidOf(a,o.name,t[o.name].betrag),0);
-    h+=`<div class="scroll"><table><thead><tr><th>Platz</th><th>Spieler</th><th class="n">Punkte</th><th class="n hm">Verl. Spiele</th><th class="n hm">Strafen</th><th class="n">Betrag</th><th>Bezahlt</th></tr></thead><tbody>${r.map(o=>{const x=t[o.name],al=alt(o.name),pd=paidOf(a,o.name,x.betrag),rest=x.betrag-pd,bz=pd>0&&rest<=0;return`<tr><td>${o.rank}.</td><td>${esc(o.name)}${isG(a,o.name)?' <span class="mut" style="font-size:12px">Gast</span>':''}</td><td class="n">${fp(x.punkte)}</td><td class="n hm">${x.verloren}</td><td class="n hm">${eur(x.sf)}</td><td class="n"><b>${eur(x.betrag)}</b>${al>0?`<br><span style="font-size:12px;color:var(--redInk)">+${eur(al)} alt offen</span>`:''}</td><td>${x.betrag||al?`<button class="chip ${bz?'on':''}" style="min-height:36px;padding:4px 12px;font-size:14px;white-space:nowrap" data-act="bz" data-n="${esc(o.name)}">${bz?'✓ bezahlt':pd>0?'Rest '+eur(rest):'offen'}</button>`:''}</td></tr>`}).join('')}</tbody></table></div>
+    // "Bezahlt" button only for players who owe something tonight. Old debts from other evenings are shown
+    // as "+x alt offen" and are paid in the Kasse tab ("Alles bezahlt"); a button here would do nothing for them.
+    h+=`<div class="scroll"><table><thead><tr><th>Platz</th><th>Spieler</th><th class="n">Punkte</th><th class="n hm">Verl. Spiele</th><th class="n hm">Strafen</th><th class="n">Betrag</th><th>Bezahlt</th></tr></thead><tbody>${r.map(o=>{const x=t[o.name],al=alt(o.name),pd=paidOf(a,o.name,x.betrag),rest=x.betrag-pd,bz=pd>0&&rest<=0;return`<tr><td>${o.rank}.</td><td>${esc(o.name)}${isG(a,o.name)?' <span class="mut" style="font-size:12px">Gast</span>':''}</td><td class="n">${fp(x.punkte)}</td><td class="n hm">${x.verloren}</td><td class="n hm">${eur(x.sf)}</td><td class="n"><b>${eur(x.betrag)}</b>${al>0?`<br><span style="font-size:12px;color:var(--redInk)">+${eur(al)} alt offen</span>`:''}</td><td>${x.betrag?`<button class="chip ${bz?'on':''}" style="min-height:36px;padding:4px 12px;font-size:14px;white-space:nowrap" data-act="bz" data-n="${esc(o.name)}">${bz?'✓ bezahlt':pd>0?'Rest '+eur(rest):'offen'}</button>`:''}</td></tr>`}).join('')}</tbody></table></div>
     <p style="margin:12px 0 0">In die Kasse: <span class="total">${eur(tot)}</span>${paid?` <span class="mut">· davon bezahlt ${eur(paid)}</span>`:''}</p>
     <div class="row" style="margin-top:12px"><button data-act="share">Abrechnung teilen</button><button class="ghost" data-act="copy">Text kopieren</button>${flash?`<span class="ok">${esc(flash)}</span>`:''}</div>`}
   h+=`</div></section>`;
@@ -458,7 +472,12 @@ function vAbend(a){
   if(!ro){const fehlt=cfg.stamm.filter(n=>!a.spieler.includes(n));
     h+=`<div style="margin-top:18px"><p style="margin:0 0 8px;font-weight:600">Spieler nachtragen</p>
     ${fehlt.length?`<div class="chips" style="margin-bottom:10px">${fehlt.map(n=>`<button class="chip" data-act="spadd" data-n="${esc(n)}" aria-label="${esc(n)} zum Abend hinzufügen">+ ${esc(n)}</button>`).join('')}</div>`:''}
-    <div class="row" style="flex-wrap:nowrap;max-width:420px"><input id="spa" placeholder="Name des Gastes" autocomplete="off" style="flex:1"><button data-act="spadd" style="flex:none" aria-label="Gast hinzufügen">Hinzufügen</button></div></div>`}
+    <div class="row" style="flex-wrap:nowrap;max-width:420px"><input id="spa" placeholder="Name des Gastes" autocomplete="off" style="flex:1"><button data-act="spadd" style="flex:none" aria-label="Gast hinzufügen">Hinzufügen</button></div></div>`;
+    // Remove a player who was selected by mistake (not there tonight). Only offered while the player has
+    // no game result, no penalty and nothing paid, so nothing already entered can get lost.
+    const weg=a.spieler.filter(nm=>!t[nm].spiele&&!strafenOf(a).some(q=>cnt(a,q.id,nm))&&!a.bezahlt?.[nm]&&!(a.spiele||[]).some(g=>g.typ==='team'&&g.teams.some(tm=>tm.includes(nm))));
+    if(weg.length&&a.spieler.length>2)h+=`<div style="margin-top:18px"><p style="margin:0 0 4px;font-weight:600">Doch nicht da?</p><p class="mut" style="margin:0 0 8px;font-size:14px">Antippen nimmt den Spieler wieder aus dem Abend. Geht nur, solange für ihn noch nichts eingetragen ist.</p>
+    <div class="chips">${weg.map(nm=>`<button class="chip" data-act="sprm" data-n="${esc(nm)}" aria-label="${esc(nm)} aus dem Abend nehmen">✕ ${esc(nm)}</button>`).join('')}</div></div>`}
   h+=`</div></section>`;
   return h;
 }
@@ -479,6 +498,7 @@ function vDraft(a){
   <div class="row" style="margin-top:10px"><button class="ghost" data-act="plreset">Plätze zurücksetzen</button></div>`:`<p style="margin:14px 0 6px;font-weight:600">Ergebnis je Spieler (Holz, Würfe usw.). Leer lassen, wer nicht mitspielt.</p>
   <div class="grid">${a.spieler.map((nm,i)=>`<div><label for="w${i}">${esc(nm)}</label><input id="w${i}" inputmode="decimal" data-w="${esc(nm)}" value="${esc(draft.werte[nm]??'')}" autocomplete="off"></div>`).join('')}</div>`}
   <div id="vs">${vVor(a)}</div>
+  ${draftErr?`<div class="warn" role="alert" style="margin:12px 0 0">${esc(draftErr)}</div>`:''}
   <div class="row" style="margin-top:14px"><button class="red" data-act="gok">Spiel speichern</button><button class="ghost" data-act="gab">Abbrechen</button>${draft.id?`<button class="ghost" data-act="gdel" style="margin-left:auto">${armed==='g'+draft.id?'Wirklich löschen?':'Spiel löschen'}</button>`:''}</div></div>`;
 }
 // Show teams in the form and move players between them.
@@ -648,12 +668,15 @@ document.addEventListener('click',e=>{
   case'nadd':nn();clearInput('nn');render();document.getElementById('nn')?.focus();return;
   case'ntog':{const n=b.dataset.n;neu.spieler=neu.spieler.includes(n)?neu.spieler.filter(x=>x!==n):[...neu.spieler,n];break}
   case'nab':neu=null;break;
-  case'nok':{const id=Date.now().toString(36);const d=document.getElementById('nd').value||today();
+  case'nok':{const id=newId();const d=document.getElementById('nd').value||today();
     const x={id,datum:d,spieler:neu.spieler,spiele:[],z:{},bezahlt:{},strafen:cfg.strafen.map(q=>({...q})),schlussStich:{},cv:cfg.cv,ungerade:cfg.ungerade,abgeschlossen:false,erstellt:Date.now(),gaeste:neu.gaeste.filter(n=>neu.spieler.includes(n))};
     neu=null;abende[id]=x;{const{id:_,spiele:__,...d}=x;persist('abende/'+id,{...d,games:{}})}location.hash='abend-'+id;return}
   case'cp':case'cm':{const sid=b.dataset.s,q=strafenOf(a).find(x=>x.id===sid);if(!q)break;const nm=a.spieler[+b.dataset.i];const c=cnt(a,sid,nm),d=act==='cp'?1:-1;if(c+d<0)break;
-    const z={...(a.z||{})};z[sid]={...(z[sid]||{})};z[sid][nm]=(z[sid][nm]||0)+d;
-    doUpd(a,{...a,z},`${q.name} ${d>0?'für':'abgezogen bei'} ${nm}`,[FP('z',sid,nm),F.increment(d)],[FP('z',sid,nm),F.increment(-d)]);break}
+    // Normally +1/−1 is sent as an "increment", so taps from several phones add up correctly.
+    // If the stored counter went below 0 (see zRaw), the corrected number is written instead.
+    const raw=zRaw(a,sid,nm),fix=raw<0,nv=Math.max(0,raw)+d;
+    const z={...(a.z||{})};z[sid]={...(z[sid]||{})};z[sid][nm]=fix?nv:raw+d;
+    doUpd(a,{...a,z},`${q.name} ${d>0?'für':'abgezogen bei'} ${nm}`,[FP('z',sid,nm),fix?nv:F.increment(d)],[FP('z',sid,nm),fix?raw:F.increment(-d)]);break}
   case'sfsel':curStrafe=b.dataset.s;break;
   // Paid button: not (fully) paid -> save the current amount as paid; fully paid -> back to open.
   case'bz':{const nm=b.dataset.n,bt=abendRes(a).t[nm].betrag,old=a.bezahlt?.[nm]??false,full=paidOf(a,nm,bt)>=bt&&paidOf(a,nm,bt)>0,v=full?false:bt;
@@ -664,13 +687,13 @@ document.addEventListener('click',e=>{
   case'payall':{const o=kasseCalc().offen[b.dataset.n];if(!o)break;o.ab.forEach(id=>{const x=abende[id];if(!x)return;const bt=abendRes(x).t[b.dataset.n].betrag;upd(x,{...x,bezahlt:{...(x.bezahlt||{}),[b.dataset.n]:bt}},FP('bezahlt',b.dataset.n),bt)});break}
   case'kadd':{const dt=document.getElementById('kd').value||today(),tx=(document.getElementById('kt').value||'').trim(),v=num(document.getElementById('kb').value),art=document.getElementById('ka').value;
     if(!tx||v==null||v<=0){flash='Bitte Beschreibung und Betrag eintragen.';render();flash='';return}
-    const id=Date.now().toString(36),d={datum:dt,text:tx,cent:Math.round(v*100)*(art==='aus'?-1:1)};kasse[id]={...d,id};if(db)db.doc('kasse/'+id).set(d);
+    const id=newId(),d={datum:dt,text:tx,cent:Math.round(v*100)*(art==='aus'?-1:1)};kasse[id]={...d,id};if(db)db.doc('kasse/'+id).set(d);
     ['kt','kb'].forEach(i=>{const e=document.getElementById(i);if(e){e.value='';e.defaultValue=''}});break}
   case'kdel':{const id=b.dataset.k;if(armed!=='k'+id){armed='k'+id;break}armed='';delete kasse[id];if(db)db.doc('kasse/'+id).delete();break}
   case'tneu':tOpen=true;break;
   case'tab':tOpen=false;break;
   case'tok':{const dt=document.getElementById('td').value;if(!dt){flash='Bitte ein Datum wählen.';render();flash='';return}
-    const id=Date.now().toString(36),d={datum:dt,zeit:document.getElementById('tz').value||'',notiz:(document.getElementById('tn').value||'').trim(),zusagen:{}};termine[id]={...d,id};if(db)db.doc('termine/'+id).set(d);tOpen=false;break}
+    const id=newId(),d={datum:dt,zeit:document.getElementById('tz').value||'',notiz:(document.getElementById('tn').value||'').trim(),zusagen:{}};termine[id]={...d,id};if(db)db.doc('termine/'+id).set(d);tOpen=false;break}
   case'tzu':{const id=b.dataset.t,nm=b.dataset.n,x=termine[id];if(!x)break;const c=x.zusagen?.[nm],nx=c===undefined?true:c===true?false:undefined;
     const z={...(x.zusagen||{})};if(nx===undefined)delete z[nm];else z[nm]=nx;termine[id]={...x,zusagen:z};if(db)db.doc('termine/'+id).update(FP('zusagen',nm),nx===undefined?F.deleteField():nx);break}
   case'tdel':{const id=b.dataset.t;if(armed!=='t'+id){armed='t'+id;break}armed='';delete termine[id];if(db)db.doc('termine/'+id).delete();break}
@@ -681,8 +704,10 @@ document.addEventListener('click',e=>{
     cfg.strafen=L;strafEdit=L.map(q=>({...q}));cfgMerge({strafen:L});flash='Strafen gespeichert';render();setTimeout(()=>{flash='';render()},2000);return}
   case'katadd':{const n=(document.getElementById('kn').value||'').trim();if(!n)break;const k={id:'k'+Date.now().toString(36),name:n,modus:document.getElementById('km').value,typ:document.getElementById('ktyp').value};cfg.katalog=[...cfg.katalog,k];cfgMerge({katalog:cfg.katalog});const e=document.getElementById('kn');if(e){e.value='';e.defaultValue=''}break}
   case'katdel':cfg.katalog=cfg.katalog.filter((_,i)=>i!==+b.dataset.i);cfgMerge({katalog:cfg.katalog});break;
-  case'ex1':{const R=[['Datum','Spieler','Gast','Platz','Punkte','Spiele','Verlorene Spiele',...cfg.strafen.map(q=>q.name),'Betrag (EUR)','Bezahlt','Abgeschlossen']];
-    Object.values(abende).sort((x,y)=>x.datum.localeCompare(y.datum)).forEach(a=>{const{t,r}=abendRes(a);r.forEach(o=>{const x=t[o.name];R.push([fdat(a.datum),o.name,isG(a,o.name)?'ja':'',o.rank,fp(x.punkte),x.spiele,x.verloren,...cfg.strafen.map(q=>cnt(a,q.id,o.name)),ce(x.betrag),x.betrag&&paidOf(a,o.name,x.betrag)>=x.betrag?'ja':x.betrag?'nein':'',a.abgeschlossen?'ja':'nein'])})});
+  // Penalty columns: current penalties plus any older ones that were used on past evenings (matched by id).
+  case'ex1':{const SC=[...cfg.strafen];Object.values(abende).flatMap(strafenOf).forEach(q=>{if(!SC.some(x=>x.id===q.id))SC.push(q)});
+    const R=[['Datum','Spieler','Gast','Platz','Punkte','Spiele','Verlorene Spiele',...SC.map(q=>q.name),'Betrag (EUR)','Bezahlt','Abgeschlossen']];
+    Object.values(abende).sort((x,y)=>x.datum.localeCompare(y.datum)).forEach(a=>{const{t,r}=abendRes(a);r.forEach(o=>{const x=t[o.name];R.push([fdat(a.datum),o.name,isG(a,o.name)?'ja':'',o.rank,fp(x.punkte),x.spiele,x.verloren,...SC.map(q=>cnt(a,q.id,o.name)),ce(x.betrag),x.betrag&&paidOf(a,o.name,x.betrag)>=x.betrag?'ja':x.betrag?'nein':'',a.abgeschlossen?'ja':'nein'])})});
     dl('kegelabende.csv',csv(R),'text/csv;charset=utf-8');return}
   case'ex2':{const R=[['Datum','Spiel','Art','Spieler','Platz','Punkte','Verloren']];
     Object.values(abende).sort((x,y)=>x.datum.localeCompare(y.datum)).forEach(a=>(a.spiele||[]).forEach(g=>gameRes(a,g).r.forEach(o=>R.push([fdat(a.datum),g.titel,g.typ==='team'?'Team':'Einzel',o.name,o.rank,fp(o.punkte),o.verloren?'ja':'']))));
@@ -700,18 +725,19 @@ document.addEventListener('click',e=>{
   case'tgr':draft.gr=b.dataset.v;draft.teams=makeTeams(a.spieler,draft.gr);draft.twerte={};draft.tstich={};break;
   case'tmv':{const i=+b.dataset.t,nm=b.dataset.n,k=draft.teams.length;draft.teams=draft.teams.map(t=>t.filter(x=>x!==nm));draft.teams[(i+1)%k].push(nm);break}
   case'gab':draft=null;break;
-  case'gok':{const{r,ties,tr}=gameRes(a,draft);
+  // Problems are shown inside the form (draftErr), right above the button, so they are visible on the phone.
+  case'gok':{const{r,ties,tr}=gameRes(a,draft);const no=m=>{draftErr=m;render();draftErr='';document.querySelector('#app [role=alert]')?.scrollIntoView({block:'center'})};
     if(draft.typ==='team'){const tm=draft.teams.filter(t=>t.length);
-      if(tm.length<2){err='Es braucht mindestens zwei Teams.';render();err='';return}
-      if(tr.length<tm.length){err='Bitte für jedes Team ein Ergebnis eintragen.';render();err='';return}
-      if(ties.length){err='Es gibt noch einen Gleichstand. Bitte das Auswerfen eintragen.';render();err='';return}
+      if(tm.length<2){no('Es braucht mindestens zwei Teams.');return}
+      if(tr.length<tm.length){no('Bitte für jedes Team ein Ergebnis eintragen.');return}
+      if(ties.length){no('Es gibt noch einen Gleichstand. Bitte das Auswerfen eintragen.');return}
       const ix=draft.teams.map((t,i)=>t.length?i:-1).filter(i=>i>=0);
-      const g={id:draft.id||Date.now().toString(36),typ:'team',titel:draft.titel.trim()||'Teamspiel',modus:draft.modus,gr:draft.gr,teams:ix.map(i=>draft.teams[i]),twerte:{},tstich:{}};
+      const g={id:draft.id||newId(),typ:'team',titel:draft.titel.trim()||'Teamspiel',modus:draft.modus,gr:draft.gr,teams:ix.map(i=>draft.teams[i]),twerte:{},tstich:{}};
       ix.forEach((i,j)=>{const v=num(draft.twerte[i]);if(v!=null)g.twerte[j]=v;const s=num(draft.tstich[i]);if(s!=null)g.tstich[j]=s});
       const sp=[...(a.spiele||[])];const k=sp.findIndex(x=>x.id===g.id);const pv=k>=0?sp[k]:null;g.t=pv?(pv.t||Date.now()):Date.now();if(k>=0)sp[k]=g;else sp.push(g);draft=null;doUpd(a,{...a,spiele:sp},`${g.titel} gespeichert`,[FP('games',g.id),gameToDb(g)],[FP('games',g.id),pv?gameToDb(pv):F.deleteField()]);break}
-    if(r.length<2){err='Bitte mindestens zwei Ergebnisse eintragen.';render();err='';return}
-    if(ties.length){err='Es gibt noch einen Gleichstand. Bitte das Auswerfen eintragen.';render();err='';return}
-    const g={id:draft.id||Date.now().toString(36),titel:draft.titel.trim()||'Spiel',modus:draft.modus,werte:{},stich:{}};
+    if(r.length<2){no('Bitte mindestens zwei Ergebnisse eintragen.');return}
+    if(ties.length){no('Es gibt noch einen Gleichstand. Bitte das Auswerfen eintragen.');return}
+    const g={id:draft.id||newId(),titel:draft.titel.trim()||'Spiel',modus:draft.modus,werte:{},stich:{}};
     a.spieler.forEach(n=>{const v=num(draft.werte[n]);if(v!=null)g.werte[n]=v;const s=num(draft.stich[n]);if(s!=null)g.stich[n]=s});
     const sp=[...(a.spiele||[])];const i=sp.findIndex(x=>x.id===g.id);const pv=i>=0?sp[i]:null;g.t=pv?(pv.t||Date.now()):Date.now();if(i>=0)sp[i]=g;else sp.push(g);draft=null;doUpd(a,{...a,spiele:sp},`${g.titel} gespeichert`,[FP('games',g.id),gameToDb(g)],[FP('games',g.id),pv?gameToDb(pv):F.deleteField()]);break}
   case'gdel':if(armed!=='g'+draft.id){armed='g'+draft.id;break}armed='';{const id=draft.id,pv=a.spiele.find(x=>x.id===id);draft=null;doUpd(a,{...a,spiele:a.spiele.filter(x=>x.id!==id)},`${pv?.titel||'Spiel'} gelöscht`,[FP('games',id),F.deleteField()],[FP('games',id),gameToDb(pv)])}break;
@@ -721,6 +747,10 @@ document.addEventListener('click',e=>{
   case'auf':doUpd(a,{...a,abgeschlossen:false},'Abend wieder geöffnet',['abgeschlossen',false],['abgeschlossen',true]);break;
   // Chip tap passes the name in data-n; otherwise the typed name. A typed club player name counts as club player, not guest.
   case'spadd':{const v=stammName(b.dataset.n??document.getElementById('spa').value??'');if(v&&!a.spieler.includes(v)){const gast=!cfg.stamm.includes(v);const pr=['spieler',F.arrayUnion(v)];if(gast)pr.push('gaeste',F.arrayUnion(v));upd(a,{...a,spieler:[...a.spieler,v],gaeste:gast?[...(a.gaeste||[]),v]:(a.gaeste||[])},...pr)}if(b.dataset.n==null)clearInput('spa');break}
+  // Take a player out of the running evening (button only exists while nothing is entered for them). Can be undone.
+  case'sprm':{const nm=b.dataset.n;if(!a.spieler.includes(nm))break;const gast=isG(a,nm);
+    doUpd(a,{...a,spieler:a.spieler.filter(x=>x!==nm),gaeste:(a.gaeste||[]).filter(x=>x!==nm)},`${nm} aus dem Abend genommen`,
+      ['spieler',F.arrayRemove(nm),'gaeste',F.arrayRemove(nm)],['spieler',F.arrayUnion(nm),...(gast?['gaeste',F.arrayUnion(nm)]:[])]);break}
   case'del':if(armed!=='del'){armed='del';break}armed='';{const id=a.id;delete abende[id];persist('abende/'+id,null);location.hash='';return}
   case'esave':cfg={...cfg,cv:Math.max(0,Math.round(num(document.getElementById('ecv').value)??cfg.cv)),ungerade:document.getElementById('eu').value};cfgMerge({cv:cfg.cv,ungerade:cfg.ungerade,...(cfgExists?{}:{stamm:cfg.stamm,strafen:cfg.strafen})});render();document.getElementById('eok').innerHTML='<span class="ok">Gespeichert</span>';return;
   case'sadd':{const v=(document.getElementById('sn').value||'').trim();if(v)addStamm(v);clearInput('sn');break}
@@ -757,6 +787,7 @@ document.addEventListener('change',e=>{if(e.target.id==='sj'){statJahr=e.target.
   // Game catalogue drop-down in the game form (sorted A–Z; the value is the position in cfg.katalog)
   if(e.target.id==='dkat'&&draft){const k=cfg.katalog[+e.target.value];if(e.target.value!==''&&k){applyKat(cur(),k);render()}return}
   if(e.target.id==='dm'&&draft&&draft.modus!==e.target.value){const was=draft.modus==='platz';draft.modus=e.target.value;if(was!==(draft.modus==='platz')){draft.werte={};draft.stich={};draft.twerte={};draft.tstich={}}render()}});
+addEventListener('online',()=>render());addEventListener('offline',()=>render());
 addEventListener('hashchange',()=>{draft=null;closing=false;strafEdit=null;tOpen=false;neu=null;armed='';render();scrollTo(0,0)});
 
 // ---------------------------------------------------------------------

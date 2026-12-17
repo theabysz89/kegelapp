@@ -128,6 +128,8 @@ Details worth knowing:
 
 Changes can be tried without touching the real data: run the Firebase emulator (Firestore + Auth) locally, point a copy of the app at it and play evenings in a browser. In December 2026 about 15 random evenings (2–12 players, guests, team games, ties, penalties, undo, two phones at once) were played this way and the totals compared with independently calculated values. Before the evening of 18 December 2026 this was repeated more thoroughly: about 25 evenings (2–9 players, odd and even, guests, late arrivals, players taken out again, all game kinds, ties with Auswerfen, editing and deleting games, undo, paying and reopening), three phones on the same evening at once and one phone offline for a while. Points, lost games, penalties and amounts matched the independent calculation every time; statistics and exports were checked too.
 
+Layout check (17 December 2026): every page was screenshotted at iPhone SE and iPhone 15 width, in light and dark mode, and on a computer screen. Fixed: the two buttons at the bottom of an evening now share the width or stack evenly (before, "Abend löschen" jumped to its own line on the right); headings and the button next to them are centred on one line; text fields and their "Hinzufügen" button have the same height; table buttons ("offen", Kassenbuch "Löschen") no longer stick out on small phones; "Abrechnung teilen" has an outline so it is visible on the grey background.
+
 ## Making a small change yourself
 
 1. Open `index.html` on GitHub and click the pencil icon (Edit).

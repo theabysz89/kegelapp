@@ -106,6 +106,7 @@ Besides *Platzierung*, *Höchster Wert gewinnt* and *Niedrigster Wert gewinnt*, 
 - Everyone enters their result; whoever is closest to the target wins (default **555**), no matter if above or below. 550 and 560 are both 5 away, so they are level and go to Auswerfen.
 - The Auswerfen of such a game is won by whoever is closest to its own target (default **5**), not by the most Holz.
 - Both targets can be changed in the game form and are stored with the catalogue entry (Einstellungen > Spielekatalog, Wertung *Am nächsten am Zielwert*). Only for individual games.
+- The game *Mittelmaß* (555 / 5) is added to the catalogue automatically, once, the first time the app is opened after this update (flag `katMittelmass` in `config/app`). If it is deleted later, it does not come back.
 - In the game list the result shows the distance, e.g. "560 (Abstand 5)".
 - Stored in the game as `modus: 'ziel'`, `ziel` and `zielA` (`gameRes`, `zielOf`, `zielAOf` in section 4).
 

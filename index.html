@@ -978,7 +978,11 @@ F.onAuthStateChanged(auth,u=>{authState=u?'in':'out';showLogo(!!u);if(u)subscrib
 // Subscribe to the data (runs automatically on every change in the database).
 function subscribe(){if(subscribed)return;subscribed=true;
   const to=setTimeout(()=>{if(!loaded){err='Die Daten laden gerade langsam. Die Seite aktualisiert sich, sobald sie da sind.';render()}},10000);
-  db.doc('config/app').onSnapshot(s=>{cfgExists=s.exists;if(s.exists){const d=s.data();cfg={...cfg,...d};cfg.stamm=[...(d.stamm||[])];cfg.strafen=Array.isArray(d.strafen)?d.strafen.map(x=>({...x})):[{id:'gossen',name:'Gosse',cent:d.cg??10,wer:'werfer'},{id:'kreis',name:'Offener Kreis',cent:d.ck??5,wer:'andere'}];cfg.katalog=Array.isArray(d.katalog)?d.katalog.map(x=>({...x})):[]}if(!s.exists&&Array.isArray(C.KEGLER))cfg.stamm=[...C.KEGLER];render()},e=>{err='Einstellungen nicht lesbar: '+(e&&e.message||e);render()});
+  db.doc('config/app').onSnapshot(s=>{cfgExists=s.exists;if(s.exists){const d=s.data();cfg={...cfg,...d};cfg.stamm=[...(d.stamm||[])];cfg.strafen=Array.isArray(d.strafen)?d.strafen.map(x=>({...x})):[{id:'gossen',name:'Gosse',cent:d.cg??10,wer:'werfer'},{id:'kreis',name:'Offener Kreis',cent:d.ck??5,wer:'andere'}];cfg.katalog=Array.isArray(d.katalog)?d.katalog.map(x=>({...x})):[]
+    // One-time: put the game "Mittelmaß" (Zielwert 555, Auswerfen 5) into the catalogue (Dec 2026).
+    // The flag katMittelmass makes sure it happens only once, so if the club deletes it, it doesn't come back.
+    // A fixed id means two phones doing this at the same moment write the same entry, not two.
+    if(!d.katMittelmass){if(!cfg.katalog.some(k=>k.name.toLowerCase().replace(/\s+/g,'')==='mittelmaß'))cfg.katalog=[...cfg.katalog,{id:'k-mittelmass',name:'Mittelmaß',modus:'ziel',typ:'einzel',ziel:ZIEL,zielA:ZIEL_A}];cfgMerge({katalog:cfg.katalog,katMittelmass:true})}}if(!s.exists&&Array.isArray(C.KEGLER))cfg.stamm=[...C.KEGLER];render()},e=>{err='Einstellungen nicht lesbar: '+(e&&e.message||e);render()});
   const sub=(c,set)=>db.collection(c).onSnapshot(s=>{const m={};s.docs.forEach(d=>m[d.id]={...JSON.parse(JSON.stringify(d.data())),id:d.id});set(m);render()},e=>{err=c+' nicht lesbar: '+(e&&e.message||e);render()});
   sub('kasse',m=>kasse=m);sub('termine',m=>termine=m);
   db.collection('abende').onSnapshot(s=>{clearTimeout(to);loaded=true;if(err.startsWith('Die Daten'))err='';

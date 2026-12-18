@@ -348,6 +348,23 @@ function abendRes(a){
   return{t,r,rel,relRaw,offen};
 }
 
+// Player order of a NEW evening (Tobias's rule): the final standings of the previous evening decide
+// the order. Players who were not there last time (absent club players, new guests) go to the end,
+// in the order they were picked. The "previous evening" is the most recent CLOSED evening dated on or
+// before the new evening's date. Without one, the picked order (club list order) stays as it is.
+// WINNER_FIRST = true: place 1 of last time throws first. Set it to false to let the last place start.
+const WINNER_FIRST=true;
+function prevAbend(datum){
+  return Object.values(abende).filter(a=>a.abgeschlossen&&(a.spiele||[]).length&&a.datum<=datum)
+    .sort((x,y)=>(y.datum+String(y.erstellt||0).padStart(15,'0')).localeCompare(x.datum+String(x.erstellt||0).padStart(15,'0')))[0]||null;
+}
+function startOrder(spieler,datum){
+  const prev=prevAbend(datum);if(!prev)return{order:[...spieler],prev:null};
+  let ranked=abendRes(prev).r.map(o=>o.name).filter(n=>spieler.includes(n));
+  if(!WINNER_FIRST)ranked.reverse();
+  return{order:[...ranked,...spieler.filter(n=>!ranked.includes(n))],prev};
+}
+
 // ---------------------------------------------------------------------
 // 5) SAVING TO THE DATABASE
 // ---------------------------------------------------------------------
@@ -448,6 +465,7 @@ function vStart(){
     h+=`<h2>Neuer Kegelabend</h2><div class="grid"><div><label for="nd">Datum</label><input type="date" id="nd" value="${esc(neu.datum)}"></div></div>
     <p style="margin:16px 0 6px;font-weight:600">Wer kegelt heute mit? (${neu.spieler.length})</p><p class="mut" style="margin:0 0 8px;font-size:14px">Alle Kegler sind vorausgewählt. Wer fehlt, einfach abwählen.</p>
     <div class="chips">${cfg.stamm.map(n=>`<button class="chip ${neu.spieler.includes(n)?'on':''}" data-act="ntog" data-n="${esc(n)}">${esc(n)}</button>`).join('')||'<span class="mut">Noch keine Kegler angelegt. Das geht unter Einstellungen.</span>'}</div>
+    ${(()=>{const so=startOrder(neu.spieler,neu.datum);return so.prev&&neu.spieler.length?`<p style="margin:16px 0 6px;font-weight:600">Reihenfolge</p><p class="mut" style="margin:0 0 8px;font-size:14px">Nach dem Ergebnis vom ${fdat(so.prev.datum)}${WINNER_FIRST?', Sieger zuerst':', Letzter zuerst'}. Wer da gefehlt hat, kommt ans Ende.</p><p style="margin:0">${so.order.map((n,i)=>`${i+1}. ${esc(n)}`).join(' · ')}</p>`:''})()}
     <p style="margin:16px 0 6px;font-weight:600">Gastkegler</p>
     ${neu.gaeste.length?`<div class="chips" style="margin-bottom:8px">${neu.gaeste.map(n=>`<button class="chip on" data-act="gdelg" data-n="${esc(n)}" aria-label="Gast ${esc(n)} entfernen">${esc(n)} (Gast) ✕</button>`).join('')}</div>`:''}
     <div class="row ib" style="max-width:420px"><input id="nn" placeholder="Name des Gastes" autocomplete="off"><button data-act="nadd">Gast hinzufügen</button></div>
@@ -771,7 +789,7 @@ document.addEventListener('click',e=>{
   case'ntog':{const n=b.dataset.n;neu.spieler=neu.spieler.includes(n)?neu.spieler.filter(x=>x!==n):[...neu.spieler,n];break}
   case'nab':neu=null;break;
   case'nok':{const id=newId();const d=document.getElementById('nd').value||today();
-    const x={id,datum:d,spieler:neu.spieler,spiele:[],z:{},bezahlt:{},strafen:cfg.strafen.map(q=>({...q})),schlussStich:{},cv:cfg.cv,ungerade:cfg.ungerade,abgeschlossen:false,erstellt:Date.now(),gaeste:neu.gaeste.filter(n=>neu.spieler.includes(n))};
+    const x={id,datum:d,spieler:startOrder(neu.spieler,d).order,spiele:[],z:{},bezahlt:{},strafen:cfg.strafen.map(q=>({...q})),schlussStich:{},cv:cfg.cv,ungerade:cfg.ungerade,abgeschlossen:false,erstellt:Date.now(),gaeste:neu.gaeste.filter(n=>neu.spieler.includes(n))};
     neu=null;abende[id]=x;{const{id:_,spiele:__,...d}=x;persist('abende/'+id,{...d,games:{}})}location.hash='abend-'+id;return}
   case'cp':case'cm':{const sid=b.dataset.s,q=strafenOf(a).find(x=>x.id===sid);if(!q)break;const nm=a.spieler[+b.dataset.i];const c=cnt(a,sid,nm),d=act==='cp'?1:-1;if(c+d<0)break;
     // Normally +1/−1 is sent as an "increment", so taps from several phones add up correctly.
@@ -895,6 +913,8 @@ document.addEventListener('input',e=>{const el=e.target,a=cur();
 });
 // Drop-down lists (e.g. year in the statistics).
 document.addEventListener('change',e=>{if(e.target.id==='sj'){statJahr=e.target.value;render();return}
+  // New evening: a different date can mean a different "previous evening", so redraw the order preview.
+  if(e.target.id==='nd'&&neu){neu.datum=e.target.value||today();render();return}
   // Game catalogue drop-down in the game form (sorted A–Z; the value is the position in cfg.katalog)
   if(e.target.id==='dkat'&&draft){const k=cfg.katalog[+e.target.value];if(e.target.value!==''&&k){applyKat(cur(),k);render()}return}
   if(e.target.id==='dm'&&draft&&draft.modus!==e.target.value){const was=draft.modus==='platz';draft.modus=e.target.value;if(was!==(draft.modus==='platz')){draft.werte={};draft.stich={};draft.twerte={};draft.tstich={}}render()}});

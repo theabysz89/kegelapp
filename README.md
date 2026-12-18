@@ -75,20 +75,6 @@ The app follows the light/dark setting of the phone or computer automatically. U
 - The colours of the lines in the Statistik chart are `--c0` to `--c11`, with lighter versions in dark mode.
 - A small script in `<head>` (`applyTheme`) applies the saved choice before the page is drawn and sets the colour of the phone's status bar (`theme-color`).
 
-## Game type "Zielwert" (e.g. Mittelmaß)
-
-Besides *Platzierung*, *Höchster Wert gewinnt* and *Niedrigster Wert gewinnt*, a game can be scored as **Am nächsten am Zielwert** (December 2026, for the game *Mittelmaß*):
-
-- Everyone enters their result; whoever is closest to the target wins (default **555**), no matter if above or below. 550 and 560 are both 5 away, so they are level and go to Auswerfen.
-- The Auswerfen of such a game is won by whoever is closest to its own target (default **5**), not by the most Holz.
-- Both targets can be changed in the game form and are stored with the catalogue entry (Einstellungen > Spielekatalog, Wertung *Am nächsten am Zielwert*). Only for individual games.
-- In the game list the result shows the distance, e.g. "560 (Abstand 5)".
-- Stored in the game as `modus: 'ziel'`, `ziel` and `zielA` (`gameRes`, `zielOf`, `zielAOf` in section 4).
-
-**Several Auswerfen rounds** (all individual games): if the Auswerfen ends level again, the form shows another round for the players who are still level, as often as needed (`stichPlan` in section 4). A single round is stored as one number, as before; several rounds as a list, e.g. `stich: {Anna: [4, 5], Ben: [6, 3]}` (`stichList`, `stichSave`). The game list shows them as "(A 4 / 5)". Older games are scored exactly as before.
-
-**Statistik pro Spiel** counts games with the same name together, ignoring upper/lower case and spaces, and shows the catalogue spelling. So the *Mittelmaß* typed by hand on 18.12.2026 (before it was in the catalogue) counts together with the catalogue game. That evening's points and amounts don't change.
-
 ## Installing as an app (PWA)
 
 The app can be put on the home screen of a phone and then opens full screen like a normal app, with the club logo as icon.
@@ -112,6 +98,20 @@ How it works:
 Before login the header, the login page and the browser tab show `placeholder.svg` (a plain bowling pin). After login `showLogo()` (section 8, called from `onAuthStateChanged`) swaps in the real `logo.svg`, and back on logout.
 
 Note: this only hides the logo on the page. Because this repository is public, `logo.svg` and the home-screen icons made from it (`icon-*.png`, `apple-touch-icon.png`) can still be opened directly by anyone who knows the address.
+
+## Game type "Zielwert" (e.g. Mittelmaß)
+
+Besides *Platzierung*, *Höchster Wert gewinnt* and *Niedrigster Wert gewinnt*, a game can be scored as **Am nächsten am Zielwert** (December 2026, for the game *Mittelmaß*):
+
+- Everyone enters their result; whoever is closest to the target wins (default **555**), no matter if above or below. 550 and 560 are both 5 away, so they are level and go to Auswerfen.
+- The Auswerfen of such a game is won by whoever is closest to its own target (default **5**), not by the most Holz.
+- Both targets can be changed in the game form and are stored with the catalogue entry (Einstellungen > Spielekatalog, Wertung *Am nächsten am Zielwert*). Only for individual games.
+- In the game list the result shows the distance, e.g. "560 (Abstand 5)".
+- Stored in the game as `modus: 'ziel'`, `ziel` and `zielA` (`gameRes`, `zielOf`, `zielAOf` in section 4).
+
+**Several Auswerfen rounds** (all individual games): if the Auswerfen ends level again, the form shows another round for the players who are still level, as often as needed (`stichPlan` in section 4). A single round is stored as one number, as before; several rounds as a list, e.g. `stich: {Anna: [4, 5], Ben: [6, 3]}` (`stichList`, `stichSave`). The game list shows them as "(A 4 / 5)". Older games are scored exactly as before.
+
+**Statistik pro Spiel** counts games with the same name together, ignoring upper/lower case and spaces, and shows the catalogue spelling. So the *Mittelmaß* typed by hand on 18.12.2026 (before it was in the catalogue) counts together with the catalogue game. That evening's points and amounts don't change.
 
 ## Domain (web address)
 

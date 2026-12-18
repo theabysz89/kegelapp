@@ -7,8 +7,7 @@
 //
 // Rules used here:
 //  - Only files of THIS website are handled (index.html, fb.js, logo ...).
-//    Everything else, especially Firebase (database + login) and Google
-//    Fonts, goes straight to the internet and is never touched or cached
+//    Everything else, especially Firebase (database + login), goes straight to the internet and is never touched or cached
 //    here. So the kegel data is always live. (Firebase keeps its own
 //    offline copy, see section 8 in index.html.)
 //  - The page itself (index.html) is "network first": always try to load
@@ -20,9 +19,10 @@
 // If you ever need to force every phone to throw away its stored copies,
 // change the number in CACHE below (e.g. 'kegel-v2').
 // =====================================================================
-const CACHE = 'kegel-v6';
+const CACHE = 'kegel-v7';
 const SHELL = ['./', 'index.html', 'config.js', 'fb.js', 'logo.svg', 'placeholder.svg', 'manifest.webmanifest',
-  'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
+  'icon-192.png', 'icon-512.png', 'apple-touch-icon.png',
+  'fonts/plus-jakarta-sans-latin.woff2', 'fonts/plus-jakarta-sans-latin-ext.woff2'];
 
 // Install: store the app files once, so the app also opens without internet.
 self.addEventListener('install', e => {
@@ -39,7 +39,7 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   const req = e.request;
   const url = new URL(req.url);
-  // Not ours (Firebase, Google Fonts ...) or not a simple read: leave it alone.
+  // Not ours (Firebase ...) or not a simple read: leave it alone.
   if (req.method !== 'GET' || url.origin !== self.location.origin) return;
 
   // The page itself: network first, stored copy only as fallback.

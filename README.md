@@ -50,6 +50,15 @@ The JavaScript part is divided into numbered sections (search for `// 1)`, `// 2
 7. **User actions**: what happens when a button is tapped (`data-act="..."`)
 8. **Startup**: connect to Firebase, login, live updates
 
+## Player order of a new evening
+
+The order of the players in an evening (penalty counters, game buttons, list at the top) is the order in which they throw. When a new evening is created ("Abend anlegen"), the app sorts the players by the **final standings of the previous evening** (Tobias's rule, December 2026): place 1 first, last place last. Players who were not there last time (absent club players, new guests) go to the **end of the list**, in club-list order, guests after them. The new-evening form shows the resulting order under **Reihenfolge** before the evening is saved.
+
+- "Previous evening" = the most recent **closed** evening (with at least one game) dated on or before the new evening's date. If there is none yet, the order of the club list is used.
+- Ties at the end of an evening are settled by the Auswerfen, so the order is always clear.
+- Players added later with **Spieler nachtragen** are added at the end.
+- To let the **last place** start instead of the winner, change `WINNER_FIRST = true` to `false` at the end of section 4 of `index.html` (`startOrder` / `prevAbend`, right above "5) SAVING TO THE DATABASE"). The order is only set once, when the evening is created; existing evenings don't change.
+
 ## Adding a player to a running evening
 
 At the bottom of an open evening, under **Spieler nachtragen**, every club player (Einstellungen > Kegler) who is not playing yet appears as a button: one tap adds them. The text field below is for guests. If a club player's name is typed there anyway (any upper/lower case, extra spaces), the app uses the spelling from the club list (`stammName` in section 3), so they count as club player and not as guest. The same check applies to guests added when starting a new evening.

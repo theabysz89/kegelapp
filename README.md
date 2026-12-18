@@ -66,6 +66,15 @@ When a new evening is started, all club players are preselected. If someone was 
 - New ids (evenings, games, cash entries, dates) contain the time plus a random part (`newId`), so two phones saving at the same moment can't overwrite each other.
 - If a game can't be saved (tie without Auswerfen, missing result), the message appears inside the game form right above *Spiel speichern*.
 
+## Who loses a game
+
+- **Individual game**: the bottom half of the places loses (`lossCount` in section 4). With an odd number of players the setting *Ungerade Spielerzahl* (Einstellungen) decides: smaller half (7 players → 3 lose) or larger half (7 → 4).
+- **Team game** (rule since 18 December 2026, `teamRes` in section 4): the number of losers from the individual rule is the upper limit. Teams are taken from last place upwards, and a team only loses if all its members still fit under that limit. The last team always loses, even if it alone is bigger than the limit. Teams tied on one place are taken together.
+  - 7 players, Zweier (3/2/2), smaller half loses (limit 3): 3-team wins → only the last 2-team loses (2 players). 3-team last → only the 3-team loses (3 players). 3-team in the middle → only the last 2-team loses.
+  - Same with larger half (limit 4): 3-team wins → both 2-teams lose (4 players).
+  - 8 players, Zweier (2/2/2/2): the last two teams lose. 2 teams 4/4: the last team loses.
+- **Older evenings keep their old rule**: only evenings started after this change carry `teamRegel: 2`. Evenings without it still use the old team rule (a team loses if its middle place is in the bottom half; with 3/2/2 both 2-teams lost when the 3-team won), so results and amounts that were already scored never change.
+
 ## Light and dark mode
 
 The app follows the light/dark setting of the phone or computer automatically. Under **Einstellungen > Gerät > Darstellung** each device can instead choose *Hell* or *Dunkel* (saved only on that device, in the browser's `localStorage` as `kegel-theme`).
@@ -125,7 +134,7 @@ These came out of an external code review (December 2026):
 
 | Collection | Contents |
 |---|---|
-| `abende/{id}` | One evening: date, players, guests, games, penalty counts, who has paid, closed yes/no |
+| `abende/{id}` | One evening: date, players, guests, games, penalty counts, who has paid, closed yes/no, `teamRegel` (2 = team loss rule from 18 Dec 2026) |
 | `config/app` | Settings: player list, penalties, game catalogue, price of a lost game |
 | `kasse/{id}` | Cash book entries (amount in cents, negative = expense) |
 | `termine/{id}` | Planned dates with replies |

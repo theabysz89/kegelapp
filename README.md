@@ -35,6 +35,7 @@ Live: https://yogibaeren.de (old address https://theabysz89.github.io/kegelapp/ 
 | `manifest.webmanifest` | App name, colours and icons for the home screen (PWA). | rarely |
 | `sw.js` | Service worker: keeps a copy of the app files on the phone. Never caches database data. | rarely |
 | `icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, `apple-touch-icon.png` | Home screen icons, made from `logo.svg`. | if the logo changes |
+| `fonts/` | The app's font (Plus Jakarta Sans) as files, plus its free licence `OFL.txt`. Shipped with the app so nothing is loaded from Google. | no |
 
 ## Where to find things in index.html
 
@@ -86,7 +87,7 @@ Einstellungen > Gerät shows these instructions (section 8, `installHint`); they
 How it works:
 - `manifest.webmanifest` tells the phone the name (*Kegelabend*), icons and colours. All paths are relative, so it works both on `theabysz89.github.io/kegelapp/` and on a custom domain.
 - `sw.js` (service worker) stores the app files on the phone so the app opens fast and even without internet. The page itself is always loaded fresh from the internet first, so changes are visible on the next start. Requests to Firebase (database and login) are never touched, so the data is always live.
-- To force all phones to drop their stored files (rarely needed), change `CACHE = 'kegel-v6'` in `sw.js` to a new name, e.g. `'kegel-v7'`.
+- To force all phones to drop their stored files (rarely needed), change `CACHE = 'kegel-v7'` in `sw.js` to a new name, e.g. `'kegel-v8'`.
 - iPhone screen edges ("safe areas"): the viewport tag has `viewport-fit=cover`, and the CSS block *Safe areas* (end of the styles) uses `env(safe-area-inset-*)` so the header stays below the status bar. The bottom tab bar uses `--navpad` (home-indicator inset minus 18px, at least 6px): like in native iOS apps the labels sit just above the home indicator and the bar's background runs to the screen edge, without a big empty strip. In a normal browser tab the insets are 0, so only the 6px minimum applies.
 - No double-tap zoom: `html` has `touch-action: manipulation`, so tapping quickly twice (e.g. on buttons) no longer zooms the app. Pinch-to-zoom still works on purpose (accessibility). Inputs use 16px text so iPhones don't zoom in when typing.
 - Drop-down lists: `keep()` (section 6) re-focuses the field you were typing in after the page is redrawn, but never a `<select>`, because on phones that reopens the list (bug: the game list did not close after picking a game).
@@ -109,6 +110,16 @@ The app runs at **https://yogibaeren.de** (also `www.yogibaeren.de`). The second
 - Saved login name and the light/dark choice are stored per web address, so on a new address each device has to log in once again.
 - Firebase needs no change for the domain: the login uses e-mail and password, which works on any address.
 - An app icon put on the home screen under the old address should be removed and added again from https://yogibaeren.de.
+
+## Safety and privacy checks
+
+These came out of an external code review (December 2026):
+
+- **Everything from the database is shown as plain text.** Names, texts and dates are escaped (`esc`, `fdat` in section 3) before they go on the page, so even text written straight into the database can never run as code on members' phones.
+- **Numbers are read strictly** (`num` in section 3): `1,5`, `1.5` and `1.000,50` work; typos like `12abc` are rejected instead of silently saving a wrong amount.
+- **CSV exports are safe for Excel** (`csv` in section 5): a text that starts with `=`, `+`, `-` or `@` gets a `'` in front, so Excel shows it as text instead of running it as a formula.
+- **No Google Fonts.** The font is in `fonts/` and loaded from our own site, so no member's IP address goes to Google.
+- **WhatsApp share** opens with `noopener`, so the WhatsApp page cannot reach back into the app.
 
 ## Data in the database
 

@@ -8,7 +8,6 @@
      The CSS below then adds the needed room itself (see "Safe areas" near the end of the styles). -->
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Yogi-Bären Kegelabend</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
 <!-- Before login only a neutral placeholder is shown (placeholder.svg); the real club logo
      (logo.svg) is swapped in after login by showLogo() in section 8. -->
 <link rel="icon" id="favicon" href="placeholder.svg">
@@ -38,7 +37,6 @@ window.applyTheme=function(t){
 };
 try{applyTheme(localStorage.getItem('kegel-theme')||'auto')}catch(e){}
 </script>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <!--
   ======================================================================
   KEGELAPP "DIE YOGI-BÄREN" – how this file is organised
@@ -58,6 +56,12 @@ try{applyTheme(localStorage.getItem('kegel-theme')||'auto')}catch(e){}
   ======================================================================
 -->
 <style>
+/* Font "Plus Jakarta Sans" is shipped with the app (folder fonts/, licence fonts/OFL.txt)
+   instead of being loaded from Google Fonts. That way no visitor's IP address is sent to
+   Google (data protection) and the font also works offline. It is a "variable" font:
+   one file covers all weights 400-800. latin = normal letters incl. ä ö ü ß, latin-ext = rarer accents. */
+@font-face{font-family:'Plus Jakarta Sans';font-style:normal;font-weight:400 800;font-display:swap;src:url(fonts/plus-jakarta-sans-latin-ext.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:'Plus Jakarta Sans';font-style:normal;font-weight:400 800;font-display:swap;src:url(fonts/plus-jakarta-sans-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 /* DESIGN NOTES
    Look: modern club app, fast and clear on a phone at the lane.
    Colours: white and light grey, bright red (#e30613) as the only accent. Font: Plus Jakarta Sans.
@@ -244,11 +248,20 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 // eur: 150 (cents) -> "1,50 €"
 const eur=c=>(c/100).toLocaleString('de-DE',{style:'currency',currency:'EUR'});
 // num: input "2,5" -> number 2.5 (empty -> null)
-const num=v=>{if(v===''||v==null)return null;const n=parseFloat(String(v).replace(',','.'));return isFinite(n)?n:null};
+// num: reads a typed number the German way. '1,5' and '1.5' -> 1.5; '1.000,50' -> 1000.5
+// (the LAST dot or comma is the decimal mark, earlier ones are thousands separators).
+// Thousands separators must group 3 digits. Anything that is not a clean number ('12abc', '1,5,5', '') gives null = "invalid / empty",
+// so a typo is rejected instead of silently saving a wrong amount.
+const num=v=>{if(v===''||v==null)return null;if(typeof v==='number')return isFinite(v)?v:null;
+  let s=String(v).trim().replace(/\s/g,'');const neg=/^[-−]/.test(s);if(neg)s=s.slice(1);
+  const l=Math.max(s.lastIndexOf('.'),s.lastIndexOf(','));if(l>=0){const w=s.slice(0,l);if(/[.,]/.test(w)&&!/^\d{1,3}([.,]\d{3})+$/.test(w))return null;s=w.replace(/[.,]/g,'')+'.'+s.slice(l+1)}
+  if(!/^(\d+(\.\d*)?|\.\d+)$/.test(s))return null;const n=parseFloat(s);return neg?-n:n};
 // today: today's date as "2026-12-10" (the format we store)
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 // fdat: "2026-12-10" -> "10.12.2026" (the format we display)
-const fdat=s=>{const[y,m,d]=String(s).split('-');return d+'.'+m+'.'+y};
+// fdat: '2026-12-18' -> '18.12.2026'. Anything that is not a clean date (e.g. text written straight
+// into the database) is shown escaped, so it can never turn into HTML or code on the page.
+const fdat=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s??''));return m?m[3]+'.'+m[2]+'.'+m[1]:esc(s)};
 // lossCount: how many of m players lose (bottom half).
 // Odd number of players: 'ab' = smaller half loses, 'auf' = larger half loses.
 const lossCount=(m,u)=>u==='auf'?Math.ceil(m/2):Math.floor(m/2);
@@ -365,7 +378,10 @@ function hideToast(){toast.style.display='none';document.body.classList.remove('
 function doUpd(a,local,label,pairs,inv){undoInfo={id:a.id,prev:a,inv,label};upd(a,local,...pairs);showToast()}
 // Export: download a file (CSV for Excel, JSON as a backup).
 function dl(name,data,type){const blob=new Blob([data],{type});const u=URL.createObjectURL(blob);const l=document.createElement('a');l.href=u;l.download=name;document.body.appendChild(l);l.click();setTimeout(()=>{URL.revokeObjectURL(u);l.remove()},1500)}
-function csv(rows){return '\ufeff'+rows.map(r=>r.map(v=>{v=String(v??'');return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}).join(';')).join('\r\n')}
+// csv: builds a CSV file for Excel/Numbers (';' separated). A text cell starting with = + - @ would be
+// run as a FORMULA by Excel (a guest named '=HYPERLINK(...)' could do harm), so such cells get a ' in
+// front and show as plain text. Real numbers like '-5,00' are left alone.
+function csv(rows){return '\ufeff'+rows.map(r=>r.map(v=>{v=String(v??'');if(/^[=+\-@\t\r]/.test(v)&&!/^-?\d+([.,]\d+)?$/.test(v))v="'"+v;return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}).join(';')).join('\r\n')}
 const ce=c=>(c/100).toFixed(2).replace('.',',');
 // How many cents did player n pay on evening a (b = amount owed)?
 // a.bezahlt[n] holds the amount paid. Older evenings stored just true = everything paid.
@@ -538,7 +554,7 @@ function vDraft(a){
 function vTeams(a){
   return `<p style="margin:14px 0 6px;font-weight:600">Teams zufällig bilden</p><div class="chips">${Object.entries(GR).map(([k,v])=>`<button class="chip ${draft.gr===k?'on':''}" data-act="tgr" data-v="${k}">${v}</button>`).join('')}<button class="ghost" data-act="tgr" data-v="${draft.gr}">Neu mischen</button></div>
   <p class="mut" style="margin:8px 0">Einen Namen antippen, um den Spieler ins nächste Team zu schieben. Dann das Ergebnis je Team eintragen.</p>
-  <div class="grid">${draft.teams.map((t,i)=>`<div class="card" style="margin:0"><label for="tw${i}">${tName(i)}</label><div class="chips" style="margin-bottom:8px">${t.map(nm=>`<button class="chip" data-act="tmv" data-t="${i}" data-n="${esc(nm)}">${esc(nm)}</button>`).join('')||'<span class="mut">leer</span>'}</div>${draft.modus==='platz'?`<button class="chip ${num(draft.twerte[i])!=null?'on':''}" data-act="tpl" data-t="${i}">${num(draft.twerte[i])!=null?draft.twerte[i]+'. Platz':'Platz vergeben'}</button>`:`<input id="tw${i}" inputmode="decimal" data-tw="${i}" value="${esc(draft.twerte[i]??'')}" autocomplete="off" placeholder="Ergebnis">`}</div>`).join('')}</div>${draft.modus==='platz'?'<p class="mut" style="margin:8px 0 0">Teams in der Reihenfolge der Plätze antippen.</p>':''}`;
+  <div class="grid">${draft.teams.map((t,i)=>`<div class="card" style="margin:0"><label for="tw${i}">${tName(i)}</label><div class="chips" style="margin-bottom:8px">${t.map(nm=>`<button class="chip" data-act="tmv" data-t="${i}" data-n="${esc(nm)}">${esc(nm)}</button>`).join('')||'<span class="mut">leer</span>'}</div>${draft.modus==='platz'?`<button class="chip ${num(draft.twerte[i])!=null?'on':''}" data-act="tpl" data-t="${i}">${num(draft.twerte[i])!=null?esc(draft.twerte[i])+'. Platz':'Platz vergeben'}</button>`:`<input id="tw${i}" inputmode="decimal" data-tw="${i}" value="${esc(draft.twerte[i]??'')}" autocomplete="off" placeholder="Ergebnis">`}</div>`).join('')}</div>${draft.modus==='platz'?'<p class="mut" style="margin:8px 0 0">Teams in der Reihenfolge der Plätze antippen.</p>':''}`;
 }
 // Live preview of the game result while entering it.
 function vVor(a){
@@ -775,7 +791,7 @@ document.addEventListener('click',e=>{
   case'pyteil':if(pay){pay.sel=null;pay.own=''}render();document.getElementById('pyb')?.focus();return;
   case'pyok':{if(!pay)break;const c=payCents();if(c==null)break;payBook(c);pay=null;break}
   case'pyx':pay=null;break;
-  case'share':{const txt=shareText(a);if(navigator.share){navigator.share({text:txt}).catch(()=>{})}else{window.open('https://wa.me/?text='+encodeURIComponent(txt),'_blank')}return}
+  case'share':{const txt=shareText(a);if(navigator.share){navigator.share({text:txt}).catch(()=>{})}else{window.open('https://wa.me/?text='+encodeURIComponent(txt),'_blank','noopener')}return}
   case'copy':{const txt=shareText(a);(navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>{flash='Kopiert';render();setTimeout(()=>{flash='';render()},2000)}).catch(()=>{flash='Kopieren nicht möglich';render()});return}
   case'undo':{if(!undoInfo)return;const u=undoInfo;undoInfo=null;hideToast();upd(abende[u.id]||u.prev,u.prev,...u.inv);break}
   case'kadd':{const dt=document.getElementById('kd').value||today(),tx=(document.getElementById('kt').value||'').trim(),v=num(document.getElementById('kb').value),art=document.getElementById('ka').value;
@@ -923,7 +939,7 @@ function subscribe(){if(subscribed)return;subscribed=true;
 }
 // Login page. The username is remembered on the device (lastUser).
 function vLogin(){return `<section class="band"><div class="wrap" style="max-width:420px;padding-top:6vh"><div class="card" style="padding:24px;text-align:center"><img class="logo" src="placeholder.svg" alt="" style="width:120px;height:120px;padding:6px"><h2 style="margin:12px 0 4px">Willkommen</h2><p class="mut" style="margin:0 0 16px">Bitte mit dem Vereinszugang anmelden.</p>
-  <form id="lf" style="text-align:left"><label for="lu">Benutzername (E-Mail)</label><input id="lu" type="email" autocomplete="username" autocapitalize="off" value="${esc(lastUser())}" data-b="1"><label for="pw" style="margin-top:12px">Passwort</label><input id="pw" type="password" autocomplete="current-password">${loginErr?`<p style="color:var(--redInk);font-weight:600;margin:8px 0 0">${esc(loginErr)}</p>`:''}<button class="red" style="width:100%;margin-top:14px" type="submit">Anmelden</button></form>
+  <form id="lf" style="text-align:left"><label for="lu">Benutzername (E-Mail)</label><input id="lu" type="email" autocomplete="username" autocapitalize="off" value="${esc(lastUser())}"><label for="pw" style="margin-top:12px">Passwort</label><input id="pw" type="password" autocomplete="current-password">${loginErr?`<p style="color:var(--redInk);font-weight:600;margin:8px 0 0">${esc(loginErr)}</p>`:''}<button class="red" style="width:100%;margin-top:14px" type="submit">Anmelden</button></form>
   <button class="ghost" style="width:100%;margin-top:10px;box-shadow:none;color:var(--mut)" data-act="pwreset">Passwort vergessen?</button></div></div></section>`}
 // Saved light/dark choice of this device: 'auto' (follow device), 'light' or 'dark'
 function themePref(){try{return localStorage.getItem('kegel-theme')||'auto'}catch(e){return'auto'}}

@@ -436,6 +436,65 @@ function shareText(a){const{t,r}=abendRes(a),n=r.length,L=[`🎳 Yogi-Bären –
 // Add a new player to the fixed player list.
 function addStamm(nm){if(!cfg.stamm.includes(nm)){cfg.stamm=[...cfg.stamm,nm];cfgMerge({stamm:cfgExists?F.arrayUnion(nm):cfg.stamm})}}
 
+// Unsaved games ("open games") survive closing the app and are shared with all phones.
+// Clubs often tap "Spiel eintragen" only to draw the teams, play, and enter the result later.
+// Two places keep such a game until it is saved:
+//  a) this phone's storage (localStorage 'kegel-draft' = {aid: evening id, d: draft, sh: shared yet?}),
+//     so the form comes back exactly as it was after the app was closed or reloaded;
+//  b) for NEW games, the evening in the database: abende/{id}.offen = {oid: draft} (teams as a map,
+//     see gameToDb). Every phone shows these "Offene Spiele" with "Weiter" (open the form) and
+//     "Verwerfen" (throw away for everyone). Saving the game uses oid as game id and removes it from
+//     offen, so two phones saving the same open game can't create it twice.
+// Editing an existing game ("Bearbeiten") is kept only on this phone (a).
+const DRAFT_KEY='kegel-draft';
+// lastShared[oid] = the draft as last written to / read from the database (canonical JSON);
+// seenShared = open games this phone knows to be in the database.
+const lastShared={},seenShared=new Set();let shareTmr=null,sharePend=null;
+// JSON with sorted keys, so two copies of the same draft compare equal.
+const canon=v=>JSON.stringify(v,(k,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.fromEntries(Object.keys(x).sort().map(q=>[q,x[q]])):x);
+function draftLoad(){try{const s=JSON.parse(localStorage.getItem(DRAFT_KEY)||'null');return s&&s.aid&&s.d?s:null}catch(e){return null}}
+function draftStore(a){try{if(draft&&a)localStorage.setItem(DRAFT_KEY,JSON.stringify({aid:a.id,d:draft,sh:!!(draft.oid&&seenShared.has(draft.oid))}))}catch(e){}}
+function draftForget(){try{localStorage.removeItem(DRAFT_KEY)}catch(e){}}
+// The stored draft is still usable if its evening exists and is not closed, and:
+//  - when an existing game was being edited, that game still exists;
+//  - for an open game: it wasn't saved meanwhile (no game with its id), and if it had already been
+//    shared it is still in offen (otherwise another phone saved or threw it away).
+function draftValid(a,s){if(!a||!s||s.aid!==a.id||a.abgeschlossen)return false;const d=s.d,sp=a.spiele||[];
+  if(d.id)return sp.some(g=>g.id===d.id);
+  if(d.oid){if(sp.some(g=>g.id===d.oid))return false;if(s.sh&&!(a.offen||{})[d.oid])return false}
+  return true}
+// Copy of an open game from the database, made ready for the form.
+function fromOffen(a,o){const d=JSON.parse(JSON.stringify(o));d.werte??={};d.stich??={};
+  if(d.typ==='team'){d.twerte??={};d.tstich??={}}fixTeams(a,d);return d}
+// Players taken out of the evening in the meantime ("Doch nicht da?") leave their team.
+function fixTeams(a,d){if(Array.isArray(d.teams))d.teams=d.teams.map(t=>t.filter(nm=>a.spieler.includes(nm)))}
+// draftSync (called while drawing the evening page):
+//  1. bring back the draft stored on this phone,
+//  2. for an open game: take over changes another phone made (only if nothing here is unsaved),
+//     or close the form if another phone saved or threw the game away.
+function draftSync(a){if(!a)return;
+  if(!draft){const s=draftLoad();if(s&&s.aid===a.id){if(draftValid(a,s)){draft=s.d;draft.werte??={};draft.stich??={};fixTeams(a,draft);if(s.sh&&draft.oid){seenShared.add(draft.oid);lastShared[draft.oid]??=canon((a.offen||{})[draft.oid])}}else draftForget()}}
+  if(!draft||!draft.oid)return;const oid=draft.oid,o=(a.offen||{})[oid];
+  if(!o){if(seenShared.has(oid)&&!(sharePend&&sharePend.d.oid===oid)){draft=null;draftForget()}return}
+  seenShared.add(oid);const r=canon(o);
+  if(lastShared[oid]===undefined)lastShared[oid]=r;
+  else if(r!==lastShared[oid]&&canon(draft)===lastShared[oid]){draft=fromOffen(a,o);lastShared[oid]=r}}
+// Write the open game to the database after a short pause (0.6 s), only if it changed.
+function shareLater(a){if(!draft||draft.id||!draft.oid||!a)return;const c=canon(draft);if(c===lastShared[draft.oid])return;
+  sharePend={aid:a.id,d:JSON.parse(c)};clearTimeout(shareTmr);shareTmr=setTimeout(shareFlush,600)}
+function shareFlush(){clearTimeout(shareTmr);shareTmr=null;const p=sharePend;sharePend=null;if(!p)return;const a=abende[p.aid];if(!a||a.abgeschlossen)return;
+  lastShared[p.d.oid]=canon(p.d);seenShared.add(p.d.oid);abende[a.id]={...a,offen:{...(a.offen||{}),[p.d.oid]:p.d}};
+  if(db)db.doc('abende/'+a.id).update(FP('offen',p.d.oid),gameToDb(p.d)).catch(e=>{err='Speichern fehlgeschlagen: '+(e&&e.message||e);render()})}
+function shareCancel(){clearTimeout(shareTmr);shareTmr=null;sharePend=null}
+// The evening without open game oid (for the local copy after saving / throwing away).
+// offen as stored in the database (for undo); nothing open = delete the field.
+const offenDb=a=>{const o=a.offen||{};return Object.keys(o).length?Object.fromEntries(Object.entries(o).map(([k,v])=>[k,gameToDb(v)])):F.deleteField()};
+const withoutOffen=(a,oid)=>{const o={...(a.offen||{})};delete o[oid];return{...a,offen:o}};
+// All open games of running evenings, for the start page (+ the one on this phone).
+function openGames(){const l=[],seen=new Set();const s=draftLoad(),la=s&&abende[s.aid];
+  if(draftValid(la,s)){l.push([la,s.d]);if(s.d.oid)seen.add(s.d.oid)}
+  Object.values(abende).filter(a=>!a.abgeschlossen).forEach(a=>Object.values(a.offen||{}).forEach(o=>{if(o&&o.oid&&!seen.has(o.oid)){seen.add(o.oid);l.push([a,o])}}));return l}
+
 // ---------------------------------------------------------------------
 // 6) DISPLAY
 //    Principle: after every change, the current page is rebuilt as HTML
@@ -465,7 +524,8 @@ function render(){keep(()=>{
   if(authState==='out'){app.innerHTML=h+vLogin();return}
   if(authState==='unknown'&&ok){app.innerHTML=h+`<div class="band"><div class="wrap"><p class="mut">Lade …</p></div></div>`;return}
   if(!loaded&&db)h+=`<div class="band"><div class="wrap"><p class="mut">Lade gespeicherte Abende …</p></div></div>`;
-  else if(r.startsWith('abend-')&&abende[r.slice(6)])h+=vAbend(abende[r.slice(6)]);
+  // An unsaved game of this evening is brought back first and stored again after every change.
+  else if(r.startsWith('abend-')&&abende[r.slice(6)]){const a=abende[r.slice(6)];draftSync(a);h+=vAbend(a);draftStore(a);shareLater(a)}
   else if(r==='kasse')h+=vKasse();else if(r==='statistik'||r==='gesamt')h+=vStat();else if(r==='einstellungen')h+=vEinst();else h+=vStart();
   if(pay&&loaded)h+=vPay();
   app.innerHTML=h;
@@ -474,7 +534,11 @@ function render(){keep(()=>{
 // Page "Abende": create a new evening, upcoming dates, list of past evenings.
 function vStart(){
   const list=Object.values(abende).sort((x,y)=>(y.datum+y.id).localeCompare(x.datum+x.id));
-  let h=`<section class="band lane"><div class="wrap">`;
+  let h='';
+  // After reopening, the app starts here: point to unsaved games (e.g. teams already drawn),
+  // the one on this phone and the open games of running evenings (see openGames).
+  openGames().forEach(([a,d])=>{h+=`<section class="band" style="padding-bottom:16px"><div class="wrap"><div class="card row" style="border:2px solid var(--red);justify-content:space-between;align-items:center;margin:0"><div><b>Angefangenes Spiel: ${esc(d.titel||'Spiel')}</b><p class="mut" style="margin:2px 0 0">Abend vom ${fdat(a.datum)}${d.typ==='team'?' · Teams sind ausgelost':''}</p></div><button class="red" data-act="dweiter" data-a="${esc(a.id)}">Weiter</button></div></div></section>`});
+  h+=`<section class="band lane"><div class="wrap">`;
   if(!neu){h+=`<div class="row" style="justify-content:space-between;align-items:center"><div><h2 style="margin:0">Neuer Kegelabend</h2><p class="mut" style="margin:4px 0 0;color:inherit;opacity:.8">Spieler wählen, Spiele eintragen, abrechnen.</p></div><button class="red" data-act="neu">Abend starten</button></div>`}
   else{
     h+=`<h2>Neuer Kegelabend</h2><div class="grid"><div><label for="nd">Datum</label><input type="date" id="nd" value="${esc(neu.datum)}"></div></div>
@@ -530,6 +594,8 @@ function vAbend(a){
   // List of games
   h+=`<section class="band" style="padding-top:0"><div class="wrap"><div class="row" style="justify-content:space-between;align-items:center;margin-bottom:12px"><h2 style="margin:0">Spiele (${(a.spiele||[]).length})</h2>${ro||draft?'':'<button class="red" data-act="gneu">Spiel eintragen</button>'}</div>`;
   if(draft&&!draft.id)h+=vDraft(a);
+  // Open games (started, e.g. teams drawn, but not saved yet), visible on every phone.
+  if(!ro)Object.values(a.offen||{}).filter(o=>o&&o.oid&&!(draft&&draft.oid===o.oid)).sort((x,y)=>(x.t||0)-(y.t||0)).forEach(o=>{h+=vOffen(o)});
   [...(a.spiele||[])].reverse().forEach(g=>{
     if(draft&&draft.id===g.id){h+=vDraft(a);return}
     const{r:gr,ties,tr}=gameRes(a,g);
@@ -570,6 +636,11 @@ function makeTeams(pl,gr){const p=[...pl];for(let i=p.length-1;i>0;i--){const j=
   const n=p.length,k=Math.max(2,gr==='2t'?2:gr==='2er'?Math.floor(n/2):Math.round(n/3));const t=Array.from({length:Math.min(k,n)},()=>[]);
   p.forEach((x,i)=>t[i%t.length].push(x));return t}
 // Form "Spiel eintragen" (add or edit a game).
+// Card of an open game: title, drawn teams, "Weiter" and "Verwerfen".
+function vOffen(o){const tm=o.typ==='team'&&Array.isArray(o.teams)?o.teams.map((t,i)=>t.length?`<div><b>${tName(i)}:</b> ${t.map(esc).join(', ')}</div>`:'').join(''):'';
+  return`<div class="card" style="border:2px dashed var(--red)"><div class="row" style="justify-content:space-between;align-items:center"><h3 style="margin:0">${esc(o.titel||'Spiel')} <span class="tag">offen</span></h3></div>
+  ${tm?`<div style="margin:8px 0 0">${tm}</div>`:'<p class="mut" style="margin:6px 0 0">Noch nicht gespeichert.</p>'}
+  <div class="row acts" style="margin-top:12px"><button class="red" data-act="ojoin" data-o="${esc(o.oid)}">Weiter</button><button class="ghost" data-act="odel" data-o="${esc(o.oid)}">${armed==='o'+o.oid?'Wirklich verwerfen?':'Verwerfen'}</button></div></div>`}
 function vDraft(a){
   const team=draft.typ==='team';
   return `<div class="card" style="border:2px solid var(--red)">${cfg.katalog.length?`<div style="margin-bottom:14px"><label for="dkat">Aus dem Spielekatalog</label><select id="dkat"><option value="">– Spiel auswählen –</option>${cfg.katalog.map((k,i)=>[k,i]).sort((x,y)=>x[0].name.localeCompare(y[0].name,'de')).map(([k,i])=>`<option value="${i}" ${draft.titel===k.name?'selected':''}>${esc(k.name)}${k.typ==='team'?' (Team)':''}</option>`).join('')}</select></div>`:''}<div class="chips" style="margin-bottom:12px"><button class="chip ${team?'':'on'}" data-act="dtyp" data-v="einzel">Einzelspiel</button><button class="chip ${team?'on':''}" data-act="dtyp" data-v="team">Teamspiel</button></div>
@@ -581,7 +652,7 @@ function vDraft(a){
   <div class="grid">${a.spieler.map((nm,i)=>`<div><label for="w${i}">${esc(nm)}</label><input id="w${i}" inputmode="decimal" data-w="${esc(nm)}" value="${esc(draft.werte[nm]??'')}" autocomplete="off"></div>`).join('')}</div>`}
   <div id="vs">${vVor(a)}</div>
   ${draftErr?`<div class="warn" role="alert" style="margin:12px 0 0">${esc(draftErr)}</div>`:''}
-  <div class="row" style="margin-top:14px"><button class="red" data-act="gok">Spiel speichern</button><button class="ghost" data-act="gab">Abbrechen</button>${draft.id?`<button class="ghost" data-act="gdel" style="margin-left:auto">${armed==='g'+draft.id?'Wirklich löschen?':'Spiel löschen'}</button>`:''}</div></div>`;
+  <div class="row" style="margin-top:14px"><button class="red" data-act="gok">Spiel speichern</button><button class="ghost" data-act="gab">${draft.oid?'Schließen':'Abbrechen'}</button>${draft.oid?`<button class="ghost" data-act="odel" data-o="${esc(draft.oid)}" style="margin-left:auto">${armed==='o'+draft.oid?'Wirklich verwerfen?':'Verwerfen'}</button>`:''}${draft.id?`<button class="ghost" data-act="gdel" style="margin-left:auto">${armed==='g'+draft.id?'Wirklich löschen?':'Spiel löschen'}</button>`:''}</div></div>`;
 }
 // Show teams in the form and move players between them.
 function vTeams(a){
@@ -793,12 +864,20 @@ function cur(){const r=route();return r.startsWith('abend-')?abende[r.slice(6)]:
 // Empty a text field after its name was added, so the next name isn't typed onto the old one
 // (keep() would otherwise put the typed text back after redrawing).
 function clearInput(id){const e=document.getElementById(id);if(e){e.value='';e.defaultValue=''}}
+// Save game g (pv = its previous version, if edited). An open game is removed from offen in the
+// same database update; "Rückgängig" brings both back.
+function saveGame(a,sp,g,pv){const oid=draft&&draft.oid,od=oid&&(a.offen||{})[oid];shareCancel();draft=null;draftForget();
+  const pairs=[FP('games',g.id),gameToDb(g)],inv=[FP('games',g.id),pv?gameToDb(pv):F.deleteField()];
+  if(oid){pairs.push(FP('offen',oid),F.deleteField());if(od)inv.push(FP('offen',oid),gameToDb(od))}
+  doUpd(a,{...(oid?withoutOffen(a,oid):a),spiele:sp},`${g.titel} gespeichert`,pairs,inv)}
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-act]');if(!b)return;const act=b.dataset.act,a=cur();
-  if(!['del','gdel','kdel','tdel'].includes(act))armed='';
+  if(!['del','gdel','kdel','tdel','odel'].includes(act))armed='';
   const nn=()=>{const v=stammName(document.getElementById('nn').value||'');if(v&&!neu.spieler.includes(v)){neu.spieler.push(v);if(!cfg.stamm.includes(v))neu.gaeste.push(v)}};
   switch(act){
   case'neu':{const tt=termine[b.dataset.t]||Object.values(termine).find(x=>x.datum===today());neu={datum:tt?tt.datum:today(),spieler:cfg.stamm.filter(n=>!(tt&&tt.zusagen?.[n]===false)),gaeste:[]};if(b.dataset.t)setTimeout(()=>scrollTo({top:0,behavior:'smooth'}),0);break}
+  // "Weiter" on the start page: open the evening that has an unsaved game (it is restored there).
+  case'dweiter':location.hash='abend-'+b.dataset.a;return;
   case'gdelg':{const n=b.dataset.n;neu.gaeste=neu.gaeste.filter(x=>x!==n);neu.spieler=neu.spieler.filter(x=>x!==n);break}
   case'nadd':nn();clearInput('nn');render();document.getElementById('nn')?.focus();return;
   case'ntog':{const n=b.dataset.n;neu.spieler=neu.spieler.includes(n)?neu.spieler.filter(x=>x!==n):[...neu.spieler,n];break}
@@ -856,7 +935,8 @@ document.addEventListener('click',e=>{
     dl('kegelspiele.csv',csv(R),'text/csv;charset=utf-8');return}
   case'ex3':{const R=[['Datum','Beschreibung','Betrag (EUR)']];kasseCalc().buch.forEach(k=>R.push([fdat(k.datum),k.text,ce(k.cent)]));dl('kassenbuch.csv',csv(R),'text/csv;charset=utf-8');return}
   case'ex4':dl('kegelapp-sicherung-'+today()+'.json',JSON.stringify({exportiert:new Date().toISOString(),config:cfg,abende,kasse,termine},null,1),'application/json');return;
-  case'gneu':draft={id:null,titel:'Spiel '+((a.spiele||[]).length+1),modus:'platz',werte:{},stich:{}};break;
+  // A new game gets an oid at once: it becomes an open game that all phones see (see section 5).
+  case'gneu':draft={id:null,oid:newId(),t:Date.now(),titel:'Spiel '+((a.spiele||[]).length+Object.keys(a.offen||{}).length+1),modus:'platz',werte:{},stich:{}};break;
   case'pl':case'tpl':{const o=act==='pl'?draft.werte:draft.twerte,k=act==='pl'?b.dataset.n:b.dataset.t,cur=num(o[k]);
     if(cur!=null){delete o[k];for(const x in o){const v=num(o[x]);if(v!=null&&v>cur)o[x]=v-1}}
     else{const mx=Math.max(0,...Object.values(o).map(num).filter(v=>v!=null));o[k]=mx+1}
@@ -866,7 +946,14 @@ document.addEventListener('click',e=>{
   case'dtyp':draft.typ=b.dataset.v;if(draft.typ==='team'&&!draft.teams){draft.gr='2t';draft.teams=makeTeams(a.spieler,'2t');draft.twerte={};draft.tstich={}}break;
   case'tgr':draft.gr=b.dataset.v;draft.teams=makeTeams(a.spieler,draft.gr);draft.twerte={};draft.tstich={};break;
   case'tmv':{const i=+b.dataset.t,nm=b.dataset.n,k=draft.teams.length;draft.teams=draft.teams.map(t=>t.filter(x=>x!==nm));draft.teams[(i+1)%k].push(nm);break}
-  case'gab':draft=null;break;
+  // Abbrechen / Schließen: an open game is first written to the database (it stays open for all phones).
+  case'gab':shareFlush();draft=null;draftForget();break;
+  // "Weiter" on an open game: open its form on this phone.
+  case'ojoin':{const o=(a.offen||{})[b.dataset.o];if(!o)break;shareFlush();draft=fromOffen(a,o);lastShared[o.oid]=canon(o);seenShared.add(o.oid);break}
+  // "Verwerfen": throw an open game away on all phones (asks once more first).
+  case'odel':{const oid=b.dataset.o,od=(a.offen||{})[oid];if(armed!=='o'+oid){armed='o'+oid;break}armed='';
+    if(draft&&draft.oid===oid){shareCancel();draft=null;draftForget()}
+    if(od)doUpd(a,withoutOffen(a,oid),`${od.titel||'Spiel'} verworfen`,[FP('offen',oid),F.deleteField()],[FP('offen',oid),gameToDb(od)]);break}
   // Problems are shown inside the form (draftErr), right above the button, so they are visible on the phone.
   case'gok':{const{r,ties,tr}=gameRes(a,draft);const no=m=>{draftErr=m;render();draftErr='';document.querySelector('#app [role=alert]')?.scrollIntoView({block:'center'})};
     if(draft.typ==='team'){const tm=draft.teams.filter(t=>t.length);
@@ -874,17 +961,17 @@ document.addEventListener('click',e=>{
       if(tr.length<tm.length){no('Bitte für jedes Team ein Ergebnis eintragen.');return}
       if(ties.length){no('Es gibt noch einen Gleichstand. Bitte das Auswerfen eintragen.');return}
       const ix=draft.teams.map((t,i)=>t.length?i:-1).filter(i=>i>=0);
-      const g={id:draft.id||newId(),typ:'team',titel:draft.titel.trim()||'Teamspiel',modus:draft.modus,gr:draft.gr,teams:ix.map(i=>draft.teams[i]),twerte:{},tstich:{}};
+      const g={id:draft.id||draft.oid||newId(),typ:'team',titel:draft.titel.trim()||'Teamspiel',modus:draft.modus,gr:draft.gr,teams:ix.map(i=>draft.teams[i]),twerte:{},tstich:{}};
       ix.forEach((i,j)=>{const v=num(draft.twerte[i]);if(v!=null)g.twerte[j]=v;const s=num(draft.tstich[i]);if(s!=null)g.tstich[j]=s});
-      const sp=[...(a.spiele||[])];const k=sp.findIndex(x=>x.id===g.id);const pv=k>=0?sp[k]:null;g.t=pv?(pv.t||Date.now()):Date.now();if(k>=0)sp[k]=g;else sp.push(g);draft=null;doUpd(a,{...a,spiele:sp},`${g.titel} gespeichert`,[FP('games',g.id),gameToDb(g)],[FP('games',g.id),pv?gameToDb(pv):F.deleteField()]);break}
+      const sp=[...(a.spiele||[])];const k=sp.findIndex(x=>x.id===g.id);const pv=k>=0?sp[k]:null;g.t=pv?(pv.t||Date.now()):Date.now();if(k>=0)sp[k]=g;else sp.push(g);saveGame(a,sp,g,pv);break}
     if(r.length<2){no('Bitte mindestens zwei Ergebnisse eintragen.');return}
     if(ties.length){no('Es gibt noch einen Gleichstand. Bitte das Auswerfen eintragen.');return}
-    const g={id:draft.id||newId(),titel:draft.titel.trim()||'Spiel',modus:draft.modus,werte:{},stich:{}};
+    const g={id:draft.id||draft.oid||newId(),titel:draft.titel.trim()||'Spiel',modus:draft.modus,werte:{},stich:{}};
     a.spieler.forEach(n=>{const v=num(draft.werte[n]);if(v!=null)g.werte[n]=v;const s=num(draft.stich[n]);if(s!=null)g.stich[n]=s});
-    const sp=[...(a.spiele||[])];const i=sp.findIndex(x=>x.id===g.id);const pv=i>=0?sp[i]:null;g.t=pv?(pv.t||Date.now()):Date.now();if(i>=0)sp[i]=g;else sp.push(g);draft=null;doUpd(a,{...a,spiele:sp},`${g.titel} gespeichert`,[FP('games',g.id),gameToDb(g)],[FP('games',g.id),pv?gameToDb(pv):F.deleteField()]);break}
-  case'gdel':if(armed!=='g'+draft.id){armed='g'+draft.id;break}armed='';{const id=draft.id,pv=a.spiele.find(x=>x.id===id);draft=null;doUpd(a,{...a,spiele:a.spiele.filter(x=>x.id!==id)},`${pv?.titel||'Spiel'} gelöscht`,[FP('games',id),F.deleteField()],[FP('games',id),gameToDb(pv)])}break;
-  case'zu':closeErr='';if(abendRes(a).rel.length){closing=true;render();document.querySelector('[data-as]')?.focus();return}doUpd(a,{...a,abgeschlossen:true},'Abend abgeschlossen',['abgeschlossen',true],['abgeschlossen',false]);draft=null;break;
-  case'zu2':{if(abendRes(a).rel.length){closeErr='Es gibt noch einen Gleichstand. Bitte unterschiedliche Ergebnisse eintragen.';break}closing=false;closeErr='';doUpd(a,{...a,abgeschlossen:true},'Abend abgeschlossen',['abgeschlossen',true],['abgeschlossen',false]);draft=null;break}
+    const sp=[...(a.spiele||[])];const i=sp.findIndex(x=>x.id===g.id);const pv=i>=0?sp[i]:null;g.t=pv?(pv.t||Date.now()):Date.now();if(i>=0)sp[i]=g;else sp.push(g);saveGame(a,sp,g,pv);break}
+  case'gdel':if(armed!=='g'+draft.id){armed='g'+draft.id;break}armed='';{const id=draft.id,pv=a.spiele.find(x=>x.id===id);draft=null;draftForget();doUpd(a,{...a,spiele:a.spiele.filter(x=>x.id!==id)},`${pv?.titel||'Spiel'} gelöscht`,[FP('games',id),F.deleteField()],[FP('games',id),gameToDb(pv)])}break;
+  case'zu':closeErr='';if(abendRes(a).rel.length){closing=true;render();document.querySelector('[data-as]')?.focus();return}shareCancel();doUpd(a,{...a,abgeschlossen:true,offen:{}},'Abend abgeschlossen',['abgeschlossen',true,'offen',F.deleteField()],['abgeschlossen',false,'offen',offenDb(a)]);draft=null;draftForget();break;
+  case'zu2':{if(abendRes(a).rel.length){closeErr='Es gibt noch einen Gleichstand. Bitte unterschiedliche Ergebnisse eintragen.';break}closing=false;closeErr='';shareCancel();doUpd(a,{...a,abgeschlossen:true,offen:{}},'Abend abgeschlossen',['abgeschlossen',true,'offen',F.deleteField()],['abgeschlossen',false,'offen',offenDb(a)]);draft=null;draftForget();break}
   case'zuab':closing=false;closeErr='';break;
   case'auf':doUpd(a,{...a,abgeschlossen:false},'Abend wieder geöffnet',['abgeschlossen',false],['abgeschlossen',true]);break;
   // Chip tap passes the name in data-n; otherwise the typed name. A typed club player name counts as club player, not guest.
@@ -921,7 +1008,7 @@ document.addEventListener('input',e=>{const el=e.target,a=cur();
     if(el.dataset.w!=null)draft.werte[el.dataset.w]=el.value;else if(el.dataset.s!=null)draft.stich[el.dataset.s]=el.value;
     else if(el.dataset.tw!=null)draft.twerte[el.dataset.tw]=el.value;else if(el.dataset.ts!=null)draft.tstich[el.dataset.ts]=el.value;
     else if(el.id==='dt')draft.titel=el.value;else{const was=draft.modus==='platz';draft.modus=el.value;if(was!==(el.value==='platz')){draft.werte={};draft.stich={};draft.twerte={};draft.tstich={};render();return}}
-    keep(()=>{document.getElementById('vs').innerHTML=vVor(a)});return}
+    draftStore(a);shareLater(a);keep(()=>{document.getElementById('vs').innerHTML=vVor(a)});return}
   if(el.dataset.as!=null){const s={...(a.schlussStich||{})};s[el.dataset.as]=el.value;const x={...a,schlussStich:s};abende[a.id]=x;saveLater(x,el.dataset.as,el.value);
     // Only redraw once the tie is resolved; otherwise keep the input fields open
     const{rel}=abendRes(x);if(!rel.length)render()}
@@ -934,7 +1021,8 @@ document.addEventListener('change',e=>{if(e.target.id==='sj'){statJahr=e.target.
   if(e.target.id==='dkat'&&draft){const k=cfg.katalog[+e.target.value];if(e.target.value!==''&&k){applyKat(cur(),k);render()}return}
   if(e.target.id==='dm'&&draft&&draft.modus!==e.target.value){const was=draft.modus==='platz';draft.modus=e.target.value;if(was!==(draft.modus==='platz')){draft.werte={};draft.stich={};draft.twerte={};draft.tstich={}}render()}});
 addEventListener('online',()=>render());addEventListener('offline',()=>render());
-addEventListener('hashchange',()=>{draft=null;closing=false;pay=null;strafEdit=null;tOpen=false;neu=null;armed='';render();scrollTo(0,0)});
+// Leaving the page clears the open forms. An unsaved game stays stored (see draftSync) and comes back on return.
+addEventListener('hashchange',()=>{shareFlush();draft=null;closing=false;pay=null;strafEdit=null;tOpen=false;neu=null;armed='';render();scrollTo(0,0)});
 
 // ---------------------------------------------------------------------
 // 8) STARTUP: connect to Firebase, login, load data
@@ -967,7 +1055,7 @@ function subscribe(){if(subscribed)return;subscribed=true;
   const sub=(c,set)=>db.collection(c).onSnapshot(s=>{const m={};s.docs.forEach(d=>m[d.id]={...JSON.parse(JSON.stringify(d.data())),id:d.id});set(m);render()},e=>{err=c+' nicht lesbar: '+(e&&e.message||e);render()});
   sub('kasse',m=>kasse=m);sub('termine',m=>termine=m);
   db.collection('abende').onSnapshot(s=>{clearTimeout(to);loaded=true;if(err.startsWith('Die Daten'))err='';
-    const m={};s.docs.forEach(d=>{const x={...JSON.parse(JSON.stringify(d.data())),id:d.id};const gm=Object.values(x.games||{}).map(gameFromDb);const ids=new Set(gm.map(g=>g.id));x.spiele=[...(x.spiele||[]).filter(g=>!ids.has(g.id)),...gm.sort((p,q)=>(p.t||0)-(q.t||0))];delete x.games;m[d.id]=x});
+    const m={};s.docs.forEach(d=>{const x={...JSON.parse(JSON.stringify(d.data())),id:d.id};const gm=Object.values(x.games||{}).map(gameFromDb);const ids=new Set(gm.map(g=>g.id));x.spiele=[...(x.spiele||[]).filter(g=>!ids.has(g.id)),...gm.sort((p,q)=>(p.t||0)-(q.t||0))];delete x.games;if(x.offen)for(const k in x.offen)gameFromDb(x.offen[k]);m[d.id]=x});
     if(tmr){const r=route();const id=r.slice(6);if(abende[id])m[id]=abende[id]}
     abende=m;const ae=document.activeElement;if(ae&&ae.dataset&&(ae.dataset.w!=null||ae.dataset.s!=null||ae.dataset.tw!=null||ae.dataset.ts!=null||ae.dataset.as!=null))return;render()},
     e=>{clearTimeout(to);loaded=true;err='Abende nicht lesbar: '+(e&&e.message||e);render()});

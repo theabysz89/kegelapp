@@ -67,6 +67,19 @@ At the bottom of an open evening, under **Spieler nachtragen**, every club playe
 
 When a new evening is started, all club players are preselected. If someone was left in by mistake, the section **Doch nicht da?** at the bottom of the running evening lists every player for whom nothing has been entered yet (no game result, no penalty, nothing paid). One tap takes them out of the evening; *Rückgängig* in the bar at the bottom brings them back. This matters for money: with *Offener Kreis* every other player of the evening pays, so a player who isn't there would otherwise pay too, and would also count as "Letzter" and as present in the statistics.
 
+## Drawing teams now, entering the result later (open games)
+
+Many team games start with **Spiel eintragen** just to draw the teams; the result is entered after the game. Such a started but unsaved game is an **open game**:
+
+- It is stored in the evening in the database (`abende/{id}.offen`, one entry per open game, keyed by its `oid`), a moment after each change. **Every phone** shows it in the game list as a card with the drawn teams, **Weiter** (open the form and enter the result) and **Verwerfen** (throw it away for everyone, asks once more).
+- It is also kept on the phone that is editing it (browser `localStorage`, key `kegel-draft`), so the form, including anything typed, survives closing the app, locking the phone, reloading or switching tabs. After reopening, the start page shows **Angefangenes Spiel … Weiter**.
+- In the form, **Schließen** closes it on this phone only; the game stays open for everyone.
+- **Spiel speichern** saves it as a normal game (its `oid` becomes the game id, so saving it on two phones can't create it twice) and removes it from the open games on all phones. *Rückgängig* brings both back. Closing the evening also removes open games.
+- If another phone changes the open game (e.g. *Neu mischen*), the change appears here as long as nothing was typed here that hasn't been sent yet. If another phone saves or throws it away, the form here closes.
+- Editing an already saved game (*Bearbeiten*) stays on the phone doing it.
+
+Code: end of section 5 (`draftSync`, `shareLater`, `openGames`), `saveGame` before the click handler, `vOffen` in section 6.
+
 ## Several phones and poor signal
 
 - Penalty taps are saved as "+1 / −1" (increments), so taps from several phones add up. If two phones press "−" on the same counter at the same moment, the stored number can drop below 0; the app shows it as 0, counts it as 0 and corrects it on the next tap (`zRaw` / `cnt` in section 4).
@@ -152,6 +165,7 @@ Amounts are always stored in **cents** (e.g. `50` = 0,50 €) to avoid rounding 
 
 Details worth knowing:
 - Games are stored in the map `games` of an evening (one entry per game), so several phones can add games at the same time.
+- Started but unsaved games (e.g. teams drawn, result still missing) are in the map `offen` of an evening, one entry per open game (see "Drawing teams now, entering the result later").
 - Firestore cannot store a list inside a list. A team game's teams are therefore saved as a numbered map (`{0: [...], 1: [...]}`) and turned back into a list when loaded (`gameToDb` / `gameFromDb` in `index.html`).
 - `bezahlt.{name}` holds the amount in cents that the player paid on that evening. If a penalty is added after paying, the difference shows as "Rest" and stays open in the Kasse. Older evenings may still contain `true`, which means "everything paid".
 - **Paying and rounding up** (December 2026): tapping "offen"/"Rest" in an evening, or "Bezahlen" in the Kasse tab, opens a pay window with the exact amount ("passend"), the next round amounts (e.g. 3,50 € / 4,00 € / 5,00 € / 10,00 € for 3,40 €), "Teilbetrag" and a field for any other amount. Money is booked onto the person's open evenings in order (the evening the window was opened from first, then oldest first), so paying more first clears old debts. Whatever is left over is a **round-up**: a donation to the Kasse (Tobias's decision), stored simply as `bezahlt.{name}` being larger than the amount owed on that evening. The evening shows "✓ 4,00" with "+0,60 aufgerundet", and the Kasse shows the round-up total next to "Bezahlt aus Kegelabenden". If an old debt exists, the window also offers "nur heute". Tapping "✓" sets the player back to open, as before.

@@ -154,6 +154,21 @@ th{font-size:13px;color:var(--mut);font-weight:600}td.n,th.n{text-align:right;wh
 @media(max-width:700px){#toast{bottom:calc(84px + var(--navpad))}}
 /* While the undo bar is shown, add room at the end of the page so it never covers the last button */
 body.toast-on main{padding-bottom:72px}
+/* Pay window ("Thomas bezahlt"): a sheet that slides up from the bottom, like in iPhone apps.
+   --kb is the height of the on-screen keyboard (set by JavaScript), so the sheet sits above it
+   while an own amount is typed. On wide screens it is a centred box at the bottom. */
+.pscrim{position:fixed;inset:0;background:var(--scrim);z-index:65}
+.sheet{position:fixed;left:0;right:0;bottom:var(--kb,0px);z-index:70;margin:0 auto;max-width:560px;max-height:calc(100% - var(--kb,0px) - 24px);overflow:auto;background:var(--surf);border-radius:22px 22px 0 0;padding:10px max(18px,env(safe-area-inset-right)) calc(18px + env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));box-shadow:0 -8px 30px rgba(0,0,0,.18)}
+.sheet .grab{width:40px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 12px}
+/* Amount tiles: three per row, amount on top, "+0,60" (the extra) below */
+.amt{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.amt button{border-radius:14px;min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15;padding:6px 4px;font-variant-numeric:tabular-nums}
+.amt button small{font-size:12px;font-weight:600;color:var(--mut)}
+.amt button.on{background:var(--red);color:#fff;box-shadow:0 4px 14px rgba(227,6,19,.28)}
+.amt button.on small{color:rgba(255,255,255,.85)}
+/* Green note "0,60 € gehen als Aufrundung in die Kasse" */
+.plus{background:color-mix(in srgb,var(--ok) 13%,transparent);color:var(--ok);border-radius:12px;padding:10px 14px;font-weight:600;font-size:15px;margin:12px 0}
+.plus.rest{background:var(--redSoft);color:var(--redInk)}
 /* Safe areas (iPhone notch, status bar and home indicator).
    env(safe-area-inset-*) is the room the phone needs at each edge; it is 0 in a normal browser tab
    and on devices without notch/home indicator, so these rules change nothing there.
@@ -209,13 +224,15 @@ const {firebaseConfig}=C;
 //    neu     = the evening currently being created (otherwise null)
 //    draft   = the game currently being entered (otherwise null)
 //    armed   = remembers that "Löschen" was tapped once (confirm step)
+//    pay     = the open "bezahlt" window: {n: player, ids: evening ids, sel: chosen cents,
+//              own: text typed as own amount}, otherwise null (see section "Paying")
 // ---------------------------------------------------------------------
 // The element every page is drawn into:
 const app=document.getElementById('app');
 // Default penalties if nothing is configured yet (amounts in cents).
 // wer:'werfer' = the thrower pays, wer:'andere' = everyone else pays (Offener Kreis).
 const DEF_STRAFEN=[{id:'gossen',name:'Gosse',cent:10,wer:'werfer'},{id:'kreis',name:'Offener Kreis',cent:5,wer:'andere'}];
-let kasse={},termine={},curStrafe=null,undoInfo=null,undoTmr=null,strafEdit=null,tOpen=false,flash='',draftErr='';
+let kasse={},termine={},curStrafe=null,undoInfo=null,undoTmr=null,strafEdit=null,tOpen=false,flash='',draftErr='',pay=null;
 let db=null,abende={},cfg={cv:20,cg:10,ck:5,ungerade:'ab',stamm:[],strafen:DEF_STRAFEN.map(x=>({...x})),katalog:[]},loaded=false,err='',neu=null,draft=null,armed='',closing=false,closeErr='',statSort='gossen',statJahr='alle';
 // ---------------------------------------------------------------------
 // 3) SMALL HELPERS
@@ -353,10 +370,11 @@ const ce=c=>(c/100).toFixed(2).replace('.',',');
 // Storing the amount means a penalty added after paying stays open as "Rest" instead of vanishing.
 const paidOf=(a,n,b)=>{const v=a.bezahlt?.[n];return v===true?b:typeof v==='number'?v:0};
 // Cash: what each person still owes and the total collected.
-function kasseCalc(){const offen={};let ein=0;
-  Object.values(abende).filter(a=>a.abgeschlossen).forEach(a=>{const{t}=abendRes(a);a.spieler.forEach(n=>{const b=t[n].betrag,p=paidOf(a,n,b);ein+=p;if(b-p>0){const o=offen[n]??={sum:0,ab:[],gast:true};o.sum+=b-p;o.ab.push(a.id);if(!isG(a,n))o.gast=false}})});
+// auf = rounded-up money: whatever was paid on top of the amount owed (a donation to the Kasse).
+function kasseCalc(){const offen={};let ein=0,auf=0;
+  Object.values(abende).filter(a=>a.abgeschlossen).forEach(a=>{const{t}=abendRes(a);a.spieler.forEach(n=>{const b=t[n].betrag,p=paidOf(a,n,b);ein+=p;if(p>b)auf+=p-b;if(b-p>0){const o=offen[n]??={sum:0,ab:[],gast:true};o.sum+=b-p;o.ab.push(a.id);if(!isG(a,n))o.gast=false}})});
   const buch=Object.values(kasse).sort((x,y)=>(y.datum+y.id).localeCompare(x.datum+x.id));const bsum=buch.reduce((u,k)=>u+(k.cent||0),0);
-  return{offen,ein,buch,bsum,stand:ein+bsum}}
+  return{offen,ein,auf,buch,bsum,stand:ein+bsum}}
 // Text with the evening's result for WhatsApp etc.
 function shareText(a){const{t,r}=abendRes(a),n=r.length,L=[`🎳 Yogi-Bären – Kegelabend vom ${fdat(a.datum)}`,''];
   if(n){L.push(`🏆 Sieger: ${r[0].name} (${fp(t[r[0].name].punkte)} Punkte)`);if(n>2)L.push(`Vorletzter: ${r[n-2].name}`);if(n>1)L.push(`Letzter: ${r[n-1].name}`)}
@@ -396,6 +414,7 @@ function render(){keep(()=>{
   if(!loaded&&db)h+=`<div class="band"><div class="wrap"><p class="mut">Lade gespeicherte Abende …</p></div></div>`;
   else if(r.startsWith('abend-')&&abende[r.slice(6)])h+=vAbend(abende[r.slice(6)]);
   else if(r==='kasse')h+=vKasse();else if(r==='statistik'||r==='gesamt')h+=vStat();else if(r==='einstellungen')h+=vEinst();else h+=vStart();
+  if(pay&&loaded)h+=vPay();
   app.innerHTML=h;
 })}
 
@@ -439,11 +458,13 @@ function vAbend(a){
     if(closing&&!ro)h+=`<div style="position:fixed;inset:0;z-index:50;background:var(--scrim);display:grid;place-items:center;padding:16px"><div class="card" role="dialog" aria-modal="true" aria-labelledby="atit" style="max-width:520px;width:100%;max-height:90vh;overflow:auto;margin:0"><h2 id="atit" style="font-size:24px">Auswerfen</h2><p class="mut" style="margin-top:0">Vor dem Abschluss muss der Gleichstand entschieden werden. Ergebnis vom Auswerfen eintragen, mehr Holz gewinnt.</p>`+relRaw.map(g=>`<div class="warn"><b>${t[g[0]].punkte} Punkte:</b> ${g.map(esc).join(', ')}<div class="grid" style="margin-top:8px">${g.map(nm=>{const i=a.spieler.indexOf(nm);return`<div><label for="as${i}">${esc(nm)}</label><input id="as${i}" inputmode="numeric" data-as="${esc(nm)}" value="${esc(a.schlussStich?.[nm]??'')}"></div>`}).join('')}</div></div>`).join('')+(closeErr?`<p style="color:var(--redInk);font-weight:600">${esc(closeErr)}</p>`:'')+`<div class="row" style="margin-top:14px"><button class="red" data-act="zu2">Abend abschließen</button><button class="ghost" data-act="zuab">Abbrechen</button></div></div></div>`;
     const tot=r.reduce((s,o)=>s+t[o.name].betrag,0),kc=kasseCalc();
     const alt=nm=>{const o=kc.offen[nm];if(!o)return 0;return o.sum-(o.ab.includes(a.id)?t[nm].betrag-paidOf(a,nm,t[nm].betrag):0)};
-    const paid=r.reduce((s,o)=>s+paidOf(a,o.name,t[o.name].betrag),0);
-    // "Bezahlt" button only for players who owe something tonight. Old debts from other evenings are shown
-    // as "+x alt offen" and are paid in the Kasse tab ("Alles bezahlt"); a button here would do nothing for them.
-    h+=`<div class="scroll"><table><thead><tr><th>Platz</th><th>Spieler</th><th class="n">Punkte</th><th class="n hm">Verl. Spiele</th><th class="n hm">Strafen</th><th class="n">Betrag</th><th>Bezahlt</th></tr></thead><tbody>${r.map(o=>{const x=t[o.name],al=alt(o.name),pd=paidOf(a,o.name,x.betrag),rest=x.betrag-pd,bz=pd>0&&rest<=0;return`<tr><td>${o.rank}.</td><td>${esc(o.name)}${isG(a,o.name)?' <span class="mut" style="font-size:12px">Gast</span>':''}</td><td class="n">${fp(x.punkte)}</td><td class="n hm">${x.verloren}</td><td class="n hm">${eur(x.sf)}</td><td class="n"><b>${eur(x.betrag)}</b>${al>0?`<br><span style="font-size:12px;color:var(--redInk)">+${eur(al)} alt offen</span>`:''}</td><td>${x.betrag?`<button class="chip ${bz?'on':''}" style="min-height:36px;padding:4px 12px;font-size:14px;white-space:nowrap" data-act="bz" data-n="${esc(o.name)}">${bz?'✓ bezahlt':pd>0?'Rest '+eur(rest):'offen'}</button>`:''}</td></tr>`}).join('')}</tbody></table></div>
-    <p style="margin:12px 0 0">In die Kasse: <span class="total">${eur(tot)}</span>${paid?` <span class="mut">· davon bezahlt ${eur(paid)}</span>`:''}</p>
+    const paid=r.reduce((s,o)=>s+paidOf(a,o.name,t[o.name].betrag),0),auf=r.reduce((s,o)=>s+Math.max(0,paidOf(a,o.name,t[o.name].betrag)-t[o.name].betrag),0);
+    // "Bezahlt" button only for players who owe something tonight. Tapping "offen"/"Rest" opens the pay window
+    // (amount, rounding up); tapping "✓" sets the player back to open. A rounded-up payment shows the paid
+    // amount and "+0,60 aufgerundet" underneath. Old debts from other evenings are shown
+    // as "+x alt offen"; the pay window offers them too ("alles passend"), so a player can settle everything at once.
+    h+=`<div class="scroll"><table><thead><tr><th>Platz</th><th>Spieler</th><th class="n">Punkte</th><th class="n hm">Verl. Spiele</th><th class="n hm">Strafen</th><th class="n">Betrag</th><th>Bezahlt</th></tr></thead><tbody>${r.map(o=>{const x=t[o.name],al=alt(o.name),pd=paidOf(a,o.name,x.betrag),rest=x.betrag-pd,bz=pd>0&&rest<=0;return`<tr><td>${o.rank}.</td><td>${esc(o.name)}${isG(a,o.name)?' <span class="mut" style="font-size:12px">Gast</span>':''}</td><td class="n">${fp(x.punkte)}</td><td class="n hm">${x.verloren}</td><td class="n hm">${eur(x.sf)}</td><td class="n"><b>${eur(x.betrag)}</b>${al>0?`<br><span style="font-size:12px;color:var(--redInk)">+${eur(al)} alt offen</span>`:''}</td><td>${x.betrag?`<button class="chip ${bz?'on':''}" style="min-height:36px;padding:4px 12px;font-size:14px;white-space:nowrap" data-act="bz" data-n="${esc(o.name)}">${bz?(rest<0?'✓ '+eur(pd).replace(/\s?€/,''):'✓ bezahlt'):pd>0?'Rest '+eur(rest):'offen'}</button>${rest<0?`<div style="font-size:12px;line-height:1.25;color:var(--ok);font-weight:600;margin-top:3px">+${eur(-rest).replace(/\s?€/,'')}<br>aufgerundet</div>`:''}`:''}</td></tr>`}).join('')}</tbody></table></div>
+    <p style="margin:12px 0 0">In die Kasse: <span class="total">${eur(tot)}</span>${paid?` <span class="mut">· bezahlt ${eur(paid)}${auf?` (davon ${eur(auf)} aufgerundet)`:''}</span>`:''}</p>
     <div class="row" style="margin-top:12px"><button class="ghost" data-act="share">Abrechnung teilen</button><button class="ghost" data-act="copy">Text kopieren</button>${flash?`<span class="ok">${esc(flash)}</span>`:''}</div>`}
   h+=`</div></section>`;
   // Penalty counters (Gosse, Offener Kreis, ...)
@@ -620,14 +641,65 @@ function vEinst(){
   </div></section>`;
 }
 
+// ---------------------------------------------------------------------
+// Paying (with rounding up)
+//   The pay window opens from "offen"/"Rest" in an evening or from "Bezahlen" in the Kasse tab.
+//   Both cover every evening the person still owes for, so money paid on top first clears old debts
+//   and only what is left after that counts as rounding up. From an evening, that evening comes first
+//   (pay.first) and an extra tile "nur heute" pays just tonight's amount. It offers the exact amount, the next
+//   round amounts (steps of 0,50 € / 1 € / 2 € / 5 € / 10 € / 20 € / 50 € / 100 €) and a field for any other amount.
+//   More than owed = rounded up: the extra counts as a donation to the Kasse (Tobias, 18 Dec 2026).
+//   Less than owed = part payment: the rest stays open.
+//   Nothing new in the database: bezahlt.{name} simply holds more cents than the amount owed.
+// ---------------------------------------------------------------------
+// What the person owes on the evenings in pay.ids: [{a, b: owed, p: paid, rest}].
+// Order = order of paying: pay.first (the evening the window was opened from) first, then oldest first.
+function payParts(){const k=a=>(a.id===pay.first?'0':'1')+a.datum+a.id;
+  return (pay?.ids||[]).map(id=>abende[id]).filter(Boolean).sort((x,y)=>k(x).localeCompare(k(y)))
+  .map(a=>{const b=abendRes(a).t[pay.n]?.betrag||0,p=paidOf(a,pay.n,b);return{a,b,p,rest:b-p}}).filter(x=>x.rest>0)}
+// Open the pay window for player n. from = the evening it was opened from (or nothing in the Kasse tab).
+function payOpen(n,from){const ids=[...new Set([...(from?[from.id]:[]),...(kasseCalc().offen[n]?.ab||[])])];
+  pay={n,ids,first:from?.id,sel:null,own:''};const P=payParts();pay.sel=P.reduce((s,x)=>s+x.rest,0)||null}
+// Round-up suggestions above the open amount o (cents): the next 4 different round amounts.
+function payOpts(o){const v=[];[50,100,200,500,1000,2000,5000,10000].forEach(st=>{const c=Math.ceil(o/st)*st;if(c>o&&!v.includes(c))v.push(c)});return v.slice(0,4)}
+// The chosen amount in cents: a typed amount wins over the tiles.
+function payCents(){const t=pay.own.trim();if(t){const v=num(t);return v!=null&&v>0?Math.round(v*100):null}return pay.sel}
+function vPay(){const P=payParts();if(!P.length){pay=null;return''}
+  const o=P.reduce((s,x)=>s+x.rest,0),c=payCents(),ds=P.map(x=>fdat(x.a.datum).slice(0,6));
+  const hd=P[0].a.id===pay.first,alt=o-(hd?P[0].rest:0);
+  const sub=hd&&alt>0?`Heute ${eur(P[0].rest)} + ${eur(alt)} von früheren Abenden`:P.length>1?`Aus ${P.length} Abenden (${ds.slice(0,-1).join(', ')} und ${ds[ds.length-1]})`:P[0].p>0?`Schon bezahlt ${eur(P[0].p)} von ${eur(P[0].b)}`:`Kegelabend vom ${fdat(P[0].a.datum)}`;
+  const tile=(v,s,on,act)=>`<button class="${on?'on':''}" data-act="${act}"${v!=null?` data-c="${v}"`:''}>${v!=null?eur(v):'Teilbetrag'}<small>${s}</small></button>`;
+  // With old debts from an evening: "nur heute" tile first, then everything ("alles passend") and 3 round-ups.
+  const two=hd&&alt>0,on=v=>!pay.own&&pay.sel===v;
+  const tiles=(two?tile(P[0].rest,'nur heute',on(P[0].rest),'pysel'):'')+tile(o,two?'alles passend':'passend',on(o),'pysel')+payOpts(o).slice(0,two?3:4).map(v=>tile(v,'+'+eur(v-o).replace(/\s?€/,''),!pay.own&&pay.sel===v,'pysel')).join('')+tile(null,'Rest bleibt offen',false,'pyteil');
+  const note=c==null?'':c>o?`<div class="plus">+ ${eur(c-o)} ${c-o===1?'geht':'gehen'} als Aufrundung in die Kasse.</div>`:c<o?`<div class="plus rest">Es ${o-c===1?'bleibt':'bleiben'} ${eur(o-c)} offen.</div>`:'';
+  return`<div class="pscrim" data-act="pyx"></div><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="pyt"><div class="grab"></div>
+  <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px"><h3 id="pyt" style="font-size:21px;overflow-wrap:anywhere">${esc(pay.n)} bezahlt</h3><span class="mut" style="font-size:14px;white-space:nowrap">offen <b style="color:var(--redInk)">${eur(o)}</b></span></div>
+  <p class="mut" style="margin:2px 0 12px;font-size:14px">${sub}</p>
+  <div class="amt">${tiles}</div>
+  <div style="margin-top:10px"><input id="pyb" data-py aria-label="Anderer Betrag in €" inputmode="decimal" placeholder="Anderer Betrag in €" autocomplete="off" value="${esc(pay.own)}"></div>
+  ${note||'<div style="height:12px"></div>'}
+  <div class="row acts" style="flex-wrap:nowrap"><button class="ghost" data-act="pyx">Abbrechen</button><button class="red" data-act="pyok"${c==null?' disabled':''}>${c==null?'Betrag wählen':eur(c)+' bezahlt'}</button></div></div>`}
+// Book a payment of c cents in the order of payParts, each evening up to its rest. Anything left over
+// (rounding up) goes onto the evening the window was opened from, or else the newest one.
+// Undo is offered when only one evening is involved.
+function payBook(c){const P=payParts(),n=pay.n;if(!P.length)return;let left=c;const add=P.map(x=>{const v=Math.min(left,x.rest);left-=v;return v});
+  const tgt=pay.first&&P[0].a.id===pay.first?0:P.reduce((m,x,i)=>(x.a.datum+x.a.id)>(P[m].a.datum+P[m].a.id)?i:m,0);add[tgt]+=left;
+  const used=P.filter((x,i)=>add[i]>0);
+  P.forEach((x,i)=>{if(add[i]<=0)return;const v=x.p+add[i],a=x.a;
+    if(used.length===1)doUpd(a,{...a,bezahlt:{...(a.bezahlt||{}),[n]:v}},`${n}: ${eur(c)} bezahlt`,[FP('bezahlt',n),v],[FP('bezahlt',n),a.bezahlt?.[n]??false]);
+    else upd(a,{...a,bezahlt:{...(a.bezahlt||{}),[n]:v}},FP('bezahlt',n),v)})}
+// iPhone keyboard: tell the CSS how much of the screen it covers (--kb), so the pay window moves up.
+if(window.visualViewport){const kb=()=>document.documentElement.style.setProperty('--kb',Math.max(0,innerHeight-visualViewport.height-visualViewport.offsetTop)+'px');visualViewport.addEventListener('resize',kb);visualViewport.addEventListener('scroll',kb)}
+
 // Page "Kasse": open amounts per person and cash book.
 function vKasse(){
   const k=kasseCalc();const off=Object.entries(k.offen).sort((x,y)=>y[1].sum-x[1].sum);
   const MO=['einnahme','aus'];
   let h=`<section class="band lane"><div class="wrap"><h2 style="margin:0">Kasse</h2><p style="margin:6px 0 0">Kassenstand</p><div class="total" style="font-size:clamp(36px,8vw,52px)">${eur(k.stand)}</div>
-  <p style="margin:4px 0 0;font-size:14px">Bezahlt aus Kegelabenden ${eur(k.ein)} · Weitere Einnahmen und Ausgaben ${eur(k.bsum)}</p></div></section><section class="band"><div class="wrap">`;
+  <p style="margin:4px 0 0;font-size:14px">Bezahlt aus Kegelabenden ${eur(k.ein)}${k.auf?` (davon aufgerundet ${eur(k.auf)})`:''} · Weitere Einnahmen und Ausgaben ${eur(k.bsum)}</p></div></section><section class="band"><div class="wrap">`;
   h+=`<h2>Offene Beträge</h2>`;
-  h+=off.length?`<div class="list">${off.map(([n,o])=>`<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 10px;border-bottom:1px solid var(--line)"><span><b>${esc(n)}</b>${o.gast?' <span class="mut" style="font-size:12px">Gast</span>':''}<br><span class="mut" style="font-size:14px">aus ${o.ab.length} Abend${o.ab.length>1?'en':''}</span></span><span style="display:flex;gap:10px;align-items:center"><b style="color:var(--redInk)">${eur(o.sum)}</b><button class="ghost" data-act="payall" data-n="${esc(n)}">Alles bezahlt</button></span></div>`).join('')}</div>`:`<p class="mut">Alle haben bezahlt. 🎉</p>`;
+  h+=off.length?`<div class="list">${off.map(([n,o])=>`<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 10px;border-bottom:1px solid var(--line)"><span><b>${esc(n)}</b>${o.gast?' <span class="mut" style="font-size:12px">Gast</span>':''}<br><span class="mut" style="font-size:14px">aus ${o.ab.length} Abend${o.ab.length>1?'en':''}</span></span><span style="display:flex;gap:10px;align-items:center"><b style="color:var(--redInk)">${eur(o.sum)}</b><button class="ghost" data-act="pyo" data-n="${esc(n)}">Bezahlen</button></span></div>`).join('')}</div>`:`<p class="mut">Alle haben bezahlt. 🎉</p>`;
   h+=`<h2 style="margin-top:28px">Kassenbuch</h2><div class="card"><div class="grid"><div><label for="kd">Datum</label><input id="kd" type="date" value="${today()}"></div><div><label for="kt">Beschreibung</label><input id="kt" placeholder="z. B. Bahnmiete" autocomplete="off"></div><div><label for="kb">Betrag in €</label><input id="kb" inputmode="decimal" placeholder="0,00" autocomplete="off"></div><div><label for="ka">Art</label><select id="ka"><option value="aus">Ausgabe</option><option value="ein">Einnahme</option></select></div></div>
   ${flash?`<p style="color:var(--redInk);font-weight:600;margin:10px 0 0">${esc(flash)}</p>`:''}<div class="row" style="margin-top:12px"><button class="red" data-act="kadd">Eintragen</button></div></div>`;
   // Kassenbuch table. The delete button (two taps: "Löschen", then "Wirklich?") sits under the amount,
@@ -687,13 +759,20 @@ document.addEventListener('click',e=>{
     const z={...(a.z||{})};z[sid]={...(z[sid]||{})};z[sid][nm]=fix?nv:raw+d;
     doUpd(a,{...a,z},`${q.name} ${d>0?'für':'abgezogen bei'} ${nm}`,[FP('z',sid,nm),fix?nv:F.increment(d)],[FP('z',sid,nm),fix?raw:F.increment(-d)]);break}
   case'sfsel':curStrafe=b.dataset.s;break;
-  // Paid button: not (fully) paid -> save the current amount as paid; fully paid -> back to open.
-  case'bz':{const nm=b.dataset.n,bt=abendRes(a).t[nm].betrag,old=a.bezahlt?.[nm]??false,full=paidOf(a,nm,bt)>=bt&&paidOf(a,nm,bt)>0,v=full?false:bt;
-    doUpd(a,{...a,bezahlt:{...(a.bezahlt||{}),[nm]:v}},`${nm}: ${v?'bezahlt':'wieder offen'}`,[FP('bezahlt',nm),v],[FP('bezahlt',nm),old]);break}
+  // Paid button: not (fully) paid -> open the pay window for this evening; fully paid -> back to open.
+  case'bz':{const nm=b.dataset.n,bt=abendRes(a).t[nm].betrag,old=a.bezahlt?.[nm]??false,full=paidOf(a,nm,bt)>=bt&&paidOf(a,nm,bt)>0;
+    if(!full){payOpen(nm,a);break}
+    doUpd(a,{...a,bezahlt:{...(a.bezahlt||{}),[nm]:false}},`${nm}: wieder offen`,[FP('bezahlt',nm),false],[FP('bezahlt',nm),old]);break}
+  // Pay window: pyo = open from the Kasse tab (all open evenings), pysel = amount tile, pyteil = "Teilbetrag"
+  // (jumps to the amount field), pyok = book it, pyx = close without paying.
+  case'pyo':payOpen(b.dataset.n);break;
+  case'pysel':if(pay){pay.sel=+b.dataset.c;pay.own=''}break;
+  case'pyteil':if(pay){pay.sel=null;pay.own=''}render();document.getElementById('pyb')?.focus();return;
+  case'pyok':{if(!pay)break;const c=payCents();if(c==null)break;payBook(c);pay=null;break}
+  case'pyx':pay=null;break;
   case'share':{const txt=shareText(a);if(navigator.share){navigator.share({text:txt}).catch(()=>{})}else{window.open('https://wa.me/?text='+encodeURIComponent(txt),'_blank')}return}
   case'copy':{const txt=shareText(a);(navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>{flash='Kopiert';render();setTimeout(()=>{flash='';render()},2000)}).catch(()=>{flash='Kopieren nicht möglich';render()});return}
   case'undo':{if(!undoInfo)return;const u=undoInfo;undoInfo=null;hideToast();upd(abende[u.id]||u.prev,u.prev,...u.inv);break}
-  case'payall':{const o=kasseCalc().offen[b.dataset.n];if(!o)break;o.ab.forEach(id=>{const x=abende[id];if(!x)return;const bt=abendRes(x).t[b.dataset.n].betrag;upd(x,{...x,bezahlt:{...(x.bezahlt||{}),[b.dataset.n]:bt}},FP('bezahlt',b.dataset.n),bt)});break}
   case'kadd':{const dt=document.getElementById('kd').value||today(),tx=(document.getElementById('kt').value||'').trim(),v=num(document.getElementById('kb').value),art=document.getElementById('ka').value;
     if(!tx||v==null||v<=0){flash='Bitte Beschreibung und Betrag eintragen.';render();flash='';return}
     const id=newId(),d={datum:dt,text:tx,cent:Math.round(v*100)*(art==='aus'?-1:1)};kasse[id]={...d,id};if(db)db.doc('kasse/'+id).set(d);
@@ -775,10 +854,12 @@ document.addEventListener('click',e=>{
   render();
 });
 // Enter in an input field = press the matching button.
-document.addEventListener('keydown',e=>{if(e.key!=='Enter')return;const id=e.target.id;
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&pay){pay=null;render();return}if(e.key!=='Enter')return;const id=e.target.id;
+  if(id==='pyb'){e.preventDefault();document.querySelector('[data-act="pyok"]')?.click();return}
   const m={nn:'nadd',spa:'spadd',sn:'sadd',kn:'katadd'}[id];if(m){e.preventDefault();document.querySelector(`[data-act="${m}"]`)?.click()}});
 // Typing in number fields (values, tie-break ...) is applied right away.
 document.addEventListener('input',e=>{const el=e.target,a=cur();
+  if(el.id==='pyb'&&pay){pay.own=el.value;render();return}
   if(el.dataset.sf!=null&&strafEdit){const q=strafEdit[+el.dataset.sf];if(q)q[el.dataset.k]=el.value;return}
   if(el.id==='nd'&&neu){neu.datum=el.value;return}
   if(!a)return;
@@ -797,7 +878,7 @@ document.addEventListener('change',e=>{if(e.target.id==='sj'){statJahr=e.target.
   if(e.target.id==='dkat'&&draft){const k=cfg.katalog[+e.target.value];if(e.target.value!==''&&k){applyKat(cur(),k);render()}return}
   if(e.target.id==='dm'&&draft&&draft.modus!==e.target.value){const was=draft.modus==='platz';draft.modus=e.target.value;if(was!==(draft.modus==='platz')){draft.werte={};draft.stich={};draft.twerte={};draft.tstich={}}render()}});
 addEventListener('online',()=>render());addEventListener('offline',()=>render());
-addEventListener('hashchange',()=>{draft=null;closing=false;strafEdit=null;tOpen=false;neu=null;armed='';render();scrollTo(0,0)});
+addEventListener('hashchange',()=>{draft=null;closing=false;pay=null;strafEdit=null;tOpen=false;neu=null;armed='';render();scrollTo(0,0)});
 
 // ---------------------------------------------------------------------
 // 8) STARTUP: connect to Firebase, login, load data

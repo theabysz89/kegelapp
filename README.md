@@ -75,6 +75,18 @@ The app follows the light/dark setting of the phone or computer automatically. U
 - The colours of the lines in the Statistik chart are `--c0` to `--c11`, with lighter versions in dark mode.
 - A small script in `<head>` (`applyTheme`) applies the saved choice before the page is drawn and sets the colour of the phone's status bar (`theme-color`).
 
+## iPad held sideways (landscape layout)
+
+On screens that are **wider than tall and at least 1000 px wide** (an iPad held sideways, a laptop) the app uses more of the width (pages up to 1280 px instead of 960 px), and the page of an evening shows **two columns**:
+
+- **left:** Strafen (penalty counters, one per row). This column stays in place while the right side scrolls, so the counters are always reachable.
+- **right:** Zwischenstand on top (winner, second last and last side by side, then the table), the games below.
+- The top part (date, players) and the bottom part (close evening, add players) keep the full width.
+
+Phones (also held sideways, they are narrower than 1000 px) and an iPad held upright keep the normal one-column layout. Nothing in the data changes; it is CSS only (block "WIDE LANDSCAPE" at the end of the styles in `index.html`), plus one line in `render()` that marks the evening page with the class `pg-abend`.
+
+Note: `manifest.webmanifest` still says `"orientation": "portrait"`. That only locks the installed app on Android phones; iPhone and iPad ignore it, so the iPad turns freely.
+
 ## Installing as an app (PWA)
 
 The app can be put on the home screen of a phone and then opens full screen like a normal app, with the club logo as icon.

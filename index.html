@@ -66,6 +66,7 @@ try{applyTheme(localStorage.getItem('kegel-theme')||'auto')}catch(e){}
    Look: modern club app, fast and clear on a phone at the lane.
    Colours: white and light grey, bright red (#e30613) as the only accent. Font: Plus Jakarta Sans.
    Layout: one column up to 960px wide, header at the top; on phones the tab bar sits at the bottom.
+   Wide landscape screens (iPad sideways) get wider pages and a two-column evening (see WIDE LANDSCAPE).
    The variables in :root below (--red, --bg, ...) define all colours in one place.
    Dark mode only swaps these variables (see the DARK MODE block below). */
 :root{color-scheme:light;--bg:#f3f4f6;--surf:#ffffff;--ink:#111318;--mut:#6b7280;--line:#e5e7eb;--soft:#f3f4f6;--red:#e30613;--redTxt:#e30613;--redSoft:#fde7e9;--redInk:#c00511;--ok:#15803d;--sh:0 1px 2px rgba(16,24,40,.06),0 4px 16px rgba(16,24,40,.06);--toast:#111318;--toastInk:#fff;--toastBtn:#ff6b74;--scrim:rgba(17,19,24,.45);
@@ -195,6 +196,38 @@ header.band{padding-top:max(clamp(16px,3vw,28px),calc(env(safe-area-inset-top) +
   nav a.on{box-shadow:none;background:var(--redSoft)}
   .logo{width:44px;height:44px}
   table{font-size:14px}
+}
+/* WIDE LANDSCAPE (iPad held sideways, laptop): only when the screen is wider than tall AND at least
+   1000px wide. Phones held sideways stay below 1000px, so phones and iPad upright are unchanged.
+   - All pages use more of the width (1280px instead of 960px) and the header is a bit lower.
+   - Page of a running evening (body.pg-abend, set in render()): two columns.
+       left  = Strafen (penalty counters), stays in place while the right side scrolls
+       right = Zwischenstand on top, the games below
+     The top part (date, players) and the bottom part (close evening, add players) keep the full width.
+     The sections have no own classes, so they are picked by position: in <main> the 2nd <section> is
+     Zwischenstand, the one containing .gos is Strafen, the 2nd from the end is the games list.
+     Evenings without penalties: Zwischenstand moves to the left column instead. */
+@media (orientation:landscape) and (min-width:1000px){
+  :root{--hh:78px}
+  .wrap{max-width:1280px}
+  header.band{padding-top:max(12px,calc(env(safe-area-inset-top) + 6px));padding-bottom:12px}
+  body.pg-abend #app{display:grid;grid-template-columns:minmax(360px,5fr) minmax(0,7fr);align-items:start;max-width:calc(1280px + 8vw);margin:0 auto}
+  body.pg-abend #app>*{grid-column:1/-1}
+  body.pg-abend #app>section:not(.lane){padding-top:clamp(16px,3vw,28px)!important}
+  body.pg-abend #app>section:not(.lane) .wrap{max-width:none}
+  /* right column: Zwischenstand (row 2) and games (row 3) */
+  body.pg-abend #app>section:nth-of-type(2),body.pg-abend #app>section:nth-last-of-type(2){grid-column:2;padding-left:10px}
+  body.pg-abend #app>section:nth-last-of-type(2){grid-row:3}
+  body.pg-abend #app:not(:has(.gos))>section:nth-last-of-type(2){grid-row:2/span 2}
+  /* left column: penalties, spanning both rows and "sticky" below the header with its own scrolling */
+  body.pg-abend #app>section:has(.gos),body.pg-abend #app:not(:has(.gos))>section:nth-of-type(2){grid-column:1;grid-row:2/span 2;padding-right:10px;position:sticky;top:var(--hh);max-height:calc(100vh - var(--hh));overflow:auto}
+  body.pg-abend #app>section:last-of-type{grid-row:4}
+  /* counters one under the other in the narrower left column, a little lower than on phones,
+     so 8 players fit on the screen */
+  body.pg-abend .gos{grid-template-columns:minmax(0,1fr);gap:8px}
+  body.pg-abend .gos .card{padding:6px 8px 6px 16px}
+  /* winner / second last / last side by side in one row */
+  body.pg-abend .pod{grid-template-columns:repeat(auto-fit,minmax(0,1fr))}
 }
 </style>
 <!-- Visible part starts here: header with logo and the four menu items.
@@ -425,7 +458,9 @@ function keep(fn){const el=document.activeElement,id=el&&el.id;let s=null;try{s=
 function route(){return location.hash.slice(1)}
 // render: pick the right page and show it.
 function render(){keep(()=>{
-  const r=route();['start','kasse','stat','einst'].forEach(k=>document.getElementById('n-'+k).classList.toggle('on',(k==='start'&&(!r||r.startsWith('abend-')))||(k==='kasse'&&r==='kasse')||(k==='stat'&&(r==='statistik'||r==='gesamt'))||(k==='einst'&&r==='einstellungen')));
+  const r=route();
+  // Marks the evening page, so wide landscape screens can show it in two columns (see CSS "WIDE LANDSCAPE").
+  document.body.classList.toggle('pg-abend',authState==='in'&&r.startsWith('abend-')&&!!abende[r.slice(6)]);['start','kasse','stat','einst'].forEach(k=>document.getElementById('n-'+k).classList.toggle('on',(k==='start'&&(!r||r.startsWith('abend-')))||(k==='kasse'&&r==='kasse')||(k==='stat'&&(r==='statistik'||r==='gesamt'))||(k==='einst'&&r==='einstellungen')));
   let h='';
   if(err)h+=`<div class="band" style="padding-bottom:0"><div class="wrap warn">${esc(err)}</div></div>`;
   // No internet (e.g. poor signal at the bowling alley): entries are kept on the phone and sent automatically later.

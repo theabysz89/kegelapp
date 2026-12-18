@@ -86,7 +86,7 @@ Einstellungen > Gerät shows these instructions (section 8, `installHint`); they
 How it works:
 - `manifest.webmanifest` tells the phone the name (*Kegelabend*), icons and colours. All paths are relative, so it works both on `theabysz89.github.io/kegelapp/` and on a custom domain.
 - `sw.js` (service worker) stores the app files on the phone so the app opens fast and even without internet. The page itself is always loaded fresh from the internet first, so changes are visible on the next start. Requests to Firebase (database and login) are never touched, so the data is always live.
-- To force all phones to drop their stored files (rarely needed), change `CACHE = 'kegel-v5'` in `sw.js` to a new name, e.g. `'kegel-v6'`.
+- To force all phones to drop their stored files (rarely needed), change `CACHE = 'kegel-v6'` in `sw.js` to a new name, e.g. `'kegel-v7'`.
 - iPhone screen edges ("safe areas"): the viewport tag has `viewport-fit=cover`, and the CSS block *Safe areas* (end of the styles) uses `env(safe-area-inset-*)` so the header stays below the status bar. The bottom tab bar uses `--navpad` (home-indicator inset minus 18px, at least 6px): like in native iOS apps the labels sit just above the home indicator and the bar's background runs to the screen edge, without a big empty strip. In a normal browser tab the insets are 0, so only the 6px minimum applies.
 - No double-tap zoom: `html` has `touch-action: manipulation`, so tapping quickly twice (e.g. on buttons) no longer zooms the app. Pinch-to-zoom still works on purpose (accessibility). Inputs use 16px text so iPhones don't zoom in when typing.
 - Drop-down lists: `keep()` (section 6) re-focuses the field you were typing in after the page is redrawn, but never a `<select>`, because on phones that reopens the list (bug: the game list did not close after picking a game).
@@ -125,6 +125,7 @@ Details worth knowing:
 - Games are stored in the map `games` of an evening (one entry per game), so several phones can add games at the same time.
 - Firestore cannot store a list inside a list. A team game's teams are therefore saved as a numbered map (`{0: [...], 1: [...]}`) and turned back into a list when loaded (`gameToDb` / `gameFromDb` in `index.html`).
 - `bezahlt.{name}` holds the amount in cents that the player paid on that evening. If a penalty is added after paying, the difference shows as "Rest" and stays open in the Kasse. Older evenings may still contain `true`, which means "everything paid".
+- **Paying and rounding up** (December 2026): tapping "offen"/"Rest" in an evening, or "Bezahlen" in the Kasse tab, opens a pay window with the exact amount ("passend"), the next round amounts (e.g. 3,50 € / 4,00 € / 5,00 € / 10,00 € for 3,40 €), "Teilbetrag" and a field for any other amount. Money is booked onto the person's open evenings in order (the evening the window was opened from first, then oldest first), so paying more first clears old debts. Whatever is left over is a **round-up**: a donation to the Kasse (Tobias's decision), stored simply as `bezahlt.{name}` being larger than the amount owed on that evening. The evening shows "✓ 4,00" with "+0,60 aufgerundet", and the Kasse shows the round-up total next to "Bezahlt aus Kegelabenden". If an old debt exists, the window also offers "nur heute". Tapping "✓" sets the player back to open, as before.
 
 ## Testing
 

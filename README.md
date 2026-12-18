@@ -58,6 +58,10 @@ At the bottom of an open evening, under **Spieler nachtragen**, every club playe
 
 When a new evening is started, all club players are preselected. If someone was left in by mistake, the section **Doch nicht da?** at the bottom of the running evening lists every player for whom nothing has been entered yet (no game result, no penalty, nothing paid). One tap takes them out of the evening; *Rückgängig* in the bar at the bottom brings them back. This matters for money: with *Offener Kreis* every other player of the evening pays, so a player who isn't there would otherwise pay too, and would also count as "Letzter" and as present in the statistics.
 
+## Drawing teams now, entering the result later
+
+Many team games start with **Spiel eintragen** just to draw the teams; the result is entered after the game. Until *Spiel speichern* is tapped, this unsaved game (the "draft") is kept on **this phone** (browser `localStorage`, key `kegel-draft`). So the drawn teams and anything typed survive closing the app, locking the phone, reloading or switching to another tab. When the app is opened again, the start page shows **Angefangenes Spiel … Weiter**; the evening then opens with the form exactly as it was. The draft is removed when the game is saved, cancelled (*Abbrechen*) or deleted, or when the evening is closed. Players taken out of the evening in the meantime are dropped from their team. Other phones don't see the drawn teams until the game is saved. Code: `draftStore` / `draftRestore` at the end of section 5.
+
 ## Several phones and poor signal
 
 - Penalty taps are saved as "+1 / −1" (increments), so taps from several phones add up. If two phones press "−" on the same counter at the same moment, the stored number can drop below 0; the app shows it as 0, counts it as 0 and corrects it on the next tap (`zRaw` / `cnt` in section 4).

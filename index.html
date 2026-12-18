@@ -80,7 +80,9 @@ try{applyTheme(localStorage.getItem('kegel-theme')||'auto')}catch(e){}
   --c0:#ff4d57;--c1:#60a5fa;--c2:#4ade80;--c3:#fbbf24;--c4:#a78bfa;--c5:#22d3ee;--c6:#f472b6;--c7:#d1d5db;--c8:#a3e635;--c9:#e879f9;--c10:#2dd4bf;--c11:#fb923c}
 *{box-sizing:border-box;min-width:0}
 /* No sideways scrolling: on iPhone, clipping only on <body> is not enough, so <html> clips too */
-html{overflow-x:clip}
+/* touch-action:manipulation switches off "double-tap to zoom" (fast taps on buttons made the app
+   zoom in). Pinch-to-zoom with two fingers still works, so text can still be enlarged if needed. */
+html{overflow-x:clip;touch-action:manipulation}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Plus Jakarta Sans",system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
 h1,h2,h3{line-height:1.1;margin:0;text-wrap:balance;letter-spacing:-.02em}
 h1{font-size:20px;font-weight:800}h2{font-size:clamp(24px,4vw,32px);font-weight:800;margin-bottom:12px}h3{font-size:18px;font-weight:700}
@@ -372,7 +374,8 @@ function addStamm(nm){if(!cfg.stamm.includes(nm)){cfg.stamm=[...cfg.stamm,nm];cf
 // 6) DISPLAY
 //    Principle: after every change, the current page is rebuilt as HTML
 //    text (the v... functions) and inserted into <main> (render).
-//    keep() makes sure the cursor stays in the input field while doing so.
+//    keep() makes sure the cursor stays in the input field while doing so
+//    (but never re-focuses a drop-down list, see below).
 // ---------------------------------------------------------------------
 // Drop-down lists (<select>) are kept too: otherwise a change from another phone would reset
 // e.g. "Einnahme" back to "Ausgabe" in the cash book while someone is filling it in.
@@ -380,7 +383,9 @@ const dflt=i=>i.tagName==='SELECT'?([...i.options].find(o=>o.defaultSelected)||i
 function keep(fn){const el=document.activeElement,id=el&&el.id;let s=null;try{s=el.selectionStart}catch(e){}
   const typed={};document.querySelectorAll('#app input[id]:not([type=password]),#app select[id]').forEach(i=>{if(i.value!==dflt(i)&&!Object.keys(i.dataset).length)typed[i.id]=i.value});fn();
   for(const k in typed){const i=document.getElementById(k);if(i&&!Object.keys(i.dataset).length)i.value=typed[k]}
-  if(id){const e=document.getElementById(id);if(e){e.focus();try{if(s!=null)e.setSelectionRange(s,s)}catch(x){}}}}
+  // Drop-down lists are NOT focused again: on phones focusing a <select> opens its list again,
+  // so after picking an entry (which redraws the page) the list would never close.
+  if(id&&el.tagName!=='SELECT'){const e=document.getElementById(id);if(e){e.focus();try{if(s!=null)e.setSelectionRange(s,s)}catch(x){}}}}
 
 // Which page? It's the part after # in the address, e.g. #statistik.
 function route(){return location.hash.slice(1)}

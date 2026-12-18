@@ -75,7 +75,7 @@ Many team games start with **Spiel eintragen** just to draw the teams; the resul
 - It is also kept on the phone that is editing it (browser `localStorage`, key `kegel-draft`), so the form, including anything typed, survives closing the app, locking the phone, reloading or switching tabs. After reopening, the start page shows **Angefangenes Spiel … Weiter**.
 - In the form, **Schließen** closes it on this phone only; the game stays open for everyone.
 - **Spiel speichern** saves it as a normal game (its `oid` becomes the game id, so saving it on two phones can't create it twice) and removes it from the open games on all phones. *Rückgängig* brings both back. Closing the evening also removes open games.
-- If another phone changes the open game (e.g. *Neu mischen*), the change appears here as long as nothing was typed here that hasn't been sent yet. If another phone saves or throws it away, the form here closes.
+- If another phone changes the open game (e.g. *Neu mischen*), the change appears here as long as nothing was typed here that hasn't been sent yet. If another phone saves or throws it away, the form here closes (at the latest when *Spiel speichern* is tapped here: it then only closes the form and does not save the game a second time).
 - Editing an already saved game (*Bearbeiten*) stays on the phone doing it.
 
 Code: end of section 5 (`draftSync`, `shareLater`, `openGames`), `saveGame` before the click handler, `vOffen` in section 6.

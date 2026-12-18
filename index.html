@@ -1034,7 +1034,10 @@ document.addEventListener('click',e=>{
     if(draft&&draft.oid===oid){shareCancel();draft=null;draftForget()}
     if(od)doUpd(a,withoutOffen(a,oid),`${od.titel||'Spiel'} verworfen`,[FP('offen',oid),F.deleteField()],[FP('offen',oid),gameToDb(od)]);break}
   // Problems are shown inside the form (draftErr), right above the button, so they are visible on the phone.
-  case'gok':{const{r,ties,tr}=gameRes(a,draft);const no=m=>{draftErr=m;render();draftErr='';document.querySelector('#app [role=alert]')?.scrollIntoView({block:'center'})};
+  // An open game that another phone already saved or threw away (this page may not have been redrawn
+  // yet, e.g. while a field had the focus): just close the form instead of saving it a second time.
+  case'gok':if(draft.oid&&!draft.id&&seenShared.has(draft.oid)&&!(a.offen||{})[draft.oid]){shareCancel();draft=null;draftForget();break}
+  {const{r,ties,tr}=gameRes(a,draft);const no=m=>{draftErr=m;render();draftErr='';document.querySelector('#app [role=alert]')?.scrollIntoView({block:'center'})};
     if(draft.typ==='team'){const tm=draft.teams.filter(t=>t.length);
       if(tm.length<2){no('Es braucht mindestens zwei Teams.');return}
       if(tr.length<tm.length){no('Bitte für jedes Team ein Ergebnis eintragen.');return}

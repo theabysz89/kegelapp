@@ -943,10 +943,10 @@ document.addEventListener('input',e=>{const el=e.target,a=cur();
 });
 // Drop-down lists (e.g. year in the statistics).
 document.addEventListener('change',e=>{if(e.target.id==='sj'){statJahr=e.target.value;render();return}
-  // Catalogue form: the Zielwert fields only show for "Am nächsten am Zielwert"
-  if(e.target.id==='km'){const z=document.getElementById('kzw');if(z)z.style.display=e.target.value==='ziel'?'':'none';return}
   // Game catalogue drop-down in the game form (sorted A–Z; the value is the position in cfg.katalog)
   if(e.target.id==='dkat'&&draft){const k=cfg.katalog[+e.target.value];if(e.target.value!==''&&k){applyKat(cur(),k);render()}return}
+  // Catalogue form: the Zielwert fields only show for "Am nächsten am Zielwert"
+  if(e.target.id==='km'){const z=document.getElementById('kzw');if(z)z.style.display=e.target.value==='ziel'?'':'none';return}
   if(e.target.id==='dm'&&draft&&draft.modus!==e.target.value){const was=draft.modus==='platz';draft.modus=e.target.value;if(was!==(draft.modus==='platz')){draft.werte={};draft.stich={};draft.twerte={};draft.tstich={}}render()}});
 addEventListener('online',()=>render());addEventListener('offline',()=>render());
 addEventListener('hashchange',()=>{draft=null;closing=false;pay=null;strafEdit=null;tOpen=false;neu=null;armed='';render();scrollTo(0,0)});

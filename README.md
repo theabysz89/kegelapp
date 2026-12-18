@@ -106,6 +106,18 @@ The app follows the light/dark setting of the phone or computer automatically. U
 - The colours of the lines in the Statistik chart are `--c0` to `--c11`, with lighter versions in dark mode.
 - A small script in `<head>` (`applyTheme`) applies the saved choice before the page is drawn and sets the colour of the phone's status bar (`theme-color`).
 
+## iPad held sideways (landscape layout)
+
+On screens that are **wider than tall and at least 1000 px wide** (an iPad held sideways, a laptop) the app uses more of the width (pages up to 1280 px instead of 960 px), and the page of an evening shows **two columns**:
+
+- **left:** Strafen (penalty counters, one per row). This column stays in place while the right side scrolls, so the counters are always reachable.
+- **right:** Zwischenstand on top (winner, second last and last side by side, then the table), the games below.
+- The top part (date, players) and the bottom part (close evening, add players) keep the full width.
+
+Phones (also held sideways, they are narrower than 1000 px) and an iPad held upright keep the normal one-column layout. Nothing in the data changes; it is CSS only (block "WIDE LANDSCAPE" at the end of the styles in `index.html`), plus one line in `render()` that marks the evening page with the class `pg-abend`.
+
+Note: `manifest.webmanifest` still says `"orientation": "portrait"`. That only locks the installed app on Android phones; iPhone and iPad ignore it, so the iPad turns freely.
+
 ## Installing as an app (PWA)
 
 The app can be put on the home screen of a phone and then opens full screen like a normal app, with the club logo as icon.
@@ -118,7 +130,7 @@ Einstellungen > Gerät shows these instructions (section 8, `installHint`); they
 How it works:
 - `manifest.webmanifest` tells the phone the name (*Kegelabend*), icons and colours. All paths are relative, so it works both on `theabysz89.github.io/kegelapp/` and on a custom domain.
 - `sw.js` (service worker) stores the app files on the phone so the app opens fast and even without internet. The page itself is always loaded fresh from the internet first, so changes are visible on the next start. Requests to Firebase (database and login) are never touched, so the data is always live.
-- To force all phones to drop their stored files (rarely needed), change `CACHE = 'kegel-v7'` in `sw.js` to a new name, e.g. `'kegel-v8'`.
+- To force all phones to drop their stored files (rarely needed), change `CACHE = 'kegel-v9'` in `sw.js` to a new name, e.g. `'kegel-v10'`.
 - iPhone screen edges ("safe areas"): the viewport tag has `viewport-fit=cover`, and the CSS block *Safe areas* (end of the styles) uses `env(safe-area-inset-*)` so the header stays below the status bar. The bottom tab bar uses `--navpad` (home-indicator inset minus 18px, at least 6px): like in native iOS apps the labels sit just above the home indicator and the bar's background runs to the screen edge, without a big empty strip. In a normal browser tab the insets are 0, so only the 6px minimum applies.
 - No double-tap zoom: `html` has `touch-action: manipulation`, so tapping quickly twice (e.g. on buttons) no longer zooms the app. Pinch-to-zoom still works on purpose (accessibility). Inputs use 16px text so iPhones don't zoom in when typing.
 - Drop-down lists: `keep()` (section 6) re-focuses the field you were typing in after the page is redrawn, but never a `<select>`, because on phones that reopens the list (bug: the game list did not close after picking a game).

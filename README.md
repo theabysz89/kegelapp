@@ -50,6 +50,15 @@ The JavaScript part is divided into numbered sections (search for `// 1)`, `// 2
 7. **User actions**: what happens when a button is tapped (`data-act="..."`)
 8. **Startup**: connect to Firebase, login, live updates
 
+## Player order of a new evening
+
+The order of the players in an evening (penalty counters, game buttons, list at the top) is the order in which they throw. When a new evening is created ("Abend anlegen"), the app sorts the players by the **final standings of the previous evening** (Tobias's rule, December 2026): place 1 first, last place last. Players who were not there last time (absent club players, new guests) go to the **end of the list**, in club-list order, guests after them. The new-evening form shows the resulting order under **Reihenfolge** before the evening is saved.
+
+- "Previous evening" = the most recent **closed** evening (with at least one game) dated on or before the new evening's date. If there is none yet, the order of the club list is used.
+- Ties at the end of an evening are settled by the Auswerfen, so the order is always clear.
+- Players added later with **Spieler nachtragen** are added at the end.
+- To let the **last place** start instead of the winner, change `WINNER_FIRST = true` to `false` at the end of section 4 of `index.html` (`startOrder` / `prevAbend`, right above "5) SAVING TO THE DATABASE"). The order is only set once, when the evening is created; existing evenings don't change.
+
 ## Adding a player to a running evening
 
 At the bottom of an open evening, under **Spieler nachtragen**, every club player (Einstellungen > Kegler) who is not playing yet appears as a button: one tap adds them. The text field below is for guests. If a club player's name is typed there anyway (any upper/lower case, extra spaces), the app uses the spelling from the club list (`stammName` in section 3), so they count as club player and not as guest. The same check applies to guests added when starting a new evening.
@@ -58,6 +67,19 @@ At the bottom of an open evening, under **Spieler nachtragen**, every club playe
 
 When a new evening is started, all club players are preselected. If someone was left in by mistake, the section **Doch nicht da?** at the bottom of the running evening lists every player for whom nothing has been entered yet (no game result, no penalty, nothing paid). One tap takes them out of the evening; *Rückgängig* in the bar at the bottom brings them back. This matters for money: with *Offener Kreis* every other player of the evening pays, so a player who isn't there would otherwise pay too, and would also count as "Letzter" and as present in the statistics.
 
+## Drawing teams now, entering the result later (open games)
+
+Many team games start with **Spiel eintragen** just to draw the teams; the result is entered after the game. Such a started but unsaved game is an **open game**:
+
+- It is stored in the evening in the database (`abende/{id}.offen`, one entry per open game, keyed by its `oid`), a moment after each change. **Every phone** shows it in the game list as a card with the drawn teams, **Weiter** (open the form and enter the result) and **Verwerfen** (throw it away for everyone, asks once more).
+- It is also kept on the phone that is editing it (browser `localStorage`, key `kegel-draft`), so the form, including anything typed, survives closing the app, locking the phone, reloading or switching tabs. After reopening, the start page shows **Angefangenes Spiel … Weiter**.
+- In the form, **Schließen** closes it on this phone only; the game stays open for everyone.
+- **Spiel speichern** saves it as a normal game (its `oid` becomes the game id, so saving it on two phones can't create it twice) and removes it from the open games on all phones. *Rückgängig* brings both back. Closing the evening also removes open games.
+- If another phone changes the open game (e.g. *Neu mischen*), the change appears here as long as nothing was typed here that hasn't been sent yet. If another phone saves or throws it away, the form here closes.
+- Editing an already saved game (*Bearbeiten*) stays on the phone doing it.
+
+Code: end of section 5 (`draftSync`, `shareLater`, `openGames`), `saveGame` before the click handler, `vOffen` in section 6.
+
 ## Several phones and poor signal
 
 - Penalty taps are saved as "+1 / −1" (increments), so taps from several phones add up. If two phones press "−" on the same counter at the same moment, the stored number can drop below 0; the app shows it as 0, counts it as 0 and corrects it on the next tap (`zRaw` / `cnt` in section 4).
@@ -65,6 +87,15 @@ When a new evening is started, all club players are preselected. If someone was 
 - Without internet, a red note says so. Entries stay on the phone and are sent automatically once there is signal again (Firestore's offline copy).
 - New ids (evenings, games, cash entries, dates) contain the time plus a random part (`newId`), so two phones saving at the same moment can't overwrite each other.
 - If a game can't be saved (tie without Auswerfen, missing result), the message appears inside the game form right above *Spiel speichern*.
+
+## Who loses a game
+
+- **Individual game**: the bottom half of the places loses (`lossCount` in section 4). With an odd number of players the setting *Ungerade Spielerzahl* (Einstellungen) decides: smaller half (7 players → 3 lose) or larger half (7 → 4).
+- **Team game** (rule since 18 December 2026, `teamRes` in section 4): the number of losers from the individual rule is the upper limit. Teams are taken from last place upwards, and a team only loses if all its members still fit under that limit. The last team always loses, even if it alone is bigger than the limit. Teams tied on one place are taken together.
+  - 7 players, Zweier (3/2/2), smaller half loses (limit 3): 3-team wins → only the last 2-team loses (2 players). 3-team last → only the 3-team loses (3 players). 3-team in the middle → only the last 2-team loses.
+  - Same with larger half (limit 4): 3-team wins → both 2-teams lose (4 players).
+  - 8 players, Zweier (2/2/2/2): the last two teams lose. 2 teams 4/4: the last team loses.
+- **Older evenings keep their old rule**: only evenings started after this change carry `teamRegel: 2`. Evenings without it still use the old team rule (a team loses if its middle place is in the bottom half; with 3/2/2 both 2-teams lost when the 3-team won), so results and amounts that were already scored never change.
 
 ## Light and dark mode
 
@@ -111,6 +142,21 @@ Before login the header, the login page and the browser tab show `placeholder.sv
 
 Note: this only hides the logo on the page. Because this repository is public, `logo.svg` and the home-screen icons made from it (`icon-*.png`, `apple-touch-icon.png`) can still be opened directly by anyone who knows the address.
 
+## Game type "Zielwert" (e.g. Mittelmaß)
+
+Besides *Platzierung*, *Höchster Wert gewinnt* and *Niedrigster Wert gewinnt*, a game can be scored as **Am nächsten am Zielwert** (December 2026, for the game *Mittelmaß*):
+
+- Everyone enters their result; whoever is closest to the target wins (default **555**), no matter if above or below. 550 and 560 are both 5 away, so they are level and go to Auswerfen.
+- The Auswerfen of such a game is won by whoever is closest to its own target (default **5**), not by the most Holz.
+- Both targets can be changed in the game form and are stored with the catalogue entry (Einstellungen > Spielekatalog, Wertung *Am nächsten am Zielwert*). Only for individual games.
+- The game *Mittelmaß* (555 / 5) is added to the catalogue automatically, once, the first time the app is opened after this update (flag `katMittelmass` in `config/app`). If it is deleted later, it does not come back.
+- In the game list the result shows the distance, e.g. "560 (Abstand 5)".
+- Stored in the game as `modus: 'ziel'`, `ziel` and `zielA` (`gameRes`, `zielOf`, `zielAOf` in section 4).
+
+**Several Auswerfen rounds** (all individual games): if the Auswerfen ends level again, the form shows another round for the players who are still level, as often as needed (`stichPlan` in section 4). A single round is stored as one number, as before; several rounds as a list, e.g. `stich: {Anna: [4, 5], Ben: [6, 3]}` (`stichList`, `stichSave`). The game list shows them as "(A 4 / 5)". Older games are scored exactly as before.
+
+**Statistik pro Spiel** counts games with the same name together, ignoring upper/lower case and spaces, and shows the catalogue spelling. So the *Mittelmaß* typed by hand on 18.12.2026 (before it was in the catalogue) counts together with the catalogue game. That evening's points and amounts don't change.
+
 ## Domain (web address)
 
 The app runs at **https://yogibaeren.de** (also `www.yogibaeren.de`). The second domain **yogibären.de** only forwards visitors to yogibaeren.de.
@@ -137,7 +183,7 @@ These came out of an external code review (December 2026):
 
 | Collection | Contents |
 |---|---|
-| `abende/{id}` | One evening: date, players, guests, games, penalty counts, who has paid, closed yes/no |
+| `abende/{id}` | One evening: date, players, guests, games, penalty counts, who has paid, closed yes/no, `teamRegel` (2 = team loss rule from 18 Dec 2026) |
 | `config/app` | Settings: player list, penalties, game catalogue, price of a lost game |
 | `kasse/{id}` | Cash book entries (amount in cents, negative = expense) |
 | `termine/{id}` | Planned dates with replies |
@@ -146,6 +192,7 @@ Amounts are always stored in **cents** (e.g. `50` = 0,50 €) to avoid rounding 
 
 Details worth knowing:
 - Games are stored in the map `games` of an evening (one entry per game), so several phones can add games at the same time.
+- Started but unsaved games (e.g. teams drawn, result still missing) are in the map `offen` of an evening, one entry per open game (see "Drawing teams now, entering the result later").
 - Firestore cannot store a list inside a list. A team game's teams are therefore saved as a numbered map (`{0: [...], 1: [...]}`) and turned back into a list when loaded (`gameToDb` / `gameFromDb` in `index.html`).
 - `bezahlt.{name}` holds the amount in cents that the player paid on that evening. If a penalty is added after paying, the difference shows as "Rest" and stays open in the Kasse. Older evenings may still contain `true`, which means "everything paid".
 - **Paying and rounding up** (December 2026): tapping "offen"/"Rest" in an evening, or "Bezahlen" in the Kasse tab, opens a pay window with the exact amount ("passend"), the next round amounts (e.g. 3,50 € / 4,00 € / 5,00 € / 10,00 € for 3,40 €), "Teilbetrag" and a field for any other amount. Money is booked onto the person's open evenings in order (the evening the window was opened from first, then oldest first), so paying more first clears old debts. Whatever is left over is a **round-up**: a donation to the Kasse (Tobias's decision), stored simply as `bezahlt.{name}` being larger than the amount owed on that evening. The evening shows "✓ 4,00" with "+0,60 aufgerundet", and the Kasse shows the round-up total next to "Bezahlt aus Kegelabenden". If an old debt exists, the window also offers "nur heute". Tapping "✓" sets the player back to open, as before.

@@ -296,16 +296,31 @@ const stammName=v=>{const t=String(v).trim();return cfg.stamm.find(n=>n.trim().t
 const tName=i=>'Team '+(i+1);
 const fp=x=>String(Math.round(x*10)/10).replace('.',',');
 // Team game: each team takes a block of places. Every member gets the points of the best place in that block
-// (n minus the number of players in better teams). A team loses if its middle place is in the bottom half.
+// (n minus the number of players in better teams).
+// Who loses: the same number of losers as in an individual game (lossCount, so the evening's
+// "Ungerade Spielerzahl" setting counts) is the upper limit. Teams are taken from last place upwards and
+// a team only loses if all its members still fit under that limit. The last-placed team always loses,
+// even if it is bigger than the limit (e.g. 7 players in two teams 4/3 and the 4-team is last).
+// Example 7 players Zweier (3/2/2), smaller half loses (3 losers):
+//   3-team wins -> only the last 2-team loses; 3-team last -> only the 3-team loses.
+// Teams tied on the same place (no Auswerfen yet) are handled together.
+// This rule only applies to evenings created after 18 Dec 2026 (they store teamRegel:2). Older evenings
+// keep the old rule (a team loses if its middle place is in the bottom half), so results and amounts
+// that were already scored never change.
 // Teams are looked up by their position in g.teams (the same number the form uses for "Team 1", "Team 2" ...),
 // so an emptied team in the form doesn't shift the results of the teams after it.
 function teamRes(a,g){
   const teams=[],ids=[],vals={};(g.teams||[]).forEach((t,i)=>{const m=t.filter(n=>a.spieler.includes(n));teams[i]=m;if(m.length){ids.push('t'+i);vals['t'+i]=num(g.twerte?.[i])}});
   const tr=rank(ids,vals,Object.fromEntries(Object.entries(g.tstich||{}).map(([k,v])=>['t'+k,v])),g.modus==='hoch');
   const n=teams.reduce((s,t)=>s+(t?t.length:0),0),r=[],out=[];
+  // Losing places, worst first: each place with the size of all teams on it
+  const lim=lossCount(n,a.ungerade),lose=new Set();let used=0;
+  [...new Set(tr.map(x=>x.rank))].sort((x,y)=>y-x).some((rk,k)=>{
+    const sz=tr.filter(x=>x.rank===rk).reduce((s,x)=>s+teams[+x.name.slice(1)].length,0);
+    if(k>0&&used+sz>lim)return true;used+=sz;lose.add(rk);return false});
   tr.forEach(o=>{const i=+o.name.slice(1),t=teams[i];
     const ahead=tr.filter(x=>x.rank<o.rank).reduce((s,x)=>s+teams[+x.name.slice(1)].length,0);
-    const p=n-ahead,verl=ahead+(t.length+1)/2>(n+1)/2;
+    const p=n-ahead,verl=a.teamRegel===2?tr.length>1&&lose.has(o.rank):ahead+(t.length+1)/2>(n+1)/2;
     out.push({i,members:t,wert:o.wert,rank:tr.filter(x=>x.rank<o.rank).length+1,tie:o.tie,punkte:p,verloren:verl});
     t.forEach(nm=>r.push({name:nm,wert:o.wert,rank:ahead+1,punkte:p,verloren:verl}))});
   const ties=[...new Set(out.filter(o=>o.tie).map(o=>o.rank))].map(k=>out.filter(o=>o.rank===k).map(o=>o.i));
@@ -789,7 +804,7 @@ document.addEventListener('click',e=>{
   case'ntog':{const n=b.dataset.n;neu.spieler=neu.spieler.includes(n)?neu.spieler.filter(x=>x!==n):[...neu.spieler,n];break}
   case'nab':neu=null;break;
   case'nok':{const id=newId();const d=document.getElementById('nd').value||today();
-    const x={id,datum:d,spieler:startOrder(neu.spieler,d).order,spiele:[],z:{},bezahlt:{},strafen:cfg.strafen.map(q=>({...q})),schlussStich:{},cv:cfg.cv,ungerade:cfg.ungerade,abgeschlossen:false,erstellt:Date.now(),gaeste:neu.gaeste.filter(n=>neu.spieler.includes(n))};
+    const x={id,datum:d,spieler:startOrder(neu.spieler,d).order,spiele:[],z:{},bezahlt:{},strafen:cfg.strafen.map(q=>({...q})),schlussStich:{},cv:cfg.cv,ungerade:cfg.ungerade,teamRegel:2,abgeschlossen:false,erstellt:Date.now(),gaeste:neu.gaeste.filter(n=>neu.spieler.includes(n))};
     neu=null;abende[id]=x;{const{id:_,spiele:__,...d}=x;persist('abende/'+id,{...d,games:{}})}location.hash='abend-'+id;return}
   case'cp':case'cm':{const sid=b.dataset.s,q=strafenOf(a).find(x=>x.id===sid);if(!q)break;const nm=a.spieler[+b.dataset.i];const c=cnt(a,sid,nm),d=act==='cp'?1:-1;if(c+d<0)break;
     // Normally +1/−1 is sent as an "increment", so taps from several phones add up correctly.

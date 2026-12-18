@@ -165,6 +165,10 @@ body.toast-on main{padding-bottom:72px}
    --kb is the height of the on-screen keyboard (set by JavaScript), so the sheet sits above it
    while an own amount is typed. On wide screens it is a centred box at the bottom. */
 .pscrim{position:fixed;inset:0;background:var(--scrim);z-index:65}
+/* Rare penalties: dashed "+ Klingeln" chip, the list of entries below the counters, and the "Selten" switch in Einstellungen */
+.chip.rare{background:var(--redSoft);color:var(--redInk);outline:1.5px dashed var(--redInk);outline-offset:-1.5px}.chip.rare:disabled{opacity:1}
+.rlog{margin:0 0 12px;padding:4px 8px 4px 16px}.rlog>div{display:flex;align-items:center;gap:10px;min-height:48px}.rlog>div+div{border-top:1px solid var(--line)}.rlog b{flex:1;overflow-wrap:anywhere}.rlog span{white-space:nowrap;font-variant-numeric:tabular-nums}.rlog button{width:40px;min-height:40px;padding:0;font-size:18px}
+.sftog{grid-column:1/-1;display:flex;align-items:center;gap:10px;font-weight:500;margin:0;cursor:pointer}.sftog input{width:22px;height:22px;min-height:0;accent-color:var(--red);flex:none}
 .sheet{position:fixed;left:0;right:0;bottom:var(--kb,0px);z-index:70;margin:0 auto;max-width:560px;max-height:calc(100% - var(--kb,0px) - 24px);overflow:auto;background:var(--surf);border-radius:22px 22px 0 0;padding:10px max(18px,env(safe-area-inset-right)) calc(18px + env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));box-shadow:0 -8px 30px rgba(0,0,0,.18)}
 .sheet .grab{width:40px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 12px}
 /* Amount tiles: three per row, amount on top, "+0,60" (the extra) below */
@@ -270,8 +274,10 @@ const {firebaseConfig}=C;
 const app=document.getElementById('app');
 // Default penalties if nothing is configured yet (amounts in cents).
 // wer:'werfer' = the thrower pays, wer:'andere' = everyone else pays (Offener Kreis).
-const DEF_STRAFEN=[{id:'gossen',name:'Gosse',cent:10,wer:'werfer'},{id:'kreis',name:'Offener Kreis',cent:5,wer:'andere'}];
-let kasse={},termine={},curStrafe=null,undoInfo=null,undoTmr=null,strafEdit=null,tOpen=false,flash='',draftErr='',pay=null;
+// selten = rare penalty (e.g. Klingeln, Pudel): no counter list on the evening page, only a "+ Name" button
+// that opens a small window to pick the player (see vRare). Counting and paying work exactly like other penalties.
+const DEF_STRAFEN=[{id:'gossen',name:'Gosse',cent:10,wer:'werfer'},{id:'kreis',name:'Offener Kreis',cent:5,wer:'andere'},{id:'klingeln',name:'Klingeln',cent:50,wer:'werfer',selten:true},{id:'pudel',name:'Pudel',cent:10,wer:'werfer',selten:true}];
+let kasse={},termine={},curStrafe=null,undoInfo=null,undoTmr=null,strafEdit=null,tOpen=false,flash='',draftErr='',pay=null,rare=null;
 let db=null,abende={},cfg={cv:20,cg:10,ck:5,ungerade:'ab',stamm:[],strafen:DEF_STRAFEN.map(x=>({...x})),katalog:[]},loaded=false,err='',neu=null,draft=null,armed='',closing=false,closeErr='',statSort='gossen',statJahr='alle';
 // ---------------------------------------------------------------------
 // 3) SMALL HELPERS
@@ -595,6 +601,7 @@ function render(){keep(()=>{
   else if(r.startsWith('abend-')&&abende[r.slice(6)]){const a=abende[r.slice(6)];draftSync(a);h+=vAbend(a);draftStore(a);shareLater(a)}
   else if(r==='kasse')h+=vKasse();else if(r==='statistik'||r==='gesamt')h+=vStat();else if(r==='einstellungen')h+=vEinst();else h+=vStart();
   if(pay&&loaded)h+=vPay();
+  if(rare&&loaded&&cur())h+=vRare(cur());
   app.innerHTML=h;
 })}
 
@@ -653,11 +660,15 @@ function vAbend(a){
     <div class="row" style="margin-top:12px"><button class="ghost" data-act="share">Abrechnung teilen</button><button class="ghost" data-act="copy">Text kopieren</button>${flash?`<span class="ok">${esc(flash)}</span>`:''}</div>`}
   h+=`</div></section>`;
   // Penalty counters (Gosse, Offener Kreis, ...)
-  const S=strafenOf(a);
-  if(S.length){const cs=S.find(q=>q.id===curStrafe)||S[0];
-    h+=`<section class="band" style="padding-top:0"><div class="wrap"><h2>Strafen</h2><div class="chips" style="margin-bottom:10px">${S.map(q=>{const tot=a.spieler.reduce((u,nm)=>u+cnt(a,q.id,nm),0);return`<button class="chip ${q.id===cs.id?'on':''}" data-act="sfsel" data-s="${esc(q.id)}">${esc(q.name)}${tot?` · ${tot}`:''}</button>`}).join('')}</div>
-    <p class="mut" style="margin:0 0 12px">${cs.wer==='andere'?`Beim Werfer eintragen. Jeder andere Spieler zahlt ${eur(cs.cent)}.`:`Beim Werfer eintragen. Kostet ${eur(cs.cent)}.`}</p>
-    <div class="gos">${a.spieler.map((nm,i)=>`<div class="card"><span class="nm">${esc(nm)}</span>${ro?'':`<button class="ghost" data-act="cm" data-s="${esc(cs.id)}" data-i="${i}" aria-label="${esc(cs.name)} abziehen bei ${esc(nm)}">−</button>`}<span class="ct">${cnt(a,cs.id,nm)}</span>${ro?'':`<button data-act="cp" data-s="${esc(cs.id)}" data-i="${i}" aria-label="${esc(cs.name)} für ${esc(nm)}">+</button>`}</div>`).join('')}</div></div></section>`}
+  // Rare penalties (selten) get a dashed "+ Name" chip instead of a counter list, and a short list of
+  // what was entered right under the chips (✕ takes one off again). Frequent ones keep the chip + counter grid.
+  const S=strafenOf(a),SZ=S.filter(q=>!q.selten),SR=S.filter(q=>q.selten);
+  if(S.length){const cs=SZ.find(q=>q.id===curStrafe)||SZ[0],tot=q=>a.spieler.reduce((u,nm)=>u+cnt(a,q.id,nm),0);
+    const log=SR.flatMap(q=>a.spieler.map((nm,i)=>[q,nm,i,cnt(a,q.id,nm)]).filter(x=>x[3]>0));
+    h+=`<section class="band" style="padding-top:0"><div class="wrap"><h2>Strafen</h2><div class="chips" style="margin-bottom:10px">${SZ.map(q=>`<button class="chip ${q.id===cs.id?'on':''}" data-act="sfsel" data-s="${esc(q.id)}">${esc(q.name)}${tot(q)?` · ${tot(q)}`:''}</button>`).join('')}${SR.map(q=>`<button class="chip rare" data-act="rsel" data-s="${esc(q.id)}"${ro?' disabled':''}>${ro?'':'+ '}${esc(q.name)}${tot(q)?` · ${tot(q)}`:''}</button>`).join('')}</div>
+    ${log.length?`<div class="card rlog">${log.map(([q,nm,i,c])=>`<div><b>${esc(nm)}: ${esc(q.name)}${c>1?` ${c}×`:''}</b><span>${eur(c*q.cent)}${q.wer==='andere'?' je anderer':''}</span>${ro?'':`<button class="ghost" data-act="cm" data-s="${esc(q.id)}" data-i="${i}" aria-label="${esc(q.name)} bei ${esc(nm)} löschen">✕</button>`}</div>`).join('')}</div>`:''}
+    ${cs?`<p class="mut" style="margin:0 0 12px">${cs.wer==='andere'?`Beim Werfer eintragen. Jeder andere Spieler zahlt ${eur(cs.cent)}.`:`Beim Werfer eintragen. Kostet ${eur(cs.cent)}.`}</p>
+    <div class="gos">${a.spieler.map((nm,i)=>`<div class="card"><span class="nm">${esc(nm)}</span>${ro?'':`<button class="ghost" data-act="cm" data-s="${esc(cs.id)}" data-i="${i}" aria-label="${esc(cs.name)} abziehen bei ${esc(nm)}">−</button>`}<span class="ct">${cnt(a,cs.id,nm)}</span>${ro?'':`<button data-act="cp" data-s="${esc(cs.id)}" data-i="${i}" aria-label="${esc(cs.name)} für ${esc(nm)}">+</button>`}</div>`).join('')}</div>`:''}</div></section>`}
   // List of games
   h+=`<section class="band" style="padding-top:0"><div class="wrap"><div class="row" style="justify-content:space-between;align-items:center;margin-bottom:12px"><h2 style="margin:0">Spiele (${(a.spiele||[]).length})</h2>${ro||draft?'':'<button class="red" data-act="gneu">Spiel eintragen</button>'}</div>`;
   if(draft&&!draft.id)h+=vDraft(a);
@@ -818,7 +829,7 @@ function vEinst(){
   <div class="row" style="margin-top:14px"><button class="red" data-act="esave">Speichern</button><span id="eok"></span></div></div>
 
   <div class="card"><h3>Strafen</h3><p class="mut" style="margin:4px 0 12px">Zum Beispiel Gosse, Pumpe, Kranz oder „zu spät“. Wählt aus, ob der Werfer zahlt oder alle anderen.</p>
-  ${strafEdit.map((q,i)=>`<div class="sfrow"><div><label for="sfn${i}">Name</label><input id="sfn${i}" data-sf="${i}" data-k="name" value="${esc(q.name)}" autocomplete="off"></div><div><label for="sfc${i}">Cent</label><input id="sfc${i}" data-sf="${i}" data-k="cent" inputmode="numeric" value="${esc(q.cent)}"></div><div><label for="sfw${i}">Wer zahlt</label><select id="sfw${i}" data-sf="${i}" data-k="wer"><option value="werfer" ${q.wer!=='andere'?'selected':''}>Der Werfer</option><option value="andere" ${q.wer==='andere'?'selected':''}>Alle anderen</option></select></div><button class="ghost" data-act="sfdel" data-i="${i}" aria-label="Strafe löschen" style="padding:0">✕</button></div>`).join('')||'<p class="mut">Keine Strafen angelegt.</p>'}
+  ${strafEdit.map((q,i)=>`<div class="sfrow"><div><label for="sfn${i}">Name</label><input id="sfn${i}" data-sf="${i}" data-k="name" value="${esc(q.name)}" autocomplete="off"></div><div><label for="sfc${i}">Cent</label><input id="sfc${i}" data-sf="${i}" data-k="cent" inputmode="numeric" value="${esc(q.cent)}"></div><div><label for="sfw${i}">Wer zahlt</label><select id="sfw${i}" data-sf="${i}" data-k="wer"><option value="werfer" ${q.wer!=='andere'?'selected':''}>Der Werfer</option><option value="andere" ${q.wer==='andere'?'selected':''}>Alle anderen</option></select></div><button class="ghost" data-act="sfdel" data-i="${i}" aria-label="Strafe löschen" style="padding:0">✕</button><label class="sftog"><input type="checkbox" data-sf="${i}" data-k="selten" ${q.selten?'checked':''}> Selten: nur ein Knopf statt Zählerliste</label></div>`).join('')||'<p class="mut">Keine Strafen angelegt.</p>'}
   <div class="row"><button class="ghost" data-act="sfadd">+ Strafe hinzufügen</button><button class="red" data-act="sfsave">Strafen speichern</button></div></div>
 
   <div class="card"><h3>Spielekatalog</h3><p class="mut" style="margin:4px 0 12px">Eure Spiele einmal anlegen, beim Eintragen dann nur noch aus der Liste auswählen. Die Statistik wertet jedes Spiel einzeln aus.</p>
@@ -857,6 +868,21 @@ function vEinst(){
 function payParts(){const k=a=>(a.id===pay.first?'0':'1')+a.datum+a.id;
   return (pay?.ids||[]).map(id=>abende[id]).filter(Boolean).sort((x,y)=>k(x).localeCompare(k(y)))
   .map(a=>{const b=abendRes(a).t[pay.n]?.betrag||0,p=paidOf(a,pay.n,b);return{a,b,p,rest:b-p}}).filter(x=>x.rest>0)}
+// Penalty sid for player nm: d = +1 or −1.
+// Normally +1/−1 is sent as an "increment", so taps from several phones add up correctly.
+// If the stored counter went below 0 (see zRaw), the corrected number is written instead.
+function strafeAdd(a,sid,nm,d){const q=strafenOf(a).find(x=>x.id===sid);if(!q||nm==null)return;const c=cnt(a,sid,nm);if(c+d<0)return;
+  const raw=zRaw(a,sid,nm),fix=raw<0,nv=Math.max(0,raw)+d;
+  const z={...(a.z||{})};z[sid]={...(z[sid]||{})};z[sid][nm]=fix?nv:raw+d;
+  doUpd(a,{...a,z},`${q.name} ${d>0?'für':'abgezogen bei'} ${nm}`,[FP('z',sid,nm),fix?nv:F.increment(d)],[FP('z',sid,nm),fix?raw:F.increment(-d)])}
+// Window for a rare penalty (rare = {sid, nm}): tap the player, then "eintragen".
+function vRare(a){const q=strafenOf(a).find(x=>x.id===rare.sid);if(!q||!a.spieler.length){rare=null;return''}
+  const note=rare.nm==null?'':q.wer==='andere'?`Alle anderen zahlen je ${eur(q.cent)} in die Kasse.`:`${esc(rare.nm)} zahlt ${eur(q.cent)} in die Kasse.`;
+  return`<div class="pscrim" data-act="rx"></div><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="rt"><div class="grab"></div>
+  <h3 id="rt" style="font-size:21px;overflow-wrap:anywhere">${esc(q.name)} eintragen</h3><p class="mut" style="margin:2px 0 12px;font-size:14px">Bei wem eintragen?</p>
+  <div class="amt">${a.spieler.map((nm,i)=>`<button class="${rare.nm===nm?'on':''}" data-act="rpick" data-i="${i}" style="overflow-wrap:anywhere">${esc(nm)}</button>`).join('')}</div>
+  ${note?`<div class="plus rest">${note}</div>`:'<div style="height:12px"></div>'}
+  <div class="row acts" style="flex-wrap:nowrap"><button class="ghost" data-act="rx">Abbrechen</button><button class="red" data-act="rok"${rare.nm==null?' disabled':''}>${rare.nm==null?'Spieler wählen':esc(q.name)+' eintragen'}</button></div></div>`}
 // Open the pay window for player n. from = the evening it was opened from (or nothing in the Kasse tab).
 function payOpen(n,from){const ids=[...new Set([...(from?[from.id]:[]),...(kasseCalc().offen[n]?.ab||[])])];
   pay={n,ids,first:from?.id,sel:null,own:''};const P=payParts();pay.sel=P.reduce((s,x)=>s+x.rest,0)||null}
@@ -962,13 +988,13 @@ document.addEventListener('click',e=>{
   case'nok':{const id=newId();const d=document.getElementById('nd').value||today();
     const x={id,datum:d,spieler:startOrder(neu.spieler,d).order,spiele:[],z:{},bezahlt:{},strafen:cfg.strafen.map(q=>({...q})),schlussStich:{},cv:cfg.cv,ungerade:cfg.ungerade,teamRegel:2,abgeschlossen:false,erstellt:Date.now(),gaeste:neu.gaeste.filter(n=>neu.spieler.includes(n))};
     neu=null;abende[id]=x;{const{id:_,spiele:__,...d}=x;persist('abende/'+id,{...d,games:{}})}location.hash='abend-'+id;return}
-  case'cp':case'cm':{const sid=b.dataset.s,q=strafenOf(a).find(x=>x.id===sid);if(!q)break;const nm=a.spieler[+b.dataset.i];const c=cnt(a,sid,nm),d=act==='cp'?1:-1;if(c+d<0)break;
-    // Normally +1/−1 is sent as an "increment", so taps from several phones add up correctly.
-    // If the stored counter went below 0 (see zRaw), the corrected number is written instead.
-    const raw=zRaw(a,sid,nm),fix=raw<0,nv=Math.max(0,raw)+d;
-    const z={...(a.z||{})};z[sid]={...(z[sid]||{})};z[sid][nm]=fix?nv:raw+d;
-    doUpd(a,{...a,z},`${q.name} ${d>0?'für':'abgezogen bei'} ${nm}`,[FP('z',sid,nm),fix?nv:F.increment(d)],[FP('z',sid,nm),fix?raw:F.increment(-d)]);break}
+  case'cp':case'cm':strafeAdd(a,b.dataset.s,a.spieler[+b.dataset.i],act==='cp'?1:-1);break;
   case'sfsel':curStrafe=b.dataset.s;break;
+  // Rare penalty window: rsel = open, rpick = choose player, rok = enter it (+1), rx = close.
+  case'rsel':rare={sid:b.dataset.s,nm:null};break;
+  case'rpick':if(rare)rare.nm=a.spieler[+b.dataset.i]??null;break;
+  case'rok':{if(!rare||rare.nm==null)break;const r=rare;rare=null;strafeAdd(a,r.sid,r.nm,1);break}
+  case'rx':rare=null;break;
   // Paid button: not (fully) paid -> open the pay window for this evening; fully paid -> back to open.
   case'bz':{const nm=b.dataset.n,bt=abendRes(a).t[nm].betrag,old=a.bezahlt?.[nm]??false,full=paidOf(a,nm,bt)>=bt&&paidOf(a,nm,bt)>0;
     if(!full){payOpen(nm,a);break}
@@ -997,7 +1023,7 @@ document.addEventListener('click',e=>{
   case'tdel':{const id=b.dataset.t;if(armed!=='t'+id){armed='t'+id;break}armed='';delete termine[id];if(db)db.doc('termine/'+id).delete();break}
   case'sfadd':strafEdit.push({id:'s'+Date.now().toString(36),name:'',cent:10,wer:'werfer'});break;
   case'sfdel':strafEdit.splice(+b.dataset.i,1);break;
-  case'sfsave':{const L=strafEdit.map(q=>({id:q.id,name:String(q.name||'').trim(),cent:Math.max(0,Math.round(num(q.cent)??0)),wer:q.wer==='andere'?'andere':'werfer'}));
+  case'sfsave':{const L=strafEdit.map(q=>({id:q.id,name:String(q.name||'').trim(),cent:Math.max(0,Math.round(num(q.cent)??0)),wer:q.wer==='andere'?'andere':'werfer',...(q.selten?{selten:true}:{})}));
     if(L.some(q=>!q.name)){flash='Bitte jeder Strafe einen Namen geben.';render();flash='';return}
     cfg.strafen=L;strafEdit=L.map(q=>({...q}));cfgMerge({strafen:L});flash='Strafen gespeichert';render();setTimeout(()=>{flash='';render()},2000);return}
   case'katadd':{const n=(document.getElementById('kn').value||'').trim();if(!n)break;const k={id:'k'+Date.now().toString(36),name:n,modus:document.getElementById('km').value,typ:document.getElementById('ktyp').value};
@@ -1079,13 +1105,13 @@ document.addEventListener('click',e=>{
   render();
 });
 // Enter in an input field = press the matching button.
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&pay){pay=null;render();return}if(e.key!=='Enter')return;const id=e.target.id;
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&(pay||rare)){pay=null;rare=null;render();return}if(e.key!=='Enter')return;const id=e.target.id;
   if(id==='pyb'){e.preventDefault();document.querySelector('[data-act="pyok"]')?.click();return}
   const m={nn:'nadd',spa:'spadd',sn:'sadd',kn:'katadd'}[id];if(m){e.preventDefault();document.querySelector(`[data-act="${m}"]`)?.click()}});
 // Typing in number fields (values, tie-break ...) is applied right away.
 document.addEventListener('input',e=>{const el=e.target,a=cur();
   if(el.id==='pyb'&&pay){pay.own=el.value;render();return}
-  if(el.dataset.sf!=null&&strafEdit){const q=strafEdit[+el.dataset.sf];if(q)q[el.dataset.k]=el.value;return}
+  if(el.dataset.sf!=null&&strafEdit){const q=strafEdit[+el.dataset.sf];if(q)q[el.dataset.k]=el.type==='checkbox'?el.checked:el.value;return}
   if(el.id==='nd'&&neu){neu.datum=el.value;return}
   if(!a)return;
   if(draft&&(el.dataset.w!=null||el.dataset.s!=null||el.dataset.tw!=null||el.dataset.ts!=null||el.dataset.z!=null||el.id==='dt'||el.id==='dm')){
@@ -1110,7 +1136,7 @@ document.addEventListener('change',e=>{if(e.target.id==='sj'){statJahr=e.target.
   if(e.target.id==='dm'&&draft&&draft.modus!==e.target.value){const was=draft.modus==='platz';draft.modus=e.target.value;if(was!==(draft.modus==='platz')){draft.werte={};draft.stich={};draft.twerte={};draft.tstich={}}render()}});
 addEventListener('online',()=>render());addEventListener('offline',()=>render());
 // Leaving the page clears the open forms. An unsaved game stays stored (see draftSync) and comes back on return.
-addEventListener('hashchange',()=>{shareFlush();draft=null;closing=false;pay=null;strafEdit=null;tOpen=false;neu=null;armed='';render();scrollTo(0,0)});
+addEventListener('hashchange',()=>{shareFlush();draft=null;closing=false;pay=null;rare=null;strafEdit=null;tOpen=false;neu=null;armed='';render();scrollTo(0,0)});
 
 // ---------------------------------------------------------------------
 // 8) STARTUP: connect to Firebase, login, load data

@@ -63,6 +63,17 @@ The order of the players in an evening (penalty counters, game buttons, list at 
 
 At the bottom of an open evening, under **Spieler nachtragen**, every club player (Einstellungen > Kegler) who is not playing yet appears as a button: one tap adds them. The text field below is for guests. If a club player's name is typed there anyway (any upper/lower case, extra spaces), the app uses the spelling from the club list (`stammName` in section 3), so they count as club player and not as guest. The same check applies to guests added when starting a new evening.
 
+## Rare penalties (Klingeln, Pudel)
+
+Some penalties happen only now and then (December 2026: **Klingeln** 0,50 € and **Pudel** 0,10 €, both paid by the thrower). A full counter list for them would almost always show zeros, so each penalty in Einstellungen > Strafen has a switch **Selten: nur ein Knopf statt Zählerliste**. A rare penalty:
+- has no counter list; on the evening it appears as a dashed button **+ Klingeln** next to the normal penalty buttons,
+- opens a small window when tapped: pick the player, then *Klingeln eintragen*,
+- shows what was entered in a short list right under the buttons ("Maria: Klingeln 0,50 €"); ✕ takes one off again, *Rückgängig* works as usual.
+
+Internally it is a normal penalty (`selten: true` on the entry in `strafen`), counted in `z.{id}.{name}` like Gosse, so totals, Kasse, sharing text and exports need nothing special.
+
+Klingeln and Pudel were added automatically once (December 2026, like the game Mittelmaß): the first phone that loads the new version adds them to the settings (or switches an existing penalty with that name to "selten") and sets the flag `strafSelten` in `config/app`, so if they are deleted later they do not come back. Like all penalty settings they apply to evenings created afterwards; an evening that is already running keeps its penalties.
+
 ## Removing a player who isn't there
 
 When a new evening is started, all club players are preselected. If someone was left in by mistake, the section **Doch nicht da?** at the bottom of the running evening lists every player for whom nothing has been entered yet (no game result, no penalty, nothing paid). One tap takes them out of the evening; *Rückgängig* in the bar at the bottom brings them back. This matters for money: with *Offener Kreis* every other player of the evening pays, so a player who isn't there would otherwise pay too, and would also count as "Letzter" and as present in the statistics.
@@ -184,7 +195,7 @@ These came out of an external code review (December 2026):
 | Collection | Contents |
 |---|---|
 | `abende/{id}` | One evening: date, players, guests, games, penalty counts, who has paid, closed yes/no, `teamRegel` (2 = team loss rule from 18 Dec 2026) |
-| `config/app` | Settings: player list, penalties, game catalogue, price of a lost game |
+| `config/app` | Settings: player list, penalties (`strafen`: id, name, cent, wer = `werfer`/`andere`, optional `selten`), game catalogue, price of a lost game |
 | `kasse/{id}` | Cash book entries (amount in cents, negative = expense) |
 | `termine/{id}` | Planned dates with replies |
 

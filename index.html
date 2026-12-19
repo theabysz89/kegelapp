@@ -1169,7 +1169,13 @@ function subscribe(){if(subscribed)return;subscribed=true;
     // One-time: put the game "Mittelmaß" (Zielwert 555, Auswerfen 5) into the catalogue (Dec 2026).
     // The flag katMittelmass makes sure it happens only once, so if the club deletes it, it doesn't come back.
     // A fixed id means two phones doing this at the same moment write the same entry, not two.
-    if(!d.katMittelmass){if(!cfg.katalog.some(k=>k.name.toLowerCase().replace(/\s+/g,'')==='mittelmaß'))cfg.katalog=[...cfg.katalog,{id:'k-mittelmass',name:'Mittelmaß',modus:'ziel',typ:'einzel',ziel:ZIEL,zielA:ZIEL_A}];cfgMerge({katalog:cfg.katalog,katMittelmass:true})}}if(!s.exists&&Array.isArray(C.KEGLER))cfg.stamm=[...C.KEGLER];render()},e=>{err='Einstellungen nicht lesbar: '+(e&&e.message||e);render()});
+    if(!d.katMittelmass){if(!cfg.katalog.some(k=>k.name.toLowerCase().replace(/\s+/g,'')==='mittelmaß'))cfg.katalog=[...cfg.katalog,{id:'k-mittelmass',name:'Mittelmaß',modus:'ziel',typ:'einzel',ziel:ZIEL,zielA:ZIEL_A}];cfgMerge({katalog:cfg.katalog,katMittelmass:true})}
+    // One-time (Dec 2026, Tobias): add the rare penalties Klingeln (50 ct) and Pudel (10 ct), thrower pays.
+    // If one with that name already exists it is only switched to "selten". Flag strafSelten = done once,
+    // so deleting them in Einstellungen sticks. Fixed ids keep two phones from adding them twice.
+    if(!d.strafSelten){const L=cfg.strafen.map(x=>({...x})),key=n=>String(n||'').toLowerCase().replace(/\s+/g,'');
+      DEF_STRAFEN.filter(q=>q.selten).forEach(q=>{const e=L.find(x=>key(x.name)===key(q.name));if(e)e.selten=true;else L.push({...q})});
+      cfg.strafen=L;strafEdit=null;cfgMerge({strafen:L,strafSelten:true})}}if(!s.exists&&Array.isArray(C.KEGLER))cfg.stamm=[...C.KEGLER];render()},e=>{err='Einstellungen nicht lesbar: '+(e&&e.message||e);render()});
   const sub=(c,set)=>db.collection(c).onSnapshot(s=>{const m={};s.docs.forEach(d=>m[d.id]={...JSON.parse(JSON.stringify(d.data())),id:d.id});set(m);render()},e=>{err=c+' nicht lesbar: '+(e&&e.message||e);render()});
   sub('kasse',m=>kasse=m);sub('termine',m=>termine=m);
   db.collection('abende').onSnapshot(s=>{clearTimeout(to);loaded=true;if(err.startsWith('Die Daten'))err='';

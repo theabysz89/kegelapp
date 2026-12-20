@@ -278,6 +278,7 @@ const app=document.getElementById('app');
 // that opens a small window to pick the player (see vRare). Counting and paying work exactly like other penalties.
 const DEF_STRAFEN=[{id:'gossen',name:'Gosse',cent:10,wer:'werfer'},{id:'kreis',name:'Offener Kreis',cent:5,wer:'andere'},{id:'klingeln',name:'Klingeln',cent:50,wer:'werfer',selten:true},{id:'pudel',name:'Pudel',cent:10,wer:'werfer',selten:true}];
 let kasse={},termine={},curStrafe=null,undoInfo=null,undoTmr=null,strafEdit=null,tOpen=false,flash='',draftErr='',pay=null,rare=null;
+let katAsk=null; // question "add this game to the catalogue?" (see katFrage)
 let db=null,abende={},cfg={cv:20,cg:10,ck:5,ungerade:'ab',stamm:[],strafen:DEF_STRAFEN.map(x=>({...x})),katalog:[]},loaded=false,err='',neu=null,draft=null,armed='',closing=false,closeErr='',statSort='gossen',statJahr='alle';
 // ---------------------------------------------------------------------
 // 3) SMALL HELPERS
@@ -671,6 +672,7 @@ function vAbend(a){
     <div class="gos">${a.spieler.map((nm,i)=>`<div class="card"><span class="nm">${esc(nm)}</span>${ro?'':`<button class="ghost" data-act="cm" data-s="${esc(cs.id)}" data-i="${i}" aria-label="${esc(cs.name)} abziehen bei ${esc(nm)}">−</button>`}<span class="ct">${cnt(a,cs.id,nm)}</span>${ro?'':`<button data-act="cp" data-s="${esc(cs.id)}" data-i="${i}" aria-label="${esc(cs.name)} für ${esc(nm)}">+</button>`}</div>`).join('')}</div>`:''}</div></section>`}
   // List of games
   h+=`<section class="band" style="padding-top:0"><div class="wrap"><div class="row" style="justify-content:space-between;align-items:center;margin-bottom:12px"><h2 style="margin:0">Spiele (${(a.spiele||[]).length})</h2>${ro||draft?'':'<button class="red" data-act="gneu">Spiel eintragen</button>'}</div>`;
+  if(katAsk&&katAsk.aid===a.id&&!ro&&!draft)h+=vKatAsk();
   if(draft&&!draft.id)h+=vDraft(a);
   // Open games (started, e.g. teams drawn, but not saved yet), visible on every phone.
   if(!ro)Object.values(a.offen||{}).filter(o=>o&&o.oid&&!(draft&&draft.oid===o.oid)).sort((x,y)=>(x.t||0)-(y.t||0)).forEach(o=>{h+=vOffen(o)});
@@ -972,7 +974,19 @@ function clearInput(id){const e=document.getElementById(id);if(e){e.value='';e.d
 function saveGame(a,sp,g,pv){const oid=draft&&draft.oid,od=oid&&(a.offen||{})[oid];shareCancel();draft=null;draftForget();
   const pairs=[FP('games',g.id),gameToDb(g)],inv=[FP('games',g.id),pv?gameToDb(pv):F.deleteField()];
   if(oid){pairs.push(FP('offen',oid),F.deleteField());if(od)inv.push(FP('offen',oid),gameToDb(od))}
-  doUpd(a,{...(oid?withoutOffen(a,oid):a),spiele:sp},`${g.titel} gespeichert`,pairs,inv)}
+  doUpd(a,{...(oid?withoutOffen(a,oid):a),spiele:sp},`${g.titel} gespeichert`,pairs,inv);katFrage(g,a.id)}
+// After saving a game whose name is not in the game catalogue yet, a small card above the game list asks
+// whether to add it (name, single/team, scoring mode and, for Zielwert games, the two targets).
+// Names are compared like in the statistics (ignoring upper/lower case and spaces). Not asked for the
+// automatic names ("Spiel 3", "Teamspiel") or for names someone on this phone already answered "Nein" to
+// (localStorage 'kegel-katnein').
+const katKey=t=>String(t||'').toLowerCase().replace(/\s+/g,'');
+function katNein(){try{return JSON.parse(localStorage.getItem('kegel-katnein')||'[]')}catch(e){return[]}}
+function katFrage(g,aid){const n=String(g.titel||'').trim(),k=katKey(n);katAsk=null;
+  if(!n||/^(spiel|teamspiel)( \d+)?$/i.test(n)||cfg.katalog.some(x=>katKey(x.name)===k)||katNein().includes(k))return;
+  katAsk={aid,name:n,typ:g.typ==='team'?'team':'einzel',modus:g.modus||'platz',...(g.modus==='ziel'?{ziel:zielOf(g),zielA:zielAOf(g)}:{})}}
+function vKatAsk(){const MO={platz:'Platzierung',hoch:'höchster Wert gewinnt',tief:'niedrigster Wert gewinnt',ziel:'am nächsten am Zielwert'};
+  return`<div class="card" role="status" style="border:2px dashed var(--line)"><h3>„${esc(katAsk.name)}“ in den Spielekatalog aufnehmen?</h3><p class="mut" style="margin:4px 0 12px">Dann steht es beim nächsten Mal in der Liste (${katAsk.typ==='team'?'Teamspiel, ':''}${MO[katAsk.modus]||''}).</p><div class="row acts"><button class="red" data-act="katja">Aufnehmen</button><button class="ghost" data-act="katnein">Nein danke</button></div></div>`}
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-act]');if(!b)return;const act=b.dataset.act,a=cur();
   if(!['del','gdel','kdel','tdel','odel'].includes(act))armed='';
@@ -1029,6 +1043,9 @@ document.addEventListener('click',e=>{
   case'katadd':{const n=(document.getElementById('kn').value||'').trim();if(!n)break;const k={id:'k'+Date.now().toString(36),name:n,modus:document.getElementById('km').value,typ:document.getElementById('ktyp').value};
     // Zielwert is only for individual games; its two targets are stored with the catalogue entry.
     if(k.modus==='ziel'){const z=num(document.getElementById('kz').value),za=num(document.getElementById('kza').value);if(z==null||za==null)break;k.typ='einzel';k.ziel=z;k.zielA=za}cfg.katalog=[...cfg.katalog,k];cfgMerge({katalog:cfg.katalog});const e=document.getElementById('kn');if(e){e.value='';e.defaultValue=''}break}
+  // Answer to the card "in den Spielekatalog aufnehmen?" after saving a game (see katFrage)
+  case'katja':if(katAsk&&!cfg.katalog.some(x=>katKey(x.name)===katKey(katAsk.name))){cfg.katalog=[...cfg.katalog,(({aid,...k})=>({id:'k'+Date.now().toString(36),...k}))(katAsk)];cfgMerge({katalog:cfg.katalog})}katAsk=null;break;
+  case'katnein':if(katAsk){try{localStorage.setItem('kegel-katnein',JSON.stringify([...katNein(),katKey(katAsk.name)].slice(-100)))}catch(e){}}katAsk=null;break;
   case'katdel':cfg.katalog=cfg.katalog.filter((_,i)=>i!==+b.dataset.i);cfgMerge({katalog:cfg.katalog});break;
   // Penalty columns: current penalties plus any older ones that were used on past evenings (matched by id).
   case'ex1':{const SC=[...cfg.strafen];Object.values(abende).flatMap(strafenOf).forEach(q=>{if(!SC.some(x=>x.id===q.id))SC.push(q)});
@@ -1041,7 +1058,7 @@ document.addEventListener('click',e=>{
   case'ex3':{const R=[['Datum','Beschreibung','Betrag (EUR)']];kasseCalc().buch.forEach(k=>R.push([fdat(k.datum),k.text,ce(k.cent)]));dl('kassenbuch.csv',csv(R),'text/csv;charset=utf-8');return}
   case'ex4':dl('kegelapp-sicherung-'+today()+'.json',JSON.stringify({exportiert:new Date().toISOString(),config:cfg,abende,kasse,termine},null,1),'application/json');return;
   // A new game gets an oid at once: it becomes an open game that all phones see (see section 5).
-  case'gneu':draft={id:null,oid:newId(),t:Date.now(),titel:'Spiel '+((a.spiele||[]).length+Object.keys(a.offen||{}).length+1),modus:'platz',werte:{},stich:{}};break;
+  case'gneu':katAsk=null;draft={id:null,oid:newId(),t:Date.now(),titel:'Spiel '+((a.spiele||[]).length+Object.keys(a.offen||{}).length+1),modus:'platz',werte:{},stich:{}};break;
   case'pl':case'tpl':{const o=act==='pl'?draft.werte:draft.twerte,k=act==='pl'?b.dataset.n:b.dataset.t,cur=num(o[k]);
     if(cur!=null){delete o[k];for(const x in o){const v=num(o[x]);if(v!=null&&v>cur)o[x]=v-1}}
     else{const mx=Math.max(0,...Object.values(o).map(num).filter(v=>v!=null));o[k]=mx+1}

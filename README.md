@@ -168,6 +168,18 @@ Besides *Platzierung*, *Höchster Wert gewinnt* and *Niedrigster Wert gewinnt*, 
 
 **Statistik pro Spiel** counts games with the same name together, ignoring upper/lower case and spaces, and shows the catalogue spelling. So the *Mittelmaß* typed by hand on 18.12.2026 (before it was in the catalogue) counts together with the catalogue game. That evening's points and amounts don't change.
 
+## "In den Spielekatalog aufnehmen?"
+
+When a game is saved under a name that is not in the game catalogue yet (e.g. typed by hand), a small card appears above the game list on the phone that saved it: **„Fuchsjagd“ in den Spielekatalog aufnehmen?** (December 2026)
+
+- **Aufnehmen** adds it to Einstellungen > Spielekatalog with its name, single/team and scoring mode (and for Zielwert games both targets), so next time it can be picked from the list.
+- **Nein danke** hides the card; this phone won't ask again for that name (browser `localStorage`, key `kegel-katnein`).
+- Names are compared like in the statistics (upper/lower case and spaces don't matter). No question for the automatic names "Spiel 3" / "Teamspiel".
+- The card only shows on the evening the game belongs to and goes away when the next game is started.
+- Code: `katFrage`, `vKatAsk` (section 7, next to `saveGame`) and the actions `katja` / `katnein` (section 7).
+
+**Changing the scoring later:** every saved game has **Bearbeiten**; there the *Wertung* can be switched (e.g. from Platzierung to Am nächsten am Zielwert) and the results entered again. A closed evening can be changed after **Abend wieder öffnen**.
+
 ## Domain (web address)
 
 The app runs at **https://yogibaeren.de** (also `www.yogibaeren.de`). The second domain **yogibären.de** only forwards visitors to yogibaeren.de.

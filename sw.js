@@ -19,7 +19,7 @@
 // If you ever need to force every phone to throw away its stored copies,
 // change the number in CACHE below (e.g. 'kegel-v2').
 // =====================================================================
-const CACHE = 'kegel-v11';
+const CACHE = 'kegel-v12';
 const SHELL = ['./', 'index.html', 'config.js', 'fb.js', 'logo.svg', 'placeholder.svg', 'manifest.webmanifest',
   'icon-192.png', 'icon-512.png', 'apple-touch-icon.png',
   'fonts/plus-jakarta-sans-latin.woff2', 'fonts/plus-jakarta-sans-latin-ext.woff2'];

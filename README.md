@@ -99,6 +99,18 @@ Code: end of section 5 (`draftSync`, `shareLater`, `openGames`), `saveGame` befo
 - New ids (evenings, games, cash entries, dates) contain the time plus a random part (`newId`), so two phones saving at the same moment can't overwrite each other.
 - If a game can't be saved (tie without Auswerfen, missing result), the message appears inside the game form right above *Spiel speichern*.
 
+## Safeguards added after the December 2026 re-check
+
+- **Logging out reloads the page** (`onAuthStateChanged`, section 8). Firebase ends all live updates at logout; without the reload a new login would have shown old data.
+- **Evening closed on another phone:** a form or window still open here is closed with a note, and nothing more is written to the closed evening (`closedStop`, section 5). Changes need **Abend wieder öffnen**.
+- **Open game form stays open:** an older update from another phone that arrives right after the game was shared no longer closes the form or takes back the last tap (`seenShared`, `sharedAt` in section 5).
+- **Auswerfen at the end of the evening is always confirmed** if there is a tie, even if values from before *Abend wieder öffnen* are stored. They are filled in already.
+- **Typos in results** (`4x`) are reported instead of silently counting the player as "not playing".
+- **Cent fields accept whole cents only** (`centOf`, section 3): `0,50` used to become 1 cent.
+- **Removing a club player or a catalogue game takes two taps** ("Wirklich entfernen?").
+- **Latecomers in team games:** a player added after the draw appears in the form under **Noch in keinem Team**; one tap puts them into the smallest team (`vTeams`, action `tadd`).
+- **Undo of "Doch nicht da?"** puts the player back in the old place of the throwing order.
+
 ## Who loses a game
 
 - **Individual game**: the bottom half of the places loses (`lossCount` in section 4). With an odd number of players the setting *Ungerade Spielerzahl* (Einstellungen) decides: smaller half (7 players → 3 lose) or larger half (7 → 4).
@@ -141,7 +153,7 @@ Einstellungen > Gerät shows these instructions (section 8, `installHint`); they
 How it works:
 - `manifest.webmanifest` tells the phone the name (*Kegelabend*), icons and colours. All paths are relative, so it works both on `theabysz89.github.io/kegelapp/` and on a custom domain.
 - `sw.js` (service worker) stores the app files on the phone so the app opens fast and even without internet. The page itself is always loaded fresh from the internet first, so changes are visible on the next start. Requests to Firebase (database and login) are never touched, so the data is always live.
-- To force all phones to drop their stored files (rarely needed), change `CACHE = 'kegel-v9'` in `sw.js` to a new name, e.g. `'kegel-v10'`.
+- To force all phones to drop their stored files (rarely needed), change `CACHE = 'kegel-v13'` in `sw.js` to a new name, e.g. `'kegel-v14'`.
 - iPhone screen edges ("safe areas"): the viewport tag has `viewport-fit=cover`, and the CSS block *Safe areas* (end of the styles) uses `env(safe-area-inset-*)` so the header stays below the status bar. The bottom tab bar uses `--navpad` (home-indicator inset minus 18px, at least 6px): like in native iOS apps the labels sit just above the home indicator and the bar's background runs to the screen edge, without a big empty strip. In a normal browser tab the insets are 0, so only the 6px minimum applies.
 - No double-tap zoom: `html` has `touch-action: manipulation`, so tapping quickly twice (e.g. on buttons) no longer zooms the app. Pinch-to-zoom still works on purpose (accessibility). Inputs use 16px text so iPhones don't zoom in when typing.
 - Drop-down lists: `keep()` (section 6) re-focuses the field you were typing in after the page is redrawn, but never a `<select>`, because on phones that reopens the list (bug: the game list did not close after picking a game).

@@ -278,6 +278,7 @@ const app=document.getElementById('app');
 // that opens a small window to pick the player (see vRare). Counting and paying work exactly like other penalties.
 const DEF_STRAFEN=[{id:'gossen',name:'Gosse',cent:10,wer:'werfer'},{id:'kreis',name:'Offener Kreis',cent:5,wer:'andere'},{id:'klingeln',name:'Klingeln',cent:50,wer:'werfer',selten:true},{id:'pudel',name:'Pudel',cent:10,wer:'werfer',selten:true}];
 let kasse={},termine={},curStrafe=null,undoInfo=null,undoTmr=null,strafEdit=null,tOpen=false,flash='',draftErr='',pay=null,rare=null;
+let closedNote=false; // show "evening was closed on another phone" (see closedStop)
 let katAsk=null; // question "add this game to the catalogue?" (see katFrage)
 let db=null,abende={},cfg={cv:20,cg:10,ck:5,ungerade:'ab',stamm:[],strafen:DEF_STRAFEN.map(x=>({...x})),katalog:[]},loaded=false,err='',neu=null,draft=null,armed='',closing=false,closeErr='',statSort='gossen',statJahr='alle';
 // ---------------------------------------------------------------------
@@ -305,6 +306,10 @@ const fdat=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s??''));return m?
 // lossCount: how many of m players lose (bottom half).
 // Odd number of players: 'ab' = smaller half loses, 'auf' = larger half loses.
 const lossCount=(m,u)=>u==='auf'?Math.ceil(m/2):Math.floor(m/2);
+// centOf: reads an amount typed in whole cents ("50" -> 50). Anything else gives null, e.g. "0,50"
+// (would have become 1 cent) or an empty field (would have become 0).
+const centOf=v=>/^\d+$/.test(String(v??'').trim())?parseInt(v,10):null;
+const CENT_HINT='Bitte ganze Cent eintragen, zum Beispiel 50 für 0,50 €.';
 // newId: id for a new evening, game, cash entry or date. Time in base 36 plus a random part,
 // so two phones saving something in the very same millisecond can't overwrite each other.
 const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,5);
@@ -460,6 +465,8 @@ function persist(path,data){queue.push([path,data]);run()}
 async function run(){if(busy||!queue.length)return;busy=true;const[p,d]=queue.shift();
   try{if(db){if(d===null)await db.doc(p).delete();else await db.doc(p).set(d)}err=''}catch(e){err='Speichern fehlgeschlagen: '+(e&&e.message||e)}
   busy=false;if(err)render();run()}
+// Is the cursor in a result or Auswerfen field? Then updates from other phones don't redraw the page.
+function typingValue(){const e=document.activeElement,d=e?.dataset;return!!d&&e.tagName==='INPUT'&&['w','z','s','tw','ts','as'].some(k=>d[k]!=null)}
 // Only changed fields are saved, so several phones typing at once don't overwrite each other
 const FP=(...p)=>new F.FieldPath(...p);
 let tmr=null,pend={},pendId=null,cfgExists=false;
@@ -520,8 +527,12 @@ function addStamm(nm){if(!cfg.stamm.includes(nm)){cfg.stamm=[...cfg.stamm,nm];cf
 // Editing an existing game ("Bearbeiten") is kept only on this phone (a).
 const DRAFT_KEY='kegel-draft';
 // lastShared[oid] = the draft as last written to / read from the database (canonical JSON);
-// seenShared = open games this phone knows to be in the database.
-const lastShared={},seenShared=new Set();let shareTmr=null,sharePend=null;
+// seenShared = open games that really came back from the database at least once. Only for those does
+// "not in offen any more" mean that another phone saved or threw the game away. (Right after sharing, an older
+// update can still arrive without the new game; it must not close the form.)
+// sharedAt = when this phone last wrote its open game: for 2 seconds, older versions arriving late are ignored,
+// so they can't undo what was just typed.
+let sharedAt=0,lateTmr=null;const lastShared={},seenShared=new Set();let shareTmr=null,sharePend=null;
 // JSON with sorted keys, so two copies of the same draft compare equal.
 const canon=v=>JSON.stringify(v,(k,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.fromEntries(Object.keys(x).sort().map(q=>[q,x[q]])):x);
 function draftLoad(){try{const s=JSON.parse(localStorage.getItem(DRAFT_KEY)||'null');return s&&s.aid&&s.d?s:null}catch(e){return null}}
@@ -545,17 +556,22 @@ function fixTeams(a,d){if(Array.isArray(d.teams))d.teams=d.teams.map(t=>t.filter
 //  2. for an open game: take over changes another phone made (only if nothing here is unsaved),
 //     or close the form if another phone saved or threw the game away.
 function draftSync(a){if(!a)return;
+  if(a.abgeschlossen&&(draft||rare))closedStop();
   if(!draft){const s=draftLoad();if(s&&s.aid===a.id){if(draftValid(a,s)){draft=s.d;draft.werte??={};draft.stich??={};fixTeams(a,draft);if(s.sh&&draft.oid){seenShared.add(draft.oid);lastShared[draft.oid]??=canon((a.offen||{})[draft.oid])}}else draftForget()}}
   if(!draft||!draft.oid)return;const oid=draft.oid,o=(a.offen||{})[oid];
   if(!o){if(seenShared.has(oid)&&!(sharePend&&sharePend.d.oid===oid)){draft=null;draftForget()}return}
-  seenShared.add(oid);const r=canon(o);
+  const r=canon(o);
   if(lastShared[oid]===undefined)lastShared[oid]=r;
+  else if(r!==lastShared[oid]&&Date.now()-sharedAt<2000){clearTimeout(lateTmr);lateTmr=setTimeout(()=>{if(!typingValue())render()},2000)}
   else if(r!==lastShared[oid]&&canon(draft)===lastShared[oid]){draft=fromOffen(a,o);lastShared[oid]=r}}
+// Another phone closed the evening while something was still being entered here: throw the entry away and say so
+// (closedNote, shown at the top of the evening). A closed evening only changes after "Abend wieder öffnen".
+function closedStop(){shareCancel();draft=null;draftForget();rare=null;closing=false;closedNote=true}
 // Write the open game to the database after a short pause (0.6 s), only if it changed.
 function shareLater(a){if(!draft||draft.id||!draft.oid||!a)return;const c=canon(draft);if(c===lastShared[draft.oid])return;
   sharePend={aid:a.id,d:JSON.parse(c)};clearTimeout(shareTmr);shareTmr=setTimeout(shareFlush,600)}
 function shareFlush(){clearTimeout(shareTmr);shareTmr=null;const p=sharePend;sharePend=null;if(!p)return;const a=abende[p.aid];if(!a||a.abgeschlossen)return;
-  lastShared[p.d.oid]=canon(p.d);seenShared.add(p.d.oid);abende[a.id]={...a,offen:{...(a.offen||{}),[p.d.oid]:p.d}};
+  lastShared[p.d.oid]=canon(p.d);sharedAt=Date.now();abende[a.id]={...a,offen:{...(a.offen||{}),[p.d.oid]:p.d}};
   if(db)db.doc('abende/'+a.id).update(FP('offen',p.d.oid),gameToDb(p.d)).catch(e=>{err='Speichern fehlgeschlagen: '+(e&&e.message||e);render()})}
 function shareCancel(){clearTimeout(shareTmr);shareTmr=null;sharePend=null}
 // The evening without open game oid (for the local copy after saving / throwing away).
@@ -638,6 +654,7 @@ function vAbend(a){
   let h=`<section class="band lane"><div class="wrap"><div class="row" style="justify-content:space-between"><div><h2 style="margin:0">Abend vom ${fdat(a.datum)}</h2>
   <p style="margin:4px 0 0">${a.spieler.map(n=>esc(n)+(isG(a,n)?' (Gast)':'')).join(', ')}</p><p style="margin:2px 0 0;font-size:14px;opacity:.8">Verlorenes Spiel ${eur(a.cv)}${strafenOf(a).map(q=>` · ${esc(q.name)} ${eur(q.cent)}${q.wer==='andere'?' an alle anderen':''}`).join('')} · ${a.ungerade==='auf'?'bei ungerader Zahl verliert die größere Hälfte':'bei ungerader Zahl verliert die kleinere Hälfte'}</p></div>
   ${ro?'<span class="tag">abgeschlossen</span>':''}</div></div></section>`;
+  if(closedNote&&ro)h+=`<section class="band" style="padding-bottom:0"><div class="wrap"><div class="warn" role="alert" style="margin:0">Der Abend wurde inzwischen auf einem anderen Handy abgeschlossen. Deine letzte Eingabe wurde nicht gespeichert. Zum Ändern unten auf „Abend wieder öffnen“ tippen.</div></div></section>`;
   // Standings table
   h+=`<section class="band"><div class="wrap"><h2>${ro?'Ergebnis':'Zwischenstand'}</h2>`;
   if(!(a.spiele||[]).length)h+=`<p class="mut">Noch keine Spiele eingetragen.</p>`;
@@ -737,8 +754,11 @@ function vDraft(a){
 }
 // Show teams in the form and move players between them.
 function vTeams(a){
+  // Players of the evening who are in no team, e.g. someone who arrived after the teams were drawn.
+  const ohne=a.spieler.filter(n=>!draft.teams.some(t=>t.includes(n)));
   return `<p style="margin:14px 0 6px;font-weight:600">Teams zufällig bilden</p><div class="chips">${Object.entries(GR).map(([k,v])=>`<button class="chip ${draft.gr===k?'on':''}" data-act="tgr" data-v="${k}">${v}</button>`).join('')}<button class="ghost" data-act="tgr" data-v="${draft.gr}">Neu mischen</button></div>
   <p class="mut" style="margin:8px 0">Einen Namen antippen, um den Spieler ins nächste Team zu schieben. Dann das Ergebnis je Team eintragen.</p>
+  ${ohne.length?`<div class="warn" style="margin:0 0 12px"><b>Noch in keinem Team:</b> Antippen nimmt den Spieler ins kleinste Team. Wer nicht mitspielt, bleibt einfach hier stehen.<div class="chips" style="margin-top:8px">${ohne.map(nm=>`<button class="chip" data-act="tadd" data-n="${esc(nm)}">+ ${esc(nm)}</button>`).join('')}</div></div>`:''}
   <div class="grid">${draft.teams.map((t,i)=>`<div class="card" style="margin:0"><label for="tw${i}">${tName(i)}</label><div class="chips" style="margin-bottom:8px">${t.map(nm=>`<button class="chip" data-act="tmv" data-t="${i}" data-n="${esc(nm)}">${esc(nm)}</button>`).join('')||'<span class="mut">leer</span>'}</div>${draft.modus==='platz'?`<button class="chip ${num(draft.twerte[i])!=null?'on':''}" data-act="tpl" data-t="${i}">${num(draft.twerte[i])!=null?esc(draft.twerte[i])+'. Platz':'Platz vergeben'}</button>`:`<input id="tw${i}" inputmode="decimal" data-tw="${i}" value="${esc(draft.twerte[i]??'')}" autocomplete="off" placeholder="Ergebnis">`}</div>`).join('')}</div>${draft.modus==='platz'?'<p class="mut" style="margin:8px 0 0">Teams in der Reihenfolge der Plätze antippen.</p>':''}`;
 }
 // Live preview of the game result while entering it.
@@ -835,12 +855,12 @@ function vEinst(){
   <div class="row"><button class="ghost" data-act="sfadd">+ Strafe hinzufügen</button><button class="red" data-act="sfsave">Strafen speichern</button></div></div>
 
   <div class="card"><h3>Spielekatalog</h3><p class="mut" style="margin:4px 0 12px">Eure Spiele einmal anlegen, beim Eintragen dann nur noch aus der Liste auswählen. Die Statistik wertet jedes Spiel einzeln aus.</p>
-  <div class="chips" style="margin-bottom:12px">${cfg.katalog.map((k,i)=>[k,i]).sort((x,y)=>x[0].name.localeCompare(y[0].name,'de')).map(([k,i])=>`<button class="chip" data-act="katdel" data-i="${i}" aria-label="${esc(k.name)} entfernen">${esc(k.name)} <span class="mut" style="font-size:12px">${k.typ==='team'?'Team · ':''}${k.modus==='ziel'?`Ziel ${esc(String(k.ziel??ZIEL).replace('.',','))} · Auswerfen ${esc(String(k.zielA??ZIEL_A).replace('.',','))}`:MO[k.modus]||''}</span> ✕</button>`).join('')||'<span class="mut">Noch keine Spiele im Katalog.</span>'}</div>
+  <div class="chips" style="margin-bottom:12px">${[...cfg.katalog].sort((x,y)=>x.name.localeCompare(y.name,'de')).map(k=>`<button class="chip" data-act="katdel" data-k="${esc(k.id)}" aria-label="${esc(k.name)} ${armed==='kt'+k.id?'wirklich ':''}entfernen">${armed==='kt'+k.id?`${esc(k.name)}: <b>Wirklich entfernen?</b>`:`${esc(k.name)} <span class="mut" style="font-size:12px">${k.typ==='team'?'Team · ':''}${k.modus==='ziel'?`Ziel ${esc(String(k.ziel??ZIEL).replace('.',','))} · Auswerfen ${esc(String(k.zielA??ZIEL_A).replace('.',','))}`:MO[k.modus]||''}</span> ✕`}</button>`).join('')||'<span class="mut">Noch keine Spiele im Katalog.</span>'}</div>
   <div class="grid"><div><label for="kn">Name des Spiels</label><input id="kn" autocomplete="off"></div><div><label for="km">Wertung</label><select id="km">${Object.entries(MO).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></div><div><label for="ktyp">Art</label><select id="ktyp"><option value="einzel">Einzelspiel</option><option value="team">Teamspiel</option></select></div></div>
   <div class="grid" id="kzw" style="margin-top:12px;${kzOn?'':'display:none'}"><div><label for="kz">Zielwert</label><input id="kz" inputmode="decimal" value="${ZIEL}" autocomplete="off"></div><div><label for="kza">Auswerfen: am nächsten an</label><input id="kza" inputmode="decimal" value="${ZIEL_A}" autocomplete="off"></div><p class="mut" style="margin:0;grid-column:1/-1;font-size:14px">Wer am nächsten am Zielwert liegt, gewinnt, egal ob drüber oder drunter. Nur für Einzelspiele.</p></div>
   <div class="row" style="margin-top:12px"><button data-act="katadd">Spiel hinzufügen</button></div></div>
 
-  <div class="card"><h3>Kegler</h3><p class="mut" style="margin:4px 0 12px">Die feste Liste eurer Vereinskegler. Sie sind bei jedem neuen Abend vorausgewählt. Antippen entfernt einen Kegler aus der Liste, seine bisherigen Abende bleiben erhalten.</p><div class="chips">${cfg.stamm.map((n,i)=>`<button class="chip" data-act="sdel" data-i="${i}" aria-label="${esc(n)} entfernen">${esc(n)} ✕</button>`).join('')||'<span class="mut">Noch keine.</span>'}</div>
+  <div class="card"><h3>Kegler</h3><p class="mut" style="margin:4px 0 12px">Die feste Liste eurer Vereinskegler. Sie sind bei jedem neuen Abend vorausgewählt. Zweimal antippen entfernt einen Kegler aus der Liste, seine bisherigen Abende bleiben erhalten.</p><div class="chips">${cfg.stamm.map(n=>{const w=armed==='sd'+n;return`<button class="chip" data-act="sdel" data-n="${esc(n)}" aria-label="${esc(n)} ${w?'wirklich ':''}entfernen">${esc(n)}${w?': <b>Wirklich entfernen?</b>':' ✕'}</button>`}).join('')||'<span class="mut">Noch keine.</span>'}</div>
   <div class="row ib" style="margin-top:12px;max-width:420px"><input id="sn" placeholder="Name" autocomplete="off"><button data-act="sadd">Hinzufügen</button></div></div>
 
   <div class="card"><h3>Datensicherung</h3><p class="mut" style="margin:4px 0 12px">Dateien zum Öffnen in Excel oder als Komplettsicherung.</p>
@@ -989,7 +1009,10 @@ function vKatAsk(){const MO={platz:'Platzierung',hoch:'höchster Wert gewinnt',t
   return`<div class="card" role="status" style="border:2px dashed var(--line)"><h3>„${esc(katAsk.name)}“ in den Spielekatalog aufnehmen?</h3><p class="mut" style="margin:4px 0 12px">Dann steht es beim nächsten Mal in der Liste (${katAsk.typ==='team'?'Teamspiel, ':''}${MO[katAsk.modus]||''}).</p><div class="row acts"><button class="red" data-act="katja">Aufnehmen</button><button class="ghost" data-act="katnein">Nein danke</button></div></div>`}
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-act]');if(!b)return;const act=b.dataset.act,a=cur();
-  if(!['del','gdel','kdel','tdel','odel'].includes(act))armed='';
+  if(!['del','gdel','kdel','tdel','odel','sdel','katdel'].includes(act))armed='';
+  // These actions change an evening. If another phone closed it meanwhile (this page may not have been redrawn yet), stop.
+  closedNote=false;
+  if(a&&a.abgeschlossen&&['cp','cm','rsel','rok','gneu','gedit','gok','gdel','ojoin','odel','spadd','sprm','zu','zu2'].includes(act)){closedStop();render();scrollTo(0,0);return}
   const nn=()=>{const v=stammName(document.getElementById('nn').value||'');if(v&&!neu.spieler.includes(v)){neu.spieler.push(v);if(!cfg.stamm.includes(v))neu.gaeste.push(v)}};
   switch(act){
   case'neu':{const tt=termine[b.dataset.t]||Object.values(termine).find(x=>x.datum===today());neu={datum:tt?tt.datum:today(),spieler:cfg.stamm.filter(n=>!(tt&&tt.zusagen?.[n]===false)),gaeste:[]};if(b.dataset.t)setTimeout(()=>scrollTo({top:0,behavior:'smooth'}),0);break}
@@ -1022,7 +1045,7 @@ document.addEventListener('click',e=>{
   case'pyx':pay=null;break;
   case'share':{const txt=shareText(a);if(navigator.share){navigator.share({text:txt}).catch(()=>{})}else{window.open('https://wa.me/?text='+encodeURIComponent(txt),'_blank','noopener')}return}
   case'copy':{const txt=shareText(a);(navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>{flash='Kopiert';render();setTimeout(()=>{flash='';render()},2000)}).catch(()=>{flash='Kopieren nicht möglich';render()});return}
-  case'undo':{if(!undoInfo)return;const u=undoInfo;undoInfo=null;hideToast();upd(abende[u.id]||u.prev,u.prev,...u.inv);break}
+  case'undo':{if(!undoInfo)return;const u=undoInfo;undoInfo=null;hideToast();upd(abende[u.id]||u.prev,u.prev,...(typeof u.inv==='function'?u.inv():u.inv));break}
   case'kadd':{const dt=document.getElementById('kd').value||today(),tx=(document.getElementById('kt').value||'').trim(),v=num(document.getElementById('kb').value),art=document.getElementById('ka').value;
     if(!tx||v==null||v<=0){flash='Bitte Beschreibung und Betrag eintragen.';render();flash='';return}
     const id=newId(),d={datum:dt,text:tx,cent:Math.round(v*100)*(art==='aus'?-1:1)};kasse[id]={...d,id};if(db)db.doc('kasse/'+id).set(d);
@@ -1037,8 +1060,9 @@ document.addEventListener('click',e=>{
   case'tdel':{const id=b.dataset.t;if(armed!=='t'+id){armed='t'+id;break}armed='';delete termine[id];if(db)db.doc('termine/'+id).delete();break}
   case'sfadd':strafEdit.push({id:'s'+Date.now().toString(36),name:'',cent:10,wer:'werfer'});break;
   case'sfdel':strafEdit.splice(+b.dataset.i,1);break;
-  case'sfsave':{const L=strafEdit.map(q=>({id:q.id,name:String(q.name||'').trim(),cent:Math.max(0,Math.round(num(q.cent)??0)),wer:q.wer==='andere'?'andere':'werfer',...(q.selten?{selten:true}:{})}));
-    if(L.some(q=>!q.name)){flash='Bitte jeder Strafe einen Namen geben.';render();flash='';return}
+  case'sfsave':{const L=strafEdit.map(q=>({id:q.id,name:String(q.name||'').trim(),cent:centOf(q.cent),wer:q.wer==='andere'?'andere':'werfer',...(q.selten?{selten:true}:{})}));
+    if(L.some(q=>!q.name)){flash='Bitte jeder Strafe einen Namen geben.';render();flash='';scrollTo(0,0);return}
+    const bc=L.find(q=>q.cent==null);if(bc){flash=`${bc.name}: ${CENT_HINT}`;render();flash='';scrollTo(0,0);return}
     cfg.strafen=L;strafEdit=L.map(q=>({...q}));cfgMerge({strafen:L});flash='Strafen gespeichert';render();setTimeout(()=>{flash='';render()},2000);return}
   case'katadd':{const n=(document.getElementById('kn').value||'').trim();if(!n)break;const k={id:'k'+Date.now().toString(36),name:n,modus:document.getElementById('km').value,typ:document.getElementById('ktyp').value};
     // Zielwert is only for individual games; its two targets are stored with the catalogue entry.
@@ -1046,7 +1070,8 @@ document.addEventListener('click',e=>{
   // Answer to the card "in den Spielekatalog aufnehmen?" after saving a game (see katFrage)
   case'katja':if(katAsk&&!cfg.katalog.some(x=>katKey(x.name)===katKey(katAsk.name))){cfg.katalog=[...cfg.katalog,(({aid,...k})=>({id:'k'+Date.now().toString(36),...k}))(katAsk)];cfgMerge({katalog:cfg.katalog})}katAsk=null;break;
   case'katnein':if(katAsk){try{localStorage.setItem('kegel-katnein',JSON.stringify([...katNein(),katKey(katAsk.name)].slice(-100)))}catch(e){}}katAsk=null;break;
-  case'katdel':cfg.katalog=cfg.katalog.filter((_,i)=>i!==+b.dataset.i);cfgMerge({katalog:cfg.katalog});break;
+  // Two taps (first "Wirklich entfernen?"), so a slip of the finger doesn't delete a game with its settings.
+  case'katdel':{const id=b.dataset.k;if(armed!=='kt'+id){armed='kt'+id;break}armed='';cfg.katalog=cfg.katalog.filter(k=>k.id!==id);cfgMerge({katalog:cfg.katalog});break}
   // Penalty columns: current penalties plus any older ones that were used on past evenings (matched by id).
   case'ex1':{const SC=[...cfg.strafen];Object.values(abende).flatMap(strafenOf).forEach(q=>{if(!SC.some(x=>x.id===q.id))SC.push(q)});
     const R=[['Datum','Spieler','Gast','Platz','Punkte','Spiele','Verlorene Spiele',...SC.map(q=>q.name),'Betrag (EUR)','Bezahlt','Abgeschlossen']];
@@ -1067,6 +1092,9 @@ document.addEventListener('click',e=>{
   case'gedit':{const g=a.spiele.find(x=>x.id===b.dataset.g);draft=JSON.parse(JSON.stringify(g));draft.werte??={};draft.stich??={};draft.twerte??={};draft.tstich??={};draft.gr??='2t';draft.teams??=makeTeams(a.spieler,draft.gr);break}
   case'dtyp':draft.typ=b.dataset.v;if(draft.typ==='team'&&draft.modus==='ziel'){draft.modus='hoch';draft.werte={};draft.stich={}}if(draft.typ==='team'&&!draft.teams){draft.gr='2t';draft.teams=makeTeams(a.spieler,'2t');draft.twerte={};draft.tstich={}}break;
   case'tgr':draft.gr=b.dataset.v;draft.teams=makeTeams(a.spieler,draft.gr);draft.twerte={};draft.tstich={};break;
+  // Put a player without a team into the smallest team (emptied teams stay empty).
+  case'tadd':{const nm=b.dataset.n;if(draft.teams.some(t=>t.includes(nm)))break;const ts=draft.teams.filter(t=>t.length),tg=ts.length?ts.reduce((m,t)=>t.length<m.length?t:m):draft.teams[0];
+    draft.teams=draft.teams.map(t=>t===tg?[...t,nm]:t);break}
   case'tmv':{const i=+b.dataset.t,nm=b.dataset.n,k=draft.teams.length;draft.teams=draft.teams.map(t=>t.filter(x=>x!==nm));draft.teams[(i+1)%k].push(nm);break}
   // Abbrechen / Schließen: an open game is first written to the database (it stays open for all phones).
   case'gab':shareFlush();draft=null;draftForget();break;
@@ -1089,6 +1117,9 @@ document.addEventListener('click',e=>{
       const g={id:draft.id||draft.oid||newId(),typ:'team',titel:draft.titel.trim()||'Teamspiel',modus:draft.modus,gr:draft.gr,teams:ix.map(i=>draft.teams[i]),twerte:{},tstich:{}};
       ix.forEach((i,j)=>{const v=num(draft.twerte[i]);if(v!=null)g.twerte[j]=v;const s=num(draft.tstich[i]);if(s!=null)g.tstich[j]=s});
       const sp=[...(a.spiele||[])];const k=sp.findIndex(x=>x.id===g.id);const pv=k>=0?sp[k]:null;g.t=pv?(pv.t||Date.now()):Date.now();if(k>=0)sp[k]=g;else sp.push(g);saveGame(a,sp,g,pv);break}
+    // A result that isn't a clean number ("4x") must not silently count as "not playing".
+    const bad=a.spieler.find(n=>String(draft.werte[n]??'').trim()!==''&&num(draft.werte[n])==null);
+    if(bad!=null){no(`Das Ergebnis von ${bad} ist keine gültige Zahl. Bitte korrigieren oder leer lassen.`);return}
     if(r.length<2){no('Bitte mindestens zwei Ergebnisse eintragen.');return}
     if(ties.length){no('Es gibt noch einen Gleichstand. Bitte das Auswerfen eintragen.');return}
     const g={id:draft.id||draft.oid||newId(),titel:draft.titel.trim()||'Spiel',modus:draft.modus,werte:{},stich:{}};
@@ -1097,7 +1128,9 @@ document.addEventListener('click',e=>{
     const sc=stichPlan(a,draft).cnt;a.spieler.forEach(n=>{const v=num(draft.werte[n]);if(v!=null)g.werte[n]=v;const s=stichSave(draft.stich[n],sc[n]);if(s!=null)g.stich[n]=s});
     const sp=[...(a.spiele||[])];const i=sp.findIndex(x=>x.id===g.id);const pv=i>=0?sp[i]:null;g.t=pv?(pv.t||Date.now()):Date.now();if(i>=0)sp[i]=g;else sp.push(g);saveGame(a,sp,g,pv);break}
   case'gdel':if(armed!=='g'+draft.id){armed='g'+draft.id;break}armed='';{const id=draft.id,pv=a.spiele.find(x=>x.id===id);draft=null;draftForget();doUpd(a,{...a,spiele:a.spiele.filter(x=>x.id!==id)},`${pv?.titel||'Spiel'} gelöscht`,[FP('games',id),F.deleteField()],[FP('games',id),gameToDb(pv)])}break;
-  case'zu':closeErr='';if(abendRes(a).rel.length){closing=true;render();document.querySelector('[data-as]')?.focus();return}shareCancel();doUpd(a,{...a,abgeschlossen:true,offen:{}},'Abend abgeschlossen',['abgeschlossen',true,'offen',F.deleteField()],['abgeschlossen',false,'offen',offenDb(a)]);draft=null;draftForget();break;
+  // relRaw = ties without looking at the Auswerfen. If there is one, always ask, even if Auswerfen values are stored:
+  // after "Abend wieder öffnen" they may belong to an older tie. They are filled in, so confirming is one tap.
+  case'zu':closeErr='';if(abendRes(a).relRaw.length){closing=true;render();document.querySelector('[data-as]')?.focus();return}shareCancel();doUpd(a,{...a,abgeschlossen:true,offen:{}},'Abend abgeschlossen',['abgeschlossen',true,'offen',F.deleteField()],['abgeschlossen',false,'offen',offenDb(a)]);draft=null;draftForget();break;
   case'zu2':{if(abendRes(a).rel.length){closeErr='Es gibt noch einen Gleichstand. Bitte unterschiedliche Ergebnisse eintragen.';break}closing=false;closeErr='';shareCancel();doUpd(a,{...a,abgeschlossen:true,offen:{}},'Abend abgeschlossen',['abgeschlossen',true,'offen',F.deleteField()],['abgeschlossen',false,'offen',offenDb(a)]);draft=null;draftForget();break}
   case'zuab':closing=false;closeErr='';break;
   case'auf':doUpd(a,{...a,abgeschlossen:false},'Abend wieder geöffnet',['abgeschlossen',false],['abgeschlossen',true]);break;
@@ -1106,9 +1139,12 @@ document.addEventListener('click',e=>{
   // Take a player out of the running evening (button only exists while nothing is entered for them). Can be undone.
   case'sprm':{const nm=b.dataset.n;if(!a.spieler.includes(nm))break;const gast=isG(a,nm);
     doUpd(a,{...a,spieler:a.spieler.filter(x=>x!==nm),gaeste:(a.gaeste||[]).filter(x=>x!==nm)},`${nm} aus dem Abend genommen`,
-      ['spieler',F.arrayRemove(nm),'gaeste',F.arrayRemove(nm)],['spieler',F.arrayUnion(nm),...(gast?['gaeste',F.arrayUnion(nm)]:[])]);break}
+      ['spieler',F.arrayRemove(nm),'gaeste',F.arrayRemove(nm)],// Undo writes the old list, so the throwing order stays; players added meanwhile are kept at the end.
+      ()=>['spieler',[...a.spieler,...(abende[a.id]?.spieler||[]).filter(x=>!a.spieler.includes(x))],...(gast?['gaeste',F.arrayUnion(nm)]:[])]);break}
   case'del':if(armed!=='del'){armed='del';break}armed='';{const id=a.id;delete abende[id];persist('abende/'+id,null);location.hash='';return}
-  case'esave':cfg={...cfg,cv:Math.max(0,Math.round(num(document.getElementById('ecv').value)??cfg.cv)),ungerade:document.getElementById('eu').value};cfgMerge({cv:cfg.cv,ungerade:cfg.ungerade,...(cfgExists?{}:{stamm:cfg.stamm,strafen:cfg.strafen})});render();document.getElementById('eok').innerHTML='<span class="ok">Gespeichert</span>';return;
+  case'esave':{const cv=centOf(document.getElementById('ecv').value);
+    if(cv==null){document.getElementById('eok').innerHTML=`<span style="color:var(--redInk);font-weight:600">${CENT_HINT}</span>`;return}
+    cfg={...cfg,cv,ungerade:document.getElementById('eu').value};cfgMerge({cv:cfg.cv,ungerade:cfg.ungerade,...(cfgExists?{}:{stamm:cfg.stamm,strafen:cfg.strafen})});render();document.getElementById('eok').innerHTML='<span class="ok">Gespeichert</span>';return}
   case'sadd':{const v=(document.getElementById('sn').value||'').trim();if(v)addStamm(v);clearInput('sn');break}
   // Light/dark mode choice, saved only on this device (window.applyTheme is in <head>)
   case'install':if(installEvt){installEvt.prompt();installEvt.userChoice.finally(()=>{installEvt=null;render()})}return;
@@ -1117,7 +1153,7 @@ document.addEventListener('click',e=>{
   case'pwreset':{const u=(document.getElementById('lu')?.value||'').trim();if(!u){loginErr='Bitte zuerst den Benutzernamen (E-Mail) eintragen.';render();return}
     F.sendPasswordResetEmail(auth,u).then(()=>{loginErr='Falls die Adresse stimmt, kommt gleich eine E-Mail zum Zurücksetzen.';render()}).catch(()=>{loginErr='Das hat nicht geklappt. Stimmt die Adresse?';render()});return}
   case'ssort':statSort=b.dataset.k;break;
-  case'sdel':{const nm=cfg.stamm[+b.dataset.i];cfg.stamm=cfg.stamm.filter(x=>x!==nm);cfgMerge({stamm:cfgExists?F.arrayRemove(nm):cfg.stamm});break}
+  case'sdel':{const nm=b.dataset.n;if(armed!=='sd'+nm){armed='sd'+nm;break}armed='';cfg.stamm=cfg.stamm.filter(x=>x!==nm);cfgMerge({stamm:cfgExists?F.arrayRemove(nm):cfg.stamm});break}
   }
   render();
 });
@@ -1136,9 +1172,9 @@ document.addEventListener('input',e=>{const el=e.target,a=cur();
     if(el.dataset.w!=null)draft.werte[el.dataset.w]=el.value;else if(el.dataset.s!=null){const nm=el.dataset.s,k=+el.dataset.r||0,v=draft.stich[nm];const l=Array.isArray(v)?[...v]:v==null||v===''?[]:[v];l[k]=el.value;for(let i=0;i<l.length;i++)l[i]??='';draft.stich[nm]=l.length>1?l:l[0]}
     else if(el.dataset.z!=null)draft[el.dataset.z]=el.value;
     else if(el.dataset.tw!=null)draft.twerte[el.dataset.tw]=el.value;else if(el.dataset.ts!=null)draft.tstich[el.dataset.ts]=el.value;
-    else if(el.id==='dt')draft.titel=el.value;else{const was=draft.modus==='platz';draft.modus=el.value;if(was!==(el.value==='platz')){draft.werte={};draft.stich={};draft.twerte={};draft.tstich={};render();return}}
+    else if(el.id==='dt')draft.titel=el.value;else{const was=draft.modus==='platz';draft.modus=el.value;if(was!==(el.value==='platz')){draft.werte={};draft.stich={};draft.twerte={};draft.tstich={}}render();return} // always redraw: the Zielwert fields depend on it
     draftStore(a);shareLater(a);keep(()=>{document.getElementById('vs').innerHTML=vVor(a)});return}
-  if(el.dataset.as!=null){const s={...(a.schlussStich||{})};s[el.dataset.as]=el.value;const x={...a,schlussStich:s};abende[a.id]=x;saveLater(x,el.dataset.as,el.value);
+  if(el.dataset.as!=null){if(a.abgeschlossen)return;const s={...(a.schlussStich||{})};s[el.dataset.as]=el.value;const x={...a,schlussStich:s};abende[a.id]=x;saveLater(x,el.dataset.as,el.value);
     // Only redraw once the tie is resolved; otherwise keep the input fields open
     const{rel}=abendRes(x);if(!rel.length)render()}
 });
@@ -1153,7 +1189,7 @@ document.addEventListener('change',e=>{if(e.target.id==='sj'){statJahr=e.target.
   if(e.target.id==='dm'&&draft&&draft.modus!==e.target.value){const was=draft.modus==='platz';draft.modus=e.target.value;if(was!==(draft.modus==='platz')){draft.werte={};draft.stich={};draft.twerte={};draft.tstich={}}render()}});
 addEventListener('online',()=>render());addEventListener('offline',()=>render());
 // Leaving the page clears the open forms. An unsaved game stays stored (see draftSync) and comes back on return.
-addEventListener('hashchange',()=>{shareFlush();draft=null;closing=false;pay=null;rare=null;strafEdit=null;tOpen=false;neu=null;armed='';render();scrollTo(0,0)});
+addEventListener('hashchange',()=>{shareFlush();draft=null;closing=false;closedNote=false;pay=null;rare=null;strafEdit=null;tOpen=false;neu=null;armed='';render();scrollTo(0,0)});
 
 // ---------------------------------------------------------------------
 // 8) STARTUP: connect to Firebase, login, load data
@@ -1177,7 +1213,9 @@ if(ok){const fa=F.initializeApp(firebaseConfig);
 function showLogo(on){const f=on?'logo.svg':'placeholder.svg';
   document.getElementById('hlogo').src=f;document.getElementById('favicon').href=f;
   document.getElementById('hlogo').alt=on?'Logo Die Yogi-Bären':''}
-F.onAuthStateChanged(auth,u=>{authState=u?'in':'out';showLogo(!!u);if(u)subscribe();render()});
+// After logging out the page is loaded fresh: the database ends all live updates at logout, so without this
+// a new login (without closing the app) would show old data and miss everything other phones enter.
+F.onAuthStateChanged(auth,u=>{if(!u&&authState==='in'){location.reload();return}authState=u?'in':'out';showLogo(!!u);if(u)subscribe();render()});
 }else{err='Die App ist noch nicht mit der Datenbank verbunden (config.js fehlt).';loaded=true}
 // Subscribe to the data (runs automatically on every change in the database).
 function subscribe(){if(subscribed)return;subscribed=true;
@@ -1196,9 +1234,9 @@ function subscribe(){if(subscribed)return;subscribed=true;
   const sub=(c,set)=>db.collection(c).onSnapshot(s=>{const m={};s.docs.forEach(d=>m[d.id]={...JSON.parse(JSON.stringify(d.data())),id:d.id});set(m);render()},e=>{err=c+' nicht lesbar: '+(e&&e.message||e);render()});
   sub('kasse',m=>kasse=m);sub('termine',m=>termine=m);
   db.collection('abende').onSnapshot(s=>{clearTimeout(to);loaded=true;if(err.startsWith('Die Daten'))err='';
-    const m={};s.docs.forEach(d=>{const x={...JSON.parse(JSON.stringify(d.data())),id:d.id};const gm=Object.values(x.games||{}).map(gameFromDb);const ids=new Set(gm.map(g=>g.id));x.spiele=[...(x.spiele||[]).filter(g=>!ids.has(g.id)),...gm.sort((p,q)=>(p.t||0)-(q.t||0))];delete x.games;if(x.offen)for(const k in x.offen)gameFromDb(x.offen[k]);m[d.id]=x});
+    const m={};s.docs.forEach(d=>{const x={...JSON.parse(JSON.stringify(d.data())),id:d.id};const gm=Object.values(x.games||{}).map(gameFromDb);const ids=new Set(gm.map(g=>g.id));x.spiele=[...(x.spiele||[]).filter(g=>!ids.has(g.id)),...gm.sort((p,q)=>(p.t||0)-(q.t||0))];delete x.games;if(x.offen)for(const k in x.offen){gameFromDb(x.offen[k]);seenShared.add(k)}m[d.id]=x});
     if(tmr){const r=route();const id=r.slice(6);if(abende[id])m[id]=abende[id]}
-    abende=m;const ae=document.activeElement;if(ae&&ae.dataset&&(ae.dataset.w!=null||ae.dataset.z!=null||ae.dataset.s!=null||ae.dataset.tw!=null||ae.dataset.ts!=null||ae.dataset.as!=null))return;render()},
+    abende=m;if(typingValue())return;render()},
     e=>{clearTimeout(to);loaded=true;err='Abende nicht lesbar: '+(e&&e.message||e);render()});
 }
 // Login page. The username is remembered on the device (lastUser).

@@ -273,6 +273,8 @@ Layout check (17 December 2026): every page was screenshotted at iPhone SE and i
 
 Layout check (23 December 2026): all pages, windows, messages and empty states at 320, 360, 375 and 393 px, on a phone held sideways, an iPad in both directions and a computer, light and dark, also with 13 players and very long names. A script measured colour contrast, button sizes and whether anything sticks out. Older iPads (iPadOS 15) don't know `color-mix` and partly `dvh`; there the header was see-through, now both have a fallback (`@supports`).
 
+The checks run in Chrome, because Safari can't be started in the test environment. Rules for Safari that the code follows, so please keep them: the dimmed area next to a window (`.pscrim`) needs `cursor:pointer`, otherwise iPhones ignore a tap on it; the table with fixed names needs `border-collapse:separate`; a change from another phone is drawn 200 ms after the finger is lifted, so the tap itself always arrives first.
+
 ## Making a small change yourself
 
 1. Open `index.html` on GitHub and click the pencil icon (Edit).

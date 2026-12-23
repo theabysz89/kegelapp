@@ -206,8 +206,9 @@ th{font-size:13px;color:var(--mut);font-weight:600}td.n,th.n{text-align:right;wh
 .plot i{position:absolute;left:100%;width:9px;height:9px;margin:-4.5px 0 0 -4.5px;border-radius:50%;box-shadow:0 0 0 2px var(--surf)}
 .xax{display:flex;justify-content:space-between;margin:8px 0 0 38px;font-size:12px;color:var(--mut)}
 .legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;margin-top:12px}.legend svg{width:18px;height:10px;margin-right:6px;stroke-width:3}
-/* "Alle Werte": the names stay visible while the table is moved sideways */
-.band .wrap>.scroll.stick{padding-left:0}
+/* "Alle Werte": the names stay visible while the table is moved sideways.
+   border-collapse:separate: with shared borders, Safari would move the lines away from the names. */
+.band .wrap>.scroll.stick{padding-left:0}.stick table{border-collapse:separate;border-spacing:0}
 .stick th:first-child,.stick td:first-child{position:sticky;left:0;z-index:1;background:var(--surf);padding-left:16px;box-shadow:inset -1px 0 0 var(--line)}
 .stick th{padding-top:0;padding-bottom:0}.stick th button{min-height:44px;padding:0;font-size:13px;background:none;color:var(--mut);white-space:nowrap}
 .stick th[aria-sort] button{color:var(--redTxt)}
@@ -225,9 +226,9 @@ body.toast-on main{padding-bottom:72px}
 /* Pay window ("Thomas bezahlt"): a sheet that slides up from the bottom, like in iPhone apps.
    --kb is the height of the on-screen keyboard (set by JavaScript), so the sheet sits above it
    while an own amount is typed. On wide screens it is a centred box at the bottom. */
-.pscrim{position:fixed;inset:0;background:var(--scrim);z-index:65;touch-action:none}
+.pscrim{position:fixed;inset:0;background:var(--scrim);z-index:65;touch-action:none;cursor:pointer} /* without cursor:pointer iPhones ignore taps on it */
 /* Window in the middle of the screen (Auswerfen), above the keyboard while typing */
-.dlg{position:fixed;inset:0;z-index:50;background:var(--scrim);display:grid;place-items:center;padding:16px 16px calc(16px + var(--kb,0px))}
+.dlg{position:fixed;inset:0;z-index:50;background:var(--scrim);display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);place-items:center;padding:16px 16px calc(16px + var(--kb,0px))}
 .dlg>.card{width:100%;max-width:520px;max-height:100%;overflow:auto;overscroll-behavior:contain;margin:0}
 /* Rare penalties: dashed "+ Klingeln" chip, the list of entries below the counters, and the "Selten" switch in Einstellungen */
 .chip.rare{background:var(--redSoft);color:var(--redInk);box-shadow:none;outline:1.5px dashed var(--redInk);outline-offset:-1.5px}.chip.rare:disabled{opacity:1}
@@ -561,7 +562,7 @@ function typingValue(){const e=document.activeElement,d=e?.dataset;return!!d&&e.
 // Changes from other phones redraw the page through renderLater(). It waits while redrawing would disturb:
 //  - a finger is on the screen (the button under it would be replaced and the tap lost),
 //  - a drop-down list or date picker is open (it would close),
-//  - a result is being typed (typingValue), or a key was pressed in another field less than 2 seconds ago,
+//  - a result is being typed (typingValue), or another field was entered or typed into less than 2 seconds ago,
 //  - the password field of the login page is filled (keep() doesn't restore passwords).
 // The waiting change (late) is drawn as soon as that is over. What is typed or tapped here redraws at once as always.
 let late=false,lateT=null,finger=false,fingerT=null,picker=null,pickerAt=0,keyAt=0;
@@ -569,11 +570,11 @@ const isPicker=e=>!!e&&(e.tagName==='SELECT'||(e.tagName==='INPUT'&&/^(date|time
 function inUse(){const e=document.activeElement;return finger||typingValue()||!!document.getElementById('pw')?.value||(!!picker&&picker===e&&picker.isConnected&&Date.now()-pickerAt<60000)||(!!e&&e.tagName==='INPUT'&&app.contains(e)&&Date.now()-keyAt<2000)}
 function renderLater(){clearTimeout(lateT);if(!inUse()){render();return}late=true;lateT=setTimeout(()=>{if(late)renderLater()},2000)}
 const lateSoon=ms=>setTimeout(()=>{if(late)renderLater()},ms);
-const fingerUp=()=>{clearTimeout(fingerT);finger=false;lateSoon(80)}; // 80 ms: the click event comes first
+const fingerUp=()=>{clearTimeout(fingerT);finger=false;lateSoon(200)}; // 200 ms: the click must come first, also on slow phones
 addEventListener('pointerdown',e=>{finger=true;clearTimeout(fingerT);fingerT=setTimeout(fingerUp,1500);if(isPicker(e.target)){picker=e.target;pickerAt=Date.now()}},true);
 addEventListener('pointerup',fingerUp,true);addEventListener('pointercancel',fingerUp,true);
 addEventListener('keydown',()=>{keyAt=Date.now()},true);
-addEventListener('focusin',e=>{if(isPicker(e.target)){picker=e.target;pickerAt=Date.now()}});
+addEventListener('focusin',e=>{if(isPicker(e.target)){picker=e.target;pickerAt=Date.now()}else keyAt=Date.now()}); // keyboard is opening
 addEventListener('focusout',()=>lateSoon(250));
 // A list closes when an entry is chosen; a date picker can stay open (iPhone), so it only counts as used again.
 addEventListener('change',e=>{if(e.target.tagName==='SELECT'){picker=null;lateSoon(250)}else if(e.target===picker)pickerAt=Date.now()},true);

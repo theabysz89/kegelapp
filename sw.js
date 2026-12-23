@@ -11,15 +11,21 @@
 //    here. So the kegel data is always live. (Firebase keeps its own
 //    offline copy, see section 8 in index.html.)
 //  - The page itself (index.html) is "network first": always try to load
-//    the newest version; the stored copy is only used without internet.
+//    the newest version; the stored copy is only used without internet, if
+//    the server has a problem, or if there is no answer after 4 seconds
+//    (poor signal; the new version is then stored for the next start).
 //    That way changes pushed to GitHub show up on the next start.
+//  - Only the start page is stored as "the page". Any other address opened
+//    directly in the browser (a picture, README.md) is left alone; it used
+//    to replace the stored start page, and the app no longer opened offline.
 //  - Other files (fb.js, config.js, icons) are "stale-while-revalidate":
 //    the stored copy is used at once and refreshed in the background.
 //
 // If you ever need to force every phone to throw away its stored copies,
 // change the number in CACHE below (e.g. 'kegel-v2').
 // =====================================================================
-const CACHE = 'kegel-v14';
+const CACHE = 'kegel-v15';
+const WAIT = 4000; // how long to wait for the newest page before the stored one is shown (milliseconds)
 const SHELL = ['./', 'index.html', 'config.js', 'fb.js', 'logo.svg', 'placeholder.svg', 'manifest.webmanifest',
   'icon-192.png', 'icon-512.png', 'apple-touch-icon.png',
   'fonts/plus-jakarta-sans-latin.woff2', 'fonts/plus-jakarta-sans-latin-ext.woff2'];
@@ -42,12 +48,23 @@ self.addEventListener('fetch', e => {
   // Not ours (Firebase ...) or not a simple read: leave it alone.
   if (req.method !== 'GET' || url.origin !== self.location.origin) return;
 
-  // The page itself: network first, stored copy only as fallback.
+  // The page itself: network first, stored copy as fallback.
   if (req.mode === 'navigate') {
-    e.respondWith(fetch(req).then(res => {
+    const start = new URL(self.registration.scope).pathname;
+    if (url.pathname !== start && url.pathname !== start + 'index.html') return;
+    const stored = () => caches.match('./').then(r => r || caches.match('index.html'));
+    const net = fetch(req).then(res => {
       if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put('./', copy)); }
       return res;
-    }).catch(() => caches.match('./').then(r => r || caches.match('index.html'))));
+    });
+    e.respondWith(new Promise((answer, fail) => {
+      const slow = setTimeout(() => stored().then(r => { if (r) answer(r); }), WAIT);
+      // opaqueredirect = the server sends the browser to another address (e.g. http -> https): pass it on
+      net.then(res => res.ok || res.type === 'opaqueredirect' ? res : stored().then(r => r || res))
+        .catch(x => stored().then(r => { if (!r) throw x; return r; }))
+        .then(answer, fail).finally(() => clearTimeout(slow));
+    }));
+    e.waitUntil(net.catch(() => {}));
     return;
   }
 

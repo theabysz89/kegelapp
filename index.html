@@ -68,10 +68,14 @@ try{applyTheme(localStorage.getItem('kegel-theme')||'auto')}catch(e){}
    Layout: one column up to 960px wide, header at the top; on phones the tab bar sits at the bottom.
    Wide landscape screens (iPad sideways) get wider pages and a two-column evening (see WIDE LANDSCAPE).
    The variables in :root below (--red, --bg, ...) define all colours in one place.
+   --chip = background of buttons and name chips. It depends on what is behind them (see "Button background"),
+   so they never have the same colour as their surroundings. --page = its value directly on the page background.
+   --chev = the small arrow in drop-down lists.
    Dark mode only swaps these variables (see the DARK MODE block below). */
-:root{color-scheme:light;--bg:#f3f4f6;--surf:#ffffff;--ink:#111318;--mut:#6b7280;--line:#e5e7eb;--soft:#f3f4f6;--red:#e30613;--redTxt:#e30613;--redSoft:#fde7e9;--redInk:#c00511;--ok:#15803d;--sh:0 1px 2px rgba(16,24,40,.06),0 4px 16px rgba(16,24,40,.06);--toast:#111318;--toastInk:#fff;--toastBtn:#ff6b74;--scrim:rgba(17,19,24,.45);
-  /* chart line colours (Statistik), one per player */
-  --c0:#e30613;--c1:#2563eb;--c2:#16a34a;--c3:#d97706;--c4:#7c3aed;--c5:#0891b2;--c6:#db2777;--c7:#4b5563;--c8:#65a30d;--c9:#9333ea;--c10:#0f766e;--c11:#b45309}
+:root{color-scheme:light;--bg:#f3f4f6;--surf:#ffffff;--ink:#111318;--mut:#5f6673;--line:#e5e7eb;--soft:#f3f4f6;--red:#e30613;--redTxt:#e30613;--redSoft:#fde7e9;--redInk:#c00511;--ok:#15803d;--sh:0 1px 2px rgba(16,24,40,.06),0 4px 16px rgba(16,24,40,.06);--toast:#111318;--toastInk:#fff;--toastBtn:#ff6b74;--scrim:rgba(17,19,24,.45);--page:#ffffff;--chev:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='none' stroke='%235f6673' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E");
+  /* chart line colours (Statistik), one per player. The order is chosen so that neighbours can also be told apart
+     with red-green colour blindness; keep it when changing a colour. */
+  --c0:#e30613;--c1:#2370cd;--c2:#e8651f;--c3:#00a083;--c4:#c27f00;--c5:#d4458a;--c6:#008a17;--c7:#6a4ce2}
 /* DARK MODE. The same variables with dark values. They apply when
    a) the device is set to dark mode and nobody chose "Hell" in Einstellungen, or
    b) "Dunkel" was chosen in Einstellungen (data-theme="dark" on <html>).
@@ -79,20 +83,26 @@ try{applyTheme(localStorage.getItem('kegel-theme')||'auto')}catch(e){}
    Dark colours are anthracite greys (Tobias's wish), not pure black.
    Shadows are invisible on dark backgrounds, so cards get a thin light outline instead.
    Both blocks must stay identical: change one, change the other. */
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#1b1d21;--surf:#25282d;--ink:#f2f3f5;--mut:#a3a9b3;--line:#383c43;--soft:#30343a;--redTxt:#ff4d57;--redSoft:#3a1215;--redInk:#ff6b74;--ok:#4ade80;--sh:0 0 0 1px rgba(255,255,255,.07);--toast:#3a3e46;--toastInk:#f2f3f5;--toastBtn:#ff6b74;--scrim:rgba(0,0,0,.65);
-  --c0:#ff4d57;--c1:#60a5fa;--c2:#4ade80;--c3:#fbbf24;--c4:#a78bfa;--c5:#22d3ee;--c6:#f472b6;--c7:#d1d5db;--c8:#a3e635;--c9:#e879f9;--c10:#2dd4bf;--c11:#fb923c}}
-:root[data-theme=dark]{color-scheme:dark;--bg:#1b1d21;--surf:#25282d;--ink:#f2f3f5;--mut:#a3a9b3;--line:#383c43;--soft:#30343a;--redTxt:#ff4d57;--redSoft:#3a1215;--redInk:#ff6b74;--ok:#4ade80;--sh:0 0 0 1px rgba(255,255,255,.07);--toast:#3a3e46;--toastInk:#f2f3f5;--toastBtn:#ff6b74;--scrim:rgba(0,0,0,.65);
-  --c0:#ff4d57;--c1:#60a5fa;--c2:#4ade80;--c3:#fbbf24;--c4:#a78bfa;--c5:#22d3ee;--c6:#f472b6;--c7:#d1d5db;--c8:#a3e635;--c9:#e879f9;--c10:#2dd4bf;--c11:#fb923c}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#1b1d21;--surf:#25282d;--ink:#f2f3f5;--mut:#a3a9b3;--line:#383c43;--soft:#30343a;--redTxt:#ff4d57;--redSoft:#3a1215;--redInk:#ff6b74;--ok:#4ade80;--sh:0 0 0 1px rgba(255,255,255,.07);--toast:#3a3e46;--toastInk:#f2f3f5;--toastBtn:#ff6b74;--scrim:rgba(0,0,0,.65);--page:#30343a;--chev:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='none' stroke='%23a3a9b3' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E");
+  --c0:#ff4d57;--c1:#338ced;--c2:#e76624;--c3:#00a888;--c4:#d28e05;--c5:#e24d8b;--c6:#0aac23;--c7:#9887ef}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#1b1d21;--surf:#25282d;--ink:#f2f3f5;--mut:#a3a9b3;--line:#383c43;--soft:#30343a;--redTxt:#ff4d57;--redSoft:#3a1215;--redInk:#ff6b74;--ok:#4ade80;--sh:0 0 0 1px rgba(255,255,255,.07);--toast:#3a3e46;--toastInk:#f2f3f5;--toastBtn:#ff6b74;--scrim:rgba(0,0,0,.65);--page:#30343a;--chev:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='none' stroke='%23a3a9b3' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E");
+  --c0:#ff4d57;--c1:#338ced;--c2:#e76624;--c3:#00a888;--c4:#d28e05;--c5:#e24d8b;--c6:#0aac23;--c7:#9887ef}
 *{box-sizing:border-box;min-width:0}
 /* No sideways scrolling: on iPhone, clipping only on <body> is not enough, so <html> clips too */
 /* touch-action:manipulation switches off "double-tap to zoom" (fast taps on buttons made the app
    zoom in). Pinch-to-zoom with two fingers still works, so text can still be enlarged if needed. */
-html{overflow-x:clip;touch-action:manipulation}
+/* text-size-adjust: iPhones must not enlarge single texts when the phone is turned sideways */
+html{overflow-x:clip;touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Plus Jakarta Sans",system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
 h1,h2,h3{line-height:1.1;margin:0;text-wrap:balance;letter-spacing:-.02em}
 h1{font-size:20px;font-weight:800}h2{font-size:clamp(24px,4vw,32px);font-weight:800;margin-bottom:12px}h3{font-size:18px;font-weight:700}
 .band{padding:clamp(16px,3vw,28px) max(4vw,16px)}.wrap{max-width:960px;margin:0 auto}
-header{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--surf) 88%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--line);padding-top:10px;padding-bottom:10px}
+/* Button background: white (dark mode: grey) on the page itself, grey on white areas, white again on grey boxes inside a card */
+body{--chip:var(--page)}.lane,.card,.list,.sheet,.scroll{--chip:var(--soft)}.card .card,.warn{--chip:var(--surf)}
+header{position:sticky;top:0;z-index:10;background:var(--surf);border-bottom:1px solid var(--line)}
+/* Slightly see-through header, only where color-mix is known (iPad: from iPadOS 16.2). Note: a rule with var() inside
+   can't simply follow a simpler one as a fallback; browsers that don't know it would end up with no value at all. */
+@supports (color:color-mix(in srgb,red 50%,blue)){header{background:color-mix(in srgb,var(--surf) 88%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}}
 header .wrap{display:flex;gap:12px;align-items:center}
 .logo{width:52px;height:52px;flex:none;border-radius:50%;background:#fff;border:2px solid var(--red);padding:3px;object-fit:contain}
 .brand small{display:block;color:var(--mut);font-size:13px;font-weight:600;line-height:1.2}
@@ -100,63 +110,114 @@ nav{display:flex;gap:4px;margin-left:auto;background:var(--soft);padding:4px;bor
 nav a{color:var(--mut);text-decoration:none;padding:8px 14px;border-radius:9px;font-weight:600;font-size:15px;min-height:40px;display:inline-flex;align-items:center;gap:6px}
 nav a svg{width:20px;height:20px;display:none}
 nav a.on{background:var(--surf);color:var(--redTxt);box-shadow:var(--sh)}
+/* Login page: no menu, its pages can't be opened yet */
+body.out nav{display:none}
 .lane{background:var(--surf);border-bottom:1px solid var(--line)}
 .lane .wrap>.row>div>p,.lane p{color:var(--mut)}
 .mut{color:var(--mut)}
-button,.btn{font:600 16px "Plus Jakarta Sans",sans-serif;min-height:44px;padding:8px 18px;border-radius:12px;border:0;background:var(--soft);color:var(--ink);cursor:pointer;transition:transform .08s,background .15s}
+/* Heading of a part of a form, and the small second line in tables, cards and catalogue entries */
+.ht{margin:16px 0 6px;font-weight:600}.lane p.ht{color:var(--ink)}
+.sub{display:block;font-size:12px;font-weight:400;line-height:1.35;color:var(--mut)}
+/* old debts below tonight's amount; may take two lines when the table gets narrow */
+.sub.alt{white-space:normal;color:var(--redInk)}
+button{font:600 16px "Plus Jakarta Sans",sans-serif;min-height:44px;padding:8px 18px;border-radius:12px;border:0;background:var(--chip);color:var(--ink);cursor:pointer;transition:transform .08s,background .15s}
 button:active{transform:scale(.97)}
 button:disabled{opacity:.45;cursor:default}
 button.red{background:var(--red);color:#fff;box-shadow:0 4px 14px rgba(227,6,19,.28)}
-button.red:hover:not(:disabled){background:#c80511}
+@media(hover:hover){button.red:hover:not(:disabled){background:#c80511}}
 button.ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--line)}
-button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid color-mix(in srgb,var(--red) 55%,transparent);outline-offset:2px}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid rgba(227,6,19,.55);outline-offset:2px}
 input,select{font:16px "Plus Jakarta Sans",sans-serif;min-height:48px;padding:10px 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--surf);color:var(--ink);width:100%}
+/* Drop-down lists get their own arrow (--chev) with some distance to the edge */
+select{appearance:none;-webkit-appearance:none;background-image:var(--chev);background-repeat:no-repeat;background-position:right 14px center;background-size:12px;padding-right:36px;text-overflow:ellipsis}
+input::-webkit-date-and-time-value{text-align:left}
 input:focus,select:focus{border-color:var(--red)}
 label{display:block;font-weight:600;font-size:14px;margin-bottom:6px;color:var(--mut)}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}
-/* Action rows (e.g. "Abend abschließen"/"wieder öffnen" + "Abend löschen"): the buttons share the width.
-   If they don't fit next to each other, each one takes a full line, so they are always lined up. */
-.acts{max-width:560px}.acts>button{flex:1 1 auto}
+/* Action rows (e.g. "Abend abschließen"/"wieder öffnen" + "Abend löschen"): on phones the buttons share the width.
+   If they don't fit next to each other, each one takes a full line, so they are always lined up.
+   .full (windows) = always one line over the full width. */
+.acts>button{flex:1 1 auto}.acts.full{flex-wrap:nowrap}
+@media(min-width:601px){.acts:not(.full)>button{flex:none}}
+/* Buttons of the game form: "Spiel speichern" on a line of its own on phones, the other two side by side below it.
+   On wider screens all in one line, "Verwerfen"/"Spiel löschen" at the right end, away from the others. */
+.facts{margin-top:14px}
+@media(max-width:600px){.facts>.red{flex:1 1 100%}.facts>.ghost{flex:1 1 0}}
+@media(min-width:601px){.facts>:nth-child(3){margin-left:auto}}
+/* Small button inside a card */
+.sb{min-height:40px;padding:4px 12px;font-size:14px}
 /* A text field with a button next to it: the field takes the free width, the button keeps its size
    and is exactly as tall as the field (inputs are 48px, buttons only 44px). */
 .ib{flex-wrap:nowrap;align-items:stretch}.ib>input{flex:1}.ib>button{flex:none}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px}
+/* Result fields: narrow, so two fit side by side on a phone */
+.grid.two{grid-template-columns:repeat(auto-fill,minmax(min(100%,130px),1fr))}
 .card,.list,.band:not(.lane)>.wrap>.scroll{background:var(--surf);border-radius:18px;padding:16px;margin-bottom:12px;box-shadow:var(--sh)}
 .card .card{box-shadow:none;background:var(--soft)}
 .card .scroll{margin-top:8px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
-.chip{border-radius:999px;background:var(--soft);color:var(--ink);font-weight:600;min-height:40px;padding:6px 16px}
-.chip.on{background:var(--red);color:#fff}
+.chip{border-radius:999px;color:var(--ink);font-weight:600;min-height:40px;padding:6px 16px;box-shadow:inset 0 0 0 1px var(--line)}
+.chip.on{background:var(--red);color:#fff;box-shadow:none}
+/* declined date */
+.chip.no{background:none;color:var(--mut);text-decoration:line-through}
+/* game in the catalogue: name with its Wertung below, ✕ at the right */
+.chip.kat{display:inline-flex;align-items:center;gap:12px;text-align:left;line-height:1.3;border-radius:14px;padding:8px 14px}
 table{width:100%;border-collapse:collapse}th,td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:left}
 tr:last-child td{border-bottom:0}
+/* second column = names: a very long one is split, so it can't push the last column (buttons) out of the card.
+   The minimum width keeps ordinary names in one piece. */
+td:nth-child(2):not(.n){overflow-wrap:anywhere;min-width:72px}
 th{font-size:13px;color:var(--mut);font-weight:600}td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .gos{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:10px}
 .gos .card{display:flex;align-items:center;gap:8px;margin:0;padding:12px 12px 12px 16px}
 .gos .nm{flex:1;font-weight:600;overflow-wrap:anywhere}.gos .ct{font-weight:800;font-size:26px;width:2ch;text-align:center;font-variant-numeric:tabular-nums}
-.gos button{width:44px;padding:0;font-size:22px;border-radius:50%}
+.gos button{width:44px;padding:0 0 3px;font-size:22px;line-height:1;border-radius:50%} /* 3px: optical centre of − and + */
 .gos button:not(.ghost){background:var(--redSoft);color:var(--redInk)}
 .pod{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px;margin-bottom:16px}
 .pod>div{border-radius:18px;padding:16px 18px;background:var(--surf);box-shadow:var(--sh);margin:0}
-.pod span:first-child{font-size:14px;font-weight:600;color:var(--mut)}
+.pod>div>span:first-child{display:block;font-size:14px;font-weight:600;color:var(--mut)}
 .pod b{display:block;font-weight:800;font-size:28px;letter-spacing:-.02em;overflow-wrap:anywhere}
 .pod .win{background:linear-gradient(135deg,#e30613,#b8040f);color:#fff;box-shadow:0 8px 24px rgba(227,6,19,.3)}
-.pod .win span:first-child{color:rgba(255,255,255,.85)}
+.pod .win>span{color:#fff!important}
+/* Records in the statistics: smaller cards; many names on one card in a smaller size */
+.rec{grid-template-columns:repeat(auto-fill,minmax(min(100%,136px),1fr));gap:10px}
+.rec>div{padding:12px 14px;font-size:14px}.rec b{font-size:20px}.rec b.many{font-size:16px;line-height:1.35}
+@media(min-width:900px){.rec{grid-template-columns:repeat(5,minmax(0,1fr))}}
 .warn{border-left:4px solid var(--red);padding:12px 16px;background:var(--redSoft);border-radius:12px;margin:10px 0}
 .tag{display:inline-block;font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px;background:var(--redSoft);color:var(--redInk);white-space:nowrap}
-.pod .win .tag{background:rgba(255,255,255,.2);color:#fff}
-.list{padding:4px 8px}
-.list a{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:14px 10px;border-bottom:1px solid var(--line);color:var(--ink);text-decoration:none;border-radius:10px}
-.list a:last-child{border-bottom:0}
-.list a:hover{background:var(--soft)}
+.list{padding:0;overflow:hidden}
+.list>*{display:flex;justify-content:space-between;align-items:center;gap:4px 12px;flex-wrap:wrap;padding:12px 16px;min-height:52px;color:var(--ink);text-decoration:none}
+.list>*+*{border-top:1px solid var(--line)}
+.list>*>:last-child{margin-left:auto;display:flex;gap:10px;align-items:center;text-align:right}
+@media(hover:hover){.list a:hover{background:var(--soft)}}
 .total{font-weight:800;font-size:clamp(28px,5vw,36px);color:var(--redTxt);letter-spacing:-.02em}
 .ok{color:var(--ok);font-weight:600}
 .scroll{overflow-x:auto}
 #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:24px;z-index:60;display:none;align-items:center;gap:12px;width:max-content;background:var(--toast);color:var(--toastInk);padding:8px 8px 8px 16px;border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.25);max-width:calc(100vw - 24px);font-size:15px}
+#toast>span:only-child{padding:8px 8px 8px 0}
 #toast button{flex:none;white-space:nowrap;background:transparent;color:var(--toastBtn);min-height:40px;padding:4px 10px;box-shadow:none}
-.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;margin-top:8px}.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+/* Chart in the statistics (see vStat): .plot = area of the lines, the numbers of the axis stand left of it,
+   i = dot at the end of a line, .xax = texts below. non-scaling-stroke: the stretched drawing keeps even lines. */
+.plot{position:relative;height:clamp(210px,34vw,320px);margin:10px 6px 0 38px}
+.plot svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.plot line{stroke:var(--line);vector-effect:non-scaling-stroke}
+.plot polyline{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.plot span{position:absolute;right:calc(100% + 8px);transform:translateY(-50%);font-size:12px;line-height:1;color:var(--mut);font-variant-numeric:tabular-nums}
+.plot i{position:absolute;left:100%;width:9px;height:9px;margin:-4.5px 0 0 -4.5px;border-radius:50%;box-shadow:0 0 0 2px var(--surf)}
+.xax{display:flex;justify-content:space-between;margin:8px 0 0 38px;font-size:12px;color:var(--mut)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;margin-top:12px}.legend svg{width:18px;height:10px;margin-right:6px;stroke-width:3}
+/* "Alle Werte": the names stay visible while the table is moved sideways */
+.band .wrap>.scroll.stick{padding-left:0}
+.stick th:first-child,.stick td:first-child{position:sticky;left:0;z-index:1;background:var(--surf);padding-left:16px;box-shadow:inset -1px 0 0 var(--line)}
+.stick th{padding-top:0;padding-bottom:0}.stick th button{min-height:44px;padding:0;font-size:13px;background:none;color:var(--mut);white-space:nowrap}
+.stick th[aria-sort] button{color:var(--redTxt)}
 .sfrow{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,.8fr) minmax(0,1.4fr) 44px;gap:8px;align-items:end;margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid var(--line)}.sfrow>button{width:44px;min-height:48px}
+/* .wd = only on wide screens, .nw = only on narrow ones (short column titles), .wb = own line on small iPhones */
+.nw{display:none}@media(max-width:600px){.wd{display:none}.nw{display:inline}}@media(max-width:389px){.wb{display:block}}
+/* Phones: the cards above the standings take less height (first place on top, the last two side by side) */
+@media(max-width:600px){.po{grid-template-columns:1fr 1fr;gap:10px}.po>.win,.po>:nth-child(2):last-child{grid-column:1/-1}.po>div{padding:12px 16px}.po b{font-size:22px}}
 /* Phones: tables get less space between columns, so the "offen"/"Löschen" buttons in the last column fit on screen */
-@media(max-width:600px){th,td{padding:10px 5px}th:first-child,td:first-child{padding-left:2px}th:last-child,td:last-child{padding-right:0}.hm{display:none}.sfrow{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) 44px}.sfrow>div:first-child{grid-column:1/-1}}
+@media(max-width:600px){th,td{padding:10px 4px}td .sb{padding:4px 10px}th:first-child,td:first-child{padding-left:2px}th:last-child,td:last-child{padding-right:0}.hm{display:none}.sfrow{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) 44px}.sfrow>div:first-child{grid-column:1/-1}}
 /* width:max-content: without it the toast, starting at the middle (left:50%), was squeezed to half the screen and the button stuck out */
 @media(max-width:700px){#toast{bottom:calc(84px + var(--navpad))}}
 /* While the undo bar is shown, add room at the end of the page so it never covers the last button */
@@ -164,21 +225,29 @@ body.toast-on main{padding-bottom:72px}
 /* Pay window ("Thomas bezahlt"): a sheet that slides up from the bottom, like in iPhone apps.
    --kb is the height of the on-screen keyboard (set by JavaScript), so the sheet sits above it
    while an own amount is typed. On wide screens it is a centred box at the bottom. */
-.pscrim{position:fixed;inset:0;background:var(--scrim);z-index:65}
+.pscrim{position:fixed;inset:0;background:var(--scrim);z-index:65;touch-action:none}
+/* Window in the middle of the screen (Auswerfen), above the keyboard while typing */
+.dlg{position:fixed;inset:0;z-index:50;background:var(--scrim);display:grid;place-items:center;padding:16px 16px calc(16px + var(--kb,0px))}
+.dlg>.card{width:100%;max-width:520px;max-height:100%;overflow:auto;overscroll-behavior:contain;margin:0}
 /* Rare penalties: dashed "+ Klingeln" chip, the list of entries below the counters, and the "Selten" switch in Einstellungen */
-.chip.rare{background:var(--redSoft);color:var(--redInk);outline:1.5px dashed var(--redInk);outline-offset:-1.5px}.chip.rare:disabled{opacity:1}
-.rlog{margin:0 0 12px;padding:4px 8px 4px 16px}.rlog>div{display:flex;align-items:center;gap:10px;min-height:48px}.rlog>div+div{border-top:1px solid var(--line)}.rlog b{flex:1;overflow-wrap:anywhere}.rlog span{white-space:nowrap;font-variant-numeric:tabular-nums}.rlog button{width:40px;min-height:40px;padding:0;font-size:18px}
+.chip.rare{background:var(--redSoft);color:var(--redInk);box-shadow:none;outline:1.5px dashed var(--redInk);outline-offset:-1.5px}.chip.rare:disabled{opacity:1}
+.rlog{margin:0 0 12px;padding:4px 8px 4px 16px}.rlog>div{display:flex;align-items:center;gap:10px;min-height:48px;padding:4px 0;line-height:1.35}.rlog>div+div{border-top:1px solid var(--line)}.rlog b{flex:1;overflow-wrap:anywhere}.rlog span{white-space:nowrap;font-variant-numeric:tabular-nums}.rlog button{width:40px;min-height:40px;padding:0;font-size:18px}
 .sftog{grid-column:1/-1;display:flex;align-items:center;gap:10px;font-weight:500;margin:0;cursor:pointer}.sftog input{width:22px;height:22px;min-height:0;accent-color:var(--red);flex:none}
-.sheet{position:fixed;left:0;right:0;bottom:var(--kb,0px);z-index:70;margin:0 auto;max-width:560px;max-height:calc(100% - var(--kb,0px) - 24px);overflow:auto;background:var(--surf);border-radius:22px 22px 0 0;padding:10px max(18px,env(safe-area-inset-right)) calc(18px + env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));box-shadow:0 -8px 30px rgba(0,0,0,.18)}
+.sheet{position:fixed;left:0;right:0;bottom:var(--kb,0px);z-index:70;margin:0 auto;max-width:560px;max-height:calc(100% - var(--kb,0px) - 24px);overflow:auto;overscroll-behavior:contain;background:var(--surf);border-radius:22px 22px 0 0;padding:10px max(18px,env(safe-area-inset-right)) 0 max(18px,env(safe-area-inset-left));box-shadow:0 -8px 30px rgba(0,0,0,.18)}
+/* The buttons of a sheet stay visible at its lower edge, also when the rest has to scroll (phone held sideways) */
+.sheet>.acts{position:sticky;bottom:0;background:var(--surf);padding:4px 0 calc(18px + env(safe-area-inset-bottom))}
 .sheet .grab{width:40px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 12px}
 /* Amount tiles: three per row, amount on top, "+0,60" (the extra) below */
 .amt{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .amt button{border-radius:14px;min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15;padding:6px 4px;font-variant-numeric:tabular-nums}
 .amt button small{font-size:12px;font-weight:600;color:var(--mut)}
 .amt button.on{background:var(--red);color:#fff;box-shadow:0 4px 14px rgba(227,6,19,.28)}
-.amt button.on small{color:rgba(255,255,255,.85)}
+.amt button.on small{color:#fff}
+/* Choice of a player on a phone held sideways: five per row, so everything fits without scrolling */
+@media(max-height:500px) and (min-width:560px){.amt.nms{grid-template-columns:repeat(5,minmax(0,1fr))}.amt.nms button{min-height:46px}}
 /* Green note "0,60 € gehen als Aufrundung in die Kasse" */
-.plus{background:color-mix(in srgb,var(--ok) 13%,transparent);color:var(--ok);border-radius:12px;padding:10px 14px;font-weight:600;font-size:15px;margin:12px 0}
+.plus{background:var(--soft);color:var(--ok);border-radius:12px;padding:10px 14px;font-weight:600;font-size:15px;margin:12px 0}
+@supports (color:color-mix(in srgb,red 50%,blue)){.plus{background:color-mix(in srgb,var(--ok) 13%,transparent)}}
 .plus.rest{background:var(--redSoft);color:var(--redInk)}
 /* Safe areas (iPhone notch, status bar and home indicator).
    env(safe-area-inset-*) is the room the phone needs at each edge; it is 0 in a normal browser tab
@@ -189,7 +258,7 @@ body.toast-on main{padding-bottom:72px}
    - --navpad: room under the icons of the bottom tab bar. Like native iOS apps, the labels sit just
      above the home indicator (inset minus 18px, at least 6px); the bar's background still runs to the edge. */
 :root{--navpad:max(6px,calc(env(safe-area-inset-bottom) - 18px))}
-header.band{padding-top:max(clamp(16px,3vw,28px),calc(env(safe-area-inset-top) + 6px))}
+header.band{padding-top:max(10px,calc(env(safe-area-inset-top) + 6px));padding-bottom:10px}
 .band{padding-left:max(4vw,16px,env(safe-area-inset-left));padding-right:max(4vw,16px,env(safe-area-inset-right))}
 @media(max-width:700px){
   body{padding-bottom:calc(76px + var(--navpad))}
@@ -197,41 +266,50 @@ header.band{padding-top:max(clamp(16px,3vw,28px),calc(env(safe-area-inset-top) +
   nav{position:fixed;left:0;right:0;bottom:0;margin:0;border-radius:0;background:var(--surf);border-top:1px solid var(--line);padding:6px max(8px,env(safe-area-inset-right)) var(--navpad) max(8px,env(safe-area-inset-left));justify-content:space-around;z-index:20}
   nav a{flex:1;flex-direction:column;gap:2px;font-size:12px;padding:6px 4px;justify-content:center}
   nav a svg{display:block}
-  nav a.on{box-shadow:none;background:var(--redSoft)}
+  nav a.on{box-shadow:none;background:var(--redSoft);color:var(--redInk)}
   .logo{width:44px;height:44px}
   table{font-size:14px}
 }
+/* Narrow phones (360px: many Android phones; 320px: iPhones with the larger "Display Zoom"): tables a little tighter */
+@media(max-width:374px){
+  table{font-size:13px}th{font-size:12px}th.n{white-space:normal}th,td{padding-left:3px;padding-right:3px}
+  td:nth-child(2):not(.n){min-width:60px}td .sb{padding:4px 8px}td .tag{padding:3px 6px}
+  .card,.band:not(.lane)>.wrap>.scroll{padding-left:12px;padding-right:12px}
+}
+@media(max-width:339px){th,td{padding-left:2px;padding-right:2px}td .tag{padding:3px 4px;font-size:11px}}
+/* Phone held sideways: the header stays in view, so it is kept as low as possible */
+@media(max-height:500px) and (min-width:560px){header.band{padding-top:max(5px,env(safe-area-inset-top));padding-bottom:5px}.logo{width:36px;height:36px;padding:2px}.brand small{display:none}}
+/* The three middle parts of an evening (.cols): c-st = Zwischenstand, c-sf = Strafen, c-sp = Spiele. One below the other: */
+.cols>.c-sf,.cols>.c-sp{padding-top:0}
 /* WIDE LANDSCAPE (iPad held sideways, laptop): only when the screen is wider than tall AND at least
    1000px wide. Phones held sideways stay below 1000px, so phones and iPad upright are unchanged.
-   - All pages use more of the width (1280px instead of 960px) and the header is a bit lower.
-   - Page of a running evening (body.pg-abend, set in render()): two columns.
+   - All pages use more of the width (1280px instead of 960px).
+   - Page of an evening: .cols becomes two columns.
        left  = Strafen (penalty counters), stays in place while the right side scrolls
        right = Zwischenstand on top, the games below
-     The top part (date, players) and the bottom part (close evening, add players) keep the full width.
-     The sections have no own classes, so they are picked by position: in <main> the 2nd <section> is
-     Zwischenstand, the one containing .gos is Strafen, the 2nd from the end is the games list.
-     Evenings without penalties: Zwischenstand moves to the left column instead. */
+     The top part (date, players) and the bottom part (close evening, add players) are outside of .cols and keep the
+     full width. The left column must not reach beyond .cols: it once covered the button "Abend abschließen".
+     Evenings without penalties (.nosf): Zwischenstand moves to the left column instead.
+   --hh = height of the header (logo 52px + line 1px + 10px below + the padding above), so the left column starts right below it.
+   --vh = height of the visible page (dvh takes the bars of the browser into account; older iPads only know vh). */
+:root{--vh:100vh}@supports (height:100dvh){:root{--vh:100dvh}}
 @media (orientation:landscape) and (min-width:1000px){
-  :root{--hh:78px}
+  :root{--hh:calc(63px + max(10px,env(safe-area-inset-top) + 6px))}
   .wrap{max-width:1280px}
-  header.band{padding-top:max(12px,calc(env(safe-area-inset-top) + 6px));padding-bottom:12px}
-  body.pg-abend #app{display:grid;grid-template-columns:minmax(360px,5fr) minmax(0,7fr);align-items:start;max-width:calc(1280px + 8vw);margin:0 auto}
-  body.pg-abend #app>*{grid-column:1/-1}
-  body.pg-abend #app>section:not(.lane){padding-top:clamp(16px,3vw,28px)!important}
-  body.pg-abend #app>section:not(.lane) .wrap{max-width:none}
-  /* right column: Zwischenstand (row 2) and games (row 3) */
-  body.pg-abend #app>section:nth-of-type(2),body.pg-abend #app>section:nth-last-of-type(2){grid-column:2;padding-left:10px}
-  body.pg-abend #app>section:nth-last-of-type(2){grid-row:3}
-  body.pg-abend #app:not(:has(.gos))>section:nth-last-of-type(2){grid-row:2/span 2}
-  /* left column: penalties, spanning both rows and "sticky" below the header with its own scrolling */
-  body.pg-abend #app>section:has(.gos),body.pg-abend #app:not(:has(.gos))>section:nth-of-type(2){grid-column:1;grid-row:2/span 2;padding-right:10px;position:sticky;top:var(--hh);max-height:calc(100vh - var(--hh));overflow:auto}
-  body.pg-abend #app>section:last-of-type{grid-row:4}
-  /* counters one under the other in the narrower left column, a little lower than on phones,
-     so 8 players fit on the screen */
-  body.pg-abend .gos{grid-template-columns:minmax(0,1fr);gap:8px}
-  body.pg-abend .gos .card{padding:6px 8px 6px 16px}
+  .cols{display:grid;grid-template-columns:minmax(360px,5fr) minmax(0,7fr);grid-template-rows:auto 1fr;align-items:start;max-width:calc(1280px + 8vw);margin:0 auto}
+  .cols>.band{padding-top:clamp(16px,3vw,28px)}
+  .cols .wrap{max-width:none}
+  .cols>.c-st,.cols>.c-sp{grid-column:2;padding-left:10px}
+  .cols>.c-st{grid-row:1}.cols>.c-sp{grid-row:2}.cols.nosf>.c-sp{grid-row:1/span 2}
+  .cols>.c-sf,.cols.nosf>.c-st{grid-column:1;grid-row:1/span 2;padding-left:max(4vw,16px,env(safe-area-inset-left));padding-right:10px;position:sticky;top:var(--hh);max-height:calc(var(--vh) - var(--hh));overflow:auto}
+  /* counters one under the other in the narrower left column, a little lower than on phones, so more players fit on
+     the screen; the chips are a little smaller, so all four stand in one line */
+  .c-sf .gos{grid-template-columns:minmax(0,1fr);gap:8px}
+  .c-sf .gos .card{padding:5px 8px 5px 16px}
+  .c-sf .chips{gap:6px}.c-sf .chip{padding:6px 10px;font-size:14px}
+  .c-sf .rlog>div{min-height:44px}
   /* winner / second last / last side by side in one row */
-  body.pg-abend .pod{grid-template-columns:repeat(auto-fit,minmax(0,1fr))}
+  .po{grid-template-columns:repeat(auto-fit,minmax(0,1fr))}
 }
 </style>
 <!-- Visible part starts here: header with logo and the four menu items.
@@ -267,6 +345,7 @@ const {firebaseConfig}=C;
 //    neu     = the evening currently being created (otherwise null)
 //    draft   = the game currently being entered (otherwise null)
 //    armed   = remembers that "Löschen" was tapped once (confirm step)
+//    tAll    = show all planned dates, not just the next four
 //    pay     = the open "bezahlt" window: {n: player, ids: evening ids, sel: chosen cents,
 //              own: text typed as own amount}, otherwise null (see section "Paying")
 // ---------------------------------------------------------------------
@@ -277,9 +356,10 @@ const app=document.getElementById('app');
 // selten = rare penalty (e.g. Klingeln, Pudel): no counter list on the evening page, only a "+ Name" button
 // that opens a small window to pick the player (see vRare). Counting and paying work exactly like other penalties.
 const DEF_STRAFEN=[{id:'gossen',name:'Gosse',cent:10,wer:'werfer'},{id:'kreis',name:'Offener Kreis',cent:5,wer:'andere'},{id:'klingeln',name:'Klingeln',cent:50,wer:'werfer',selten:true},{id:'pudel',name:'Pudel',cent:10,wer:'werfer',selten:true}];
-let kasse={},termine={},curStrafe=null,undoInfo=null,undoTmr=null,strafEdit=null,strafBase='',tOpen=false,flash='',draftErr='',pay=null,rare=null;
+let kasse={},termine={},curStrafe=null,undoInfo=null,undoTmr=null,strafEdit=null,strafBase='',tOpen=false,tAll=false,flash='',draftErr='',pay=null,rare=null;
 let closedNote=false; // show "evening was closed on another phone" (see closedStop)
 let katAsk=null; // question "add this game to the catalogue?" (see katFrage)
+let drawnAt=0; // when teams were last drawn on this phone (see action tgr)
 let db=null,abende={},cfg={cv:20,cg:10,ck:5,ungerade:'ab',stamm:[],strafen:DEF_STRAFEN.map(x=>({...x})),katalog:[]},loaded=false,err='',neu=null,draft=null,armed='',closing=false,closeErr='',statSort='gossen',statJahr='alle';
 // ---------------------------------------------------------------------
 // 3) SMALL HELPERS
@@ -288,7 +368,6 @@ let db=null,abende={},cfg={cv:20,cg:10,ck:5,ungerade:'ab',stamm:[],strafen:DEF_S
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // eur: 150 (cents) -> "1,50 €"
 const eur=c=>(c/100).toLocaleString('de-DE',{style:'currency',currency:'EUR'});
-// num: input "2,5" -> number 2.5 (empty -> null)
 // num: reads a typed number the German way. '1,5' and '1.5' -> 1.5; '1.000,50' -> 1000.5
 // (the LAST dot or comma is the decimal mark, earlier ones are thousands separators).
 // Thousands separators must group 3 digits. Anything that is not a clean number ('12abc', '1,5,5', '') gives null = "invalid / empty",
@@ -297,10 +376,16 @@ const num=v=>{if(v===''||v==null)return null;if(typeof v==='number')return isFin
   let s=String(v).trim().replace(/\s/g,'');const neg=/^[-−]/.test(s);if(neg)s=s.slice(1);
   const l=Math.max(s.lastIndexOf('.'),s.lastIndexOf(','));if(l>=0){const w=s.slice(0,l);if(/[.,]/.test(w)&&!/^\d{1,3}([.,]\d{3})+$/.test(w))return null;s=w.replace(/[.,]/g,'')+'.'+s.slice(l+1)}
   if(!/^(\d+(\.\d*)?|\.\d+)$/.test(s))return null;const n=parseFloat(s);return neg?-n:n};
+// money: an amount in euros as typed -> cents, or null if it isn't a clear amount above 0.
+// In money a dot before exactly three digits is a thousands separator: "1.200" = 1200 € (num() would read 1,20 €).
+// Any other third decimal ("1,200") is unclear, so it is refused instead of guessed.
+const money=v=>{const s=String(v??'').replace(/[\s€]/g,''),k=/^[1-9]\d{0,2}(\.\d{3})+$/.test(s);if(!k&&/[.,]\d{3,}$/.test(s))return null;
+  const n=k?+s.replace(/\./g,''):num(s),c=n==null?0:Math.round(n*100);return c>0?c:null};
+// plural: number with the right word, e.g. plural(1,'Spiel','Spiele') -> "1 Spiel"
+const plural=(n,one,many)=>n+' '+(n===1?one:many);
 // today: today's date as "2026-12-10" (the format we store)
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
-// fdat: "2026-12-10" -> "10.12.2026" (the format we display)
-// fdat: '2026-12-18' -> '18.12.2026'. Anything that is not a clean date (e.g. text written straight
+// fdat: '2026-12-18' -> '18.12.2026' (the format we display). Anything that is not a clean date (e.g. text written straight
 // into the database) is shown escaped, so it can never turn into HTML or code on the page.
 const fdat=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s??''));return m?m[3]+'.'+m[2]+'.'+m[1]:esc(s)};
 // lossCount: how many of m players lose (bottom half).
@@ -309,6 +394,7 @@ const lossCount=(m,u)=>u==='auf'?Math.ceil(m/2):Math.floor(m/2);
 // centOf: reads an amount typed in whole cents ("50" -> 50). Anything else gives null, e.g. "0,50"
 // (would have become 1 cent) or an empty field (would have become 0).
 const centOf=v=>/^\d+$/.test(String(v??'').trim())?parseInt(v,10):null;
+const SAVED='Gespeichert. Gilt für neue Abende.'; // after changing amounts or penalties
 const CENT_HINT='Bitte ganze Cent eintragen, zum Beispiel 50 für 0,50 €.';
 // newId: id for a new evening, game, cash entry or date. Time in base 36 plus a random part,
 // so two phones saving something in the very same millisecond can't overwrite each other.
@@ -348,9 +434,12 @@ function rank(names,vals,stich,hoch,zs){
   const m=out.length;out.forEach(o=>o.punkte=m-o.rank+1);
   return out;
 }
-// Typed name -> spelling from the club player list if it matches ignoring upper/lower case and spaces
-// ("tobias " -> "Tobias"), so a club player typed by hand is not counted as a guest.
-const stammName=v=>{const t=String(v).trim();return cfg.stamm.find(n=>n.trim().toLowerCase()===t.toLowerCase())||t};
+// Typed name -> spelling already in use, ignoring upper/lower case and extra spaces: first from the club player
+// list ("tobias " -> "Tobias", so a club player typed by hand is not counted as a guest), then from guests of
+// earlier evenings ("udo" -> "Udo", so the Kasse doesn't treat him as two people).
+// cleanName: without spaces at the ends and double spaces. sameName(list,v): the entry of the list that is the same name.
+const cleanName=n=>String(n??'').trim().replace(/\s+/g,' '),nameKey=n=>cleanName(n).toLowerCase(),sameName=(l,v)=>l.find(n=>nameKey(n)===nameKey(v));
+const stammName=v=>sameName(cfg.stamm,v)||sameName(Object.values(abende).flatMap(a=>a.gaeste||[]),v)||cleanName(v);
 const tName=i=>'Team '+(i+1);
 const fp=x=>String(Math.round(x*10)/10).replace('.',',');
 // Team game: each team takes a block of places. Every member gets the points of the best place in that block
@@ -460,18 +549,40 @@ function startOrder(spieler,datum){
 // ---------------------------------------------------------------------
 // 5) SAVING TO THE DATABASE
 // ---------------------------------------------------------------------
+// errTxt: error of the database in plain German; unknown errors are shown as they come.
+const errTxt=e=>({'permission-denied':'Keine Berechtigung. Bitte in den Einstellungen abmelden und neu anmelden.','not-found':'Der Eintrag wurde inzwischen gelöscht.',unavailable:'Keine Verbindung zur Datenbank.'})[e&&e.code]||(e&&e.message)||String(e);
 const queue=[];let busy=false;
 function persist(path,data){queue.push([path,data]);run()}
 async function run(){if(busy||!queue.length)return;busy=true;const[p,d]=queue.shift();
-  try{if(db){if(d===null)await db.doc(p).delete();else await db.doc(p).set(d)}err=''}catch(e){err='Speichern fehlgeschlagen: '+(e&&e.message||e)}
+  try{if(db){if(d===null)await db.doc(p).delete();else await db.doc(p).set(d)}err=''}catch(e){err='Speichern fehlgeschlagen: '+errTxt(e)}
   busy=false;if(err)render();run()}
 // Is the cursor in a result or Auswerfen field? Then updates from other phones don't redraw the page.
 function typingValue(){const e=document.activeElement,d=e?.dataset;return!!d&&e.tagName==='INPUT'&&['w','z','s','tw','ts','as'].some(k=>d[k]!=null)}
+// Changes from other phones redraw the page through renderLater(). It waits while redrawing would disturb:
+//  - a finger is on the screen (the button under it would be replaced and the tap lost),
+//  - a drop-down list or date picker is open (it would close),
+//  - a result is being typed (typingValue), or a key was pressed in another field less than 2 seconds ago,
+//  - the password field of the login page is filled (keep() doesn't restore passwords).
+// The waiting change (late) is drawn as soon as that is over. What is typed or tapped here redraws at once as always.
+let late=false,lateT=null,finger=false,fingerT=null,picker=null,pickerAt=0,keyAt=0;
+const isPicker=e=>!!e&&(e.tagName==='SELECT'||(e.tagName==='INPUT'&&/^(date|time)$/.test(e.type)));
+function inUse(){const e=document.activeElement;return finger||typingValue()||!!document.getElementById('pw')?.value||(!!picker&&picker===e&&picker.isConnected&&Date.now()-pickerAt<60000)||(!!e&&e.tagName==='INPUT'&&app.contains(e)&&Date.now()-keyAt<2000)}
+function renderLater(){clearTimeout(lateT);if(!inUse()){render();return}late=true;lateT=setTimeout(()=>{if(late)renderLater()},2000)}
+const lateSoon=ms=>setTimeout(()=>{if(late)renderLater()},ms);
+const fingerUp=()=>{clearTimeout(fingerT);finger=false;lateSoon(80)}; // 80 ms: the click event comes first
+addEventListener('pointerdown',e=>{finger=true;clearTimeout(fingerT);fingerT=setTimeout(fingerUp,1500);if(isPicker(e.target)){picker=e.target;pickerAt=Date.now()}},true);
+addEventListener('pointerup',fingerUp,true);addEventListener('pointercancel',fingerUp,true);
+addEventListener('keydown',()=>{keyAt=Date.now()},true);
+addEventListener('focusin',e=>{if(isPicker(e.target)){picker=e.target;pickerAt=Date.now()}});
+addEventListener('focusout',()=>lateSoon(250));
+// A list closes when an entry is chosen; a date picker can stay open (iPhone), so it only counts as used again.
+addEventListener('change',e=>{if(e.target.tagName==='SELECT'){picker=null;lateSoon(250)}else if(e.target===picker)pickerAt=Date.now()},true);
 // Only changed fields are saved, so several phones typing at once don't overwrite each other
 const FP=(...p)=>new F.FieldPath(...p);
-let tmr=null,pend={},pendId=null,cfgExists=false;
+// rawAb = the evenings as they are in the database (last snapshot), to put a deleted one back unchanged
+let tmr=null,pend={},pendId=null,cfgExists=false,rawAb={};
 // Tie-break values are collected and saved after a 0.6 s typing pause.
-function flushStich(){clearTimeout(tmr);tmr=null;const pr=[];for(const k in pend)pr.push(FP('schlussStich',k),pend[k]);pend={};if(db&&pr.length)db.doc('abende/'+pendId).update(...pr)}
+function flushStich(){clearTimeout(tmr);tmr=null;const pr=[];for(const k in pend)pr.push(FP('schlussStich',k),pend[k]);pend={};if(db&&pr.length&&abende[pendId])db.doc('abende/'+pendId).update(...pr)}
 function saveLater(a,nm,v){abende[a.id]=a;pend[nm]=v;pendId=a.id;clearTimeout(tmr);tmr=setTimeout(flushStich,600)}
 // Firestore cannot store a list inside a list, so a team game's teams [[..],[..]] are saved
 // as a numbered map {0:[..],1:[..]} (gameToDb) and turned back into a list when loaded (gameFromDb).
@@ -481,12 +592,25 @@ const gameFromDb=g=>{if(g&&g.teams&&!Array.isArray(g.teams))g.teams=Object.keys(
 function upd(a,local,...pairs){flushStich();abende[a.id]=local;if(db)db.doc('abende/'+a.id).update(...pairs)}
 // cfgMerge: save settings (only the parts passed in).
 function cfgMerge(d){if(db)db.doc('config/app').merge(d)}
-// The small bar at the bottom with "Rückgängig" (undo) after the last action.
+// The small bar at the bottom: "Rückgängig" (undo) after the last action, or just a message (note).
+// undoInfo = {label, run: takes the action back, ok: still possible? (missing = always)}.
 const toast=document.createElement('div');toast.id='toast';toast.setAttribute('role','status');document.body.appendChild(toast);
-function showToast(){toast.innerHTML=`<span>${esc(undoInfo.label)}</span><button data-act="undo">Rückgängig</button>`;toast.style.display='flex';document.body.classList.add('toast-on');clearTimeout(undoTmr);undoTmr=setTimeout(()=>{hideToast();undoInfo=null},9000)}
+function showBar(html,ms){toast.innerHTML=html;toast.style.display='flex';document.body.classList.add('toast-on');clearTimeout(undoTmr);undoTmr=setTimeout(()=>{hideToast();undoInfo=null},ms)}
+function showToast(){showBar(`<span>${esc(undoInfo.label)}</span><button data-act="undo">Rückgängig</button>`,9000)}
 function hideToast(){toast.style.display='none';document.body.classList.remove('toast-on')}
-// doUpd: like upd, but remembers how to undo it.
-function doUpd(a,local,label,pairs,inv){undoInfo={id:a.id,prev:a,inv,label};upd(a,local,...pairs);showToast()}
+function note(t){undoInfo=null;showBar(`<span>${esc(t)}</span>`,5000)}
+// doUpd: like upd, but remembers how to undo it. Undo is only possible while the evening still exists and nobody
+// closed or reopened it since; free = also allowed then (payments may change on a closed evening).
+function doUpd(a,local,label,pairs,inv,free){undoInfo={label,ok:()=>{const x=abende[a.id];return!!x&&(free||!!x.abgeschlossen===!!local.abgeschlossen)},
+  run:()=>upd(abende[a.id],a,...(typeof inv==='function'?inv():inv))};upd(a,local,...pairs);showToast()}
+// undoDoc: undo for a deleted document (evening, cash entry, date): writes it back exactly as it was in the database.
+function undoDoc(label,path,data,local){undoInfo={label,run:()=>{local();if(db&&data)db.doc(path).set(data)}};showToast()}
+// draftUndo: change the game form (fn), with undo as long as the same form is open. For steps that throw away
+// something: a new draw of the teams, or results cleared because the Wertung was switched.
+function draftUndo(label,fn){const old=JSON.stringify(draft),key=draft.oid||draft.id;fn();
+  undoInfo={label,ok:()=>!!draft&&(draft.oid||draft.id)===key,run:()=>{draft=JSON.parse(old)}};showToast()}
+// Has anything been entered in game d (results or places)?
+const hasRes=d=>[d.werte,d.twerte].some(o=>Object.values(o||{}).some(v=>v!=null&&v!==''));
 // Export: download a file (CSV for Excel, JSON as a backup).
 function dl(name,data,type){const blob=new Blob([data],{type});const u=URL.createObjectURL(blob);const l=document.createElement('a');l.href=u;l.download=name;document.body.appendChild(l);l.click();setTimeout(()=>{URL.revokeObjectURL(u);l.remove()},1500)}
 // csv: builds a CSV file for Excel/Numbers (';' separated). A text cell starting with = + - @ would be
@@ -504,39 +628,56 @@ function kasseCalc(){const offen={};let ein=0,auf=0;
   Object.values(abende).filter(a=>a.abgeschlossen).forEach(a=>{const{t}=abendRes(a);a.spieler.forEach(n=>{const b=t[n].betrag,p=paidOf(a,n,b);ein+=p;if(p>b)auf+=p-b;if(b-p>0){const o=offen[n]??={sum:0,ab:[],gast:true};o.sum+=b-p;o.ab.push(a.id);if(!isG(a,n))o.gast=false}})});
   const buch=Object.values(kasse).sort((x,y)=>(y.datum+y.id).localeCompare(x.datum+x.id));const bsum=buch.reduce((u,k)=>u+(k.cent||0),0);
   return{offen,ein,auf,buch,bsum,stand:ein+bsum}}
+// The cards above the standings (also used for the shared text): who is in front and who are the last two.
+// Players who are level are named together instead of picking one of them.
+// r = ranking from abendRes, ro = evening closed. Returns [{l: label, o: entries of r, win}].
+function podCards(r,ro){const n=r.length;if(!n)return[];const at=k=>r.filter(o=>o.rank===k),c=[{l:ro?'Sieger':'In Führung',o:at(1),win:true}];
+  if(c[0].o.length===n)return c;const L=at(r[n-1].rank);
+  if(L.length>1)return[...c,{l:'Letzte',o:L}];
+  if(r[n-2].rank>1){const V=at(r[n-2].rank);c.push({l:V.length>1?'Vorletzte':'Vorletzter',o:V})}
+  return[...c,{l:'Letzter',o:L}]}
 // Text with the evening's result for WhatsApp etc.
-function shareText(a){const{t,r}=abendRes(a),n=r.length,L=[`🎳 Yogi-Bären – Kegelabend vom ${fdat(a.datum)}`,''];
-  if(n){L.push(`🏆 Sieger: ${r[0].name} (${fp(t[r[0].name].punkte)} Punkte)`);if(n>2)L.push(`Vorletzter: ${r[n-2].name}`);if(n>1)L.push(`Letzter: ${r[n-1].name}`)}
+function shareText(a){const{t,r}=abendRes(a),L=[`🎳 Yogi-Bären – Kegelabend vom ${fdat(a.datum)}${a.abgeschlossen?'':' (Zwischenstand)'}`,''];
+  podCards(r,a.abgeschlossen).forEach(c=>L.push(`${c.win?'🏆 ':''}${c.l}: ${c.o.map(o=>o.name).join(', ')}${c.win?` (${plural(t[c.o[0].name].punkte,'Punkt','Punkte')})`:''}`));
   L.push('','💶 Abrechnung:');r.forEach(o=>L.push(`${o.rank}. ${o.name}${isG(a,o.name)?' (Gast)':''}: ${eur(t[o.name].betrag)}${t[o.name].betrag&&paidOf(a,o.name,t[o.name].betrag)>=t[o.name].betrag?' ✅':''}`));
   L.push(`Zusammen: ${eur(r.reduce((u,o)=>u+t[o.name].betrag,0))}`);
   const S=strafenOf(a),st=S.map(q=>{const w=a.spieler.filter(nm=>t[nm].z[q.id]>0).sort((x,y)=>t[y].z[q.id]-t[x].z[q.id]);const tot=w.reduce((u,nm)=>u+t[nm].z[q.id],0);return tot?`${q.name}: ${tot} (${w.map(nm=>nm+' '+t[nm].z[q.id]).join(', ')})`:''}).filter(Boolean);
   if(st.length)L.push('','📋 Strafen:',...st);
-  L.push('',`${(a.spiele||[]).length} Spiele gespielt`);return L.join('\n')}
+  L.push('',`${plural((a.spiele||[]).length,'Spiel','Spiele')} gespielt`);return L.join('\n')}
 // Add a new player to the fixed player list.
 function addStamm(nm){if(!cfg.stamm.includes(nm)){cfg.stamm=[...cfg.stamm,nm];cfgMerge({stamm:cfgExists?F.arrayUnion(nm):cfg.stamm})}}
+// Add / remove one catalogue game. Only that entry is sent, so two phones changing the catalogue at the same time
+// don't overwrite each other.
+function addKat(k){cfg.katalog=[...cfg.katalog,k];cfgMerge({katalog:cfgExists?F.arrayUnion(k):cfg.katalog})}
+function delKat(id){const k=cfg.katalog.find(x=>x.id===id);if(!k)return;cfg.katalog=cfg.katalog.filter(x=>x.id!==id);cfgMerge({katalog:cfgExists?F.arrayRemove(k):cfg.katalog})}
 
 // Unsaved games ("open games") survive closing the app and are shared with all phones.
 // Clubs often tap "Spiel eintragen" only to draw the teams, play, and enter the result later.
 // Two places keep such a game until it is saved:
-//  a) this phone's storage (localStorage 'kegel-draft' = {aid: evening id, d: draft, sh: shared yet?}),
+//  a) this phone's storage (localStorage 'kegel-draft' = {aid: evening id, d: draft, sh: shared yet?, b: base (lastShared)}),
 //     so the form comes back exactly as it was after the app was closed or reloaded;
 //  b) for NEW games, the evening in the database: abende/{id}.offen = {oid: draft} (teams as a map,
 //     see gameToDb). Every phone shows these "Offene Spiele" with "Weiter" (open the form) and
 //     "Verwerfen" (throw away for everyone). Saving the game uses oid as game id and removes it from
 //     offen, so two phones saving the same open game can't create it twice.
-// Editing an existing game ("Bearbeiten") is kept only on this phone (a).
+// Editing an existing game ("Bearbeiten") is kept only on this phone (a). If another phone saves the same game
+// meanwhile, its changes are merged into the form too: a form that was left open for an hour would otherwise bring
+// the old results back when it is saved.
 const DRAFT_KEY='kegel-draft';
-// lastShared[oid] = the draft as last written to / read from the database (canonical JSON);
+// Several phones can fill in the same open game at the same time (everybody types the own result). So only the changed
+// parts are written (sharePairs), and changes from other phones are merged into the form (draftMerge).
+// lastShared[oid] = the last version of the open game that the form and the database had in common (canonical JSON):
+// whatever differs from it was changed since, on this phone or on another one (Bearbeiten: the same with the game's id);
 // seenShared = open games that really came back from the database at least once. Only for those does
 // "not in offen any more" mean that another phone saved or threw the game away. (Right after sharing, an older
 // update can still arrive without the new game; it must not close the form.)
-// sharedAt = when this phone last wrote its open game: for 2 seconds, older versions arriving late are ignored,
+// sharedAt = when this phone last wrote its open game: for 1 second, older versions arriving late are ignored,
 // so they can't undo what was just typed.
 let sharedAt=0,lateTmr=null;const lastShared={},seenShared=new Set();let shareTmr=null,sharePend=null;
 // JSON with sorted keys, so two copies of the same draft compare equal.
 const canon=v=>JSON.stringify(v,(k,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.fromEntries(Object.keys(x).sort().map(q=>[q,x[q]])):x);
 function draftLoad(){try{const s=JSON.parse(localStorage.getItem(DRAFT_KEY)||'null');return s&&s.aid&&s.d?s:null}catch(e){return null}}
-function draftStore(a){try{if(draft&&a)localStorage.setItem(DRAFT_KEY,JSON.stringify({aid:a.id,d:draft,sh:!!(draft.oid&&seenShared.has(draft.oid))}))}catch(e){}}
+function draftStore(a){try{if(draft&&a)localStorage.setItem(DRAFT_KEY,JSON.stringify({aid:a.id,d:draft,sh:!!(draft.oid&&seenShared.has(draft.oid)),b:lastShared[draft.oid||draft.id]}))}catch(e){}}
 function draftForget(){try{localStorage.removeItem(DRAFT_KEY)}catch(e){}}
 // The stored draft is still usable if its evening exists and is not closed, and:
 //  - when an existing game was being edited, that game still exists;
@@ -544,44 +685,93 @@ function draftForget(){try{localStorage.removeItem(DRAFT_KEY)}catch(e){}}
 //    shared it is still in offen (otherwise another phone saved or threw it away).
 function draftValid(a,s){if(!a||!s||s.aid!==a.id||a.abgeschlossen)return false;const d=s.d,sp=a.spiele||[];
   if(d.id)return sp.some(g=>g.id===d.id);
-  if(d.oid){if(sp.some(g=>g.id===d.oid))return false;if(s.sh&&!(a.offen||{})[d.oid])return false}
+  if(d.oid){if(sp.some(g=>g.id===d.oid))return false;if(s.sh&&!openIn(a,d.oid))return false}
   return true}
+// Open game oid of evening a as stored in the database. A phone that typed into it in the very moment another one
+// threw it away can leave a piece without oid behind; that doesn't count.
+const openIn=(a,oid)=>{const o=(a.offen||{})[oid];return o&&o.oid?o:null};
 // Copy of an open game from the database, made ready for the form.
 function fromOffen(a,o){const d=JSON.parse(JSON.stringify(o));d.werte??={};d.stich??={};
   if(d.typ==='team'){d.twerte??={};d.tstich??={}}fixTeams(a,d);return d}
+// Copy of a saved game, made ready for the form ("Bearbeiten"). An individual game has no teams: for the case that somebody
+// switches to "Teamspiel", those of l are used, or new ones are drawn.
+function forEdit(a,g,l){const d=JSON.parse(JSON.stringify(g));d.werte??={};d.stich??={};d.twerte??={};d.tstich??={};d.gr??=l?l.gr:'2t';d.teams??=l?l.teams:makeTeams(a.spieler,d.gr);return d}
 // Players taken out of the evening in the meantime ("Doch nicht da?") leave their team.
-function fixTeams(a,d){if(Array.isArray(d.teams))d.teams=d.teams.map(t=>t.filter(nm=>a.spieler.includes(nm)))}
-// draftSync (called while drawing the evening page):
+const here=(a,t)=>t.filter(nm=>a.spieler.includes(nm));
+function fixTeams(a,d){if(Array.isArray(d.teams))d.teams=d.teams.map(t=>here(a,t))}
+// The parts of an open game that belong together (a change of teams or Wertung makes the results invalid),
+// and the parts that hold one entry per player or team.
+const G_BASE=['typ','modus','gr','teams'],G_RES=['werte','stich','twerte','tstich'];
+const same=(x,y)=>canon(x??null)===canon(y??null),otherBase=(x,y)=>G_BASE.some(k=>!same(x[k],y[k]));
+// draftMerge: b = last common version, l = the form on this phone, r = the version in the database. Result: what was changed
+// here stays, everything else comes from r. fill = true: only fill what was and is empty here.
+function draftMerge(b,l,r,fill){
+  if(!fill&&otherBase(b,r))return r; // new teams or another Wertung on the other phone
+  if(otherBase(l,r))return l;        // the same on this phone
+  const out={...l},none=x=>x==null||x==='';
+  const take=(o,k,bv,rv)=>{if(fill?none(o[k])&&none(bv):same(bv,o[k])){if(rv===undefined)delete o[k];else o[k]=rv}};
+  new Set([...Object.keys(l),...Object.keys(r)]).forEach(k=>{
+    // Places depend on each other, so they are only taken over as a whole. Results: one by one.
+    if(G_RES.includes(k)&&l.modus!=='platz'){out[k]={...(l[k]||{})};new Set([...Object.keys(out[k]),...Object.keys(r[k]||{})]).forEach(n=>take(out[k],n,b[k]?.[n],r[k]?.[n]))}
+    else if(!fill)take(out,k,b[k],r[k])});
+  return out}
+// sharePairs: field/value pairs for update() that bring open game d into the database.
+// b = last common version: only what differs from it is written (without b: everything).
+function sharePairs(b,d){const f=(...p)=>FP('offen',d.oid,...p),v=x=>x===undefined?F.deleteField():x,x=gameToDb(d),pr=[];if(!b)return[f(),x];
+  const whole=d.modus==='platz'||otherBase(b,d);
+  new Set([...Object.keys(b),...Object.keys(d)]).forEach(k=>{if(same(b[k],d[k]))return;
+    if(whole||!G_RES.includes(k))pr.push(f(k),v(x[k]));
+    else new Set([...Object.keys(b[k]||{}),...Object.keys(d[k]||{})]).forEach(n=>{if(!same(b[k]?.[n],d[k]?.[n]))pr.push(f(k,n),v(d[k]?.[n]))})});
+  return pr}
+// draftSync (called while drawing the evening page and before a game is saved):
 //  1. bring back the draft stored on this phone,
-//  2. for an open game: take over changes another phone made (only if nothing here is unsaved),
-//     or close the form if another phone saved or threw the game away.
-function draftSync(a){if(!a)return;
+//  2. take over changes another phone made to the same game (see draftMerge),
+//     or close the form if another phone saved (open game), deleted or threw it away.
+// now = true: about to save, so don't wait for a version that may arrive late (see sharedAt), only fill empty fields then.
+function draftSync(a,now){if(!a)return;
   if(a.abgeschlossen&&(draft||rare))closedStop();
-  if(!draft){const s=draftLoad();if(s&&s.aid===a.id){if(draftValid(a,s)){draft=s.d;draft.werte??={};draft.stich??={};fixTeams(a,draft);if(s.sh&&draft.oid){seenShared.add(draft.oid);lastShared[draft.oid]??=canon((a.offen||{})[draft.oid])}}else draftForget()}}
-  if(!draft||!draft.oid)return;const oid=draft.oid,o=(a.offen||{})[oid];
-  if(!o){if(seenShared.has(oid)&&!(sharePend&&sharePend.d.oid===oid)){draft=null;draftForget()}return}
+  if(!draft){const s=draftLoad();if(s&&s.aid===a.id){if(draftValid(a,s)){draft=s.d;draft.werte??={};draft.stich??={};fixTeams(a,draft);
+      // Compared with the version stored along with it (b), not with the current one in the database: otherwise results
+      // that another phone entered in the meantime would look like something to be overwritten.
+      const id=draft.oid;if(id&&s.sh){seenShared.add(id);if(!s.b&&!lastShared[id])draft=fromOffen(a,openIn(a,id))}
+      if(id&&(s.b||s.sh))lastShared[id]??=s.b||canon(openIn(a,id));if(draft.id&&s.b)lastShared[draft.id]=s.b}else draftForget()}}
+  // Bearbeiten: another phone deleted this game (nothing left to edit) or changed it.
+  if(draft&&draft.id){const id=draft.id,g=(a.spiele||[]).find(x=>x.id===id),b=lastShared[id]&&JSON.parse(lastShared[id]);
+    if(!g){draft=null;draftForget();note('Das Spiel wurde auf einem anderen Handy gelöscht.');return}
+    if(b){const r=forEdit(a,g,b);if(!same(b,r)){draft=draftMerge(b,draft,r);lastShared[id]=canon(r)}}return}
+  if(!draft||!draft.oid)return;const oid=draft.oid,o=openIn(a,oid),saved=(a.spiele||[]).some(g=>g.id===oid);
+  if(!o||saved){if(saved||(seenShared.has(oid)&&!(sharePend&&sharePend.d.oid===oid))){shareCancel();draft=null;draftForget();note(saved?'Das Spiel wurde schon auf einem anderen Handy gespeichert.':'Das Spiel wurde auf einem anderen Handy verworfen.')}return}
   const r=canon(o);
   if(lastShared[oid]===undefined)lastShared[oid]=r;
-  else if(r!==lastShared[oid]&&Date.now()-sharedAt<2000){clearTimeout(lateTmr);lateTmr=setTimeout(()=>{if(!typingValue())render()},2000)}
-  else if(r!==lastShared[oid]&&canon(draft)===lastShared[oid]){draft=fromOffen(a,o);lastShared[oid]=r}}
+  else if(r!==lastShared[oid]){const wait=Date.now()-sharedAt<1000;
+    if(wait&&!now){clearTimeout(lateTmr);lateTmr=setTimeout(renderLater,1000);return}
+    draft=fromOffen(a,draftMerge(JSON.parse(lastShared[oid]),draft,o,wait));if(!wait)lastShared[oid]=r}}
 // Another phone closed the evening while something was still being entered here: throw the entry away and say so
 // (closedNote, shown at the top of the evening). A closed evening only changes after "Abend wieder öffnen".
 function closedStop(){shareCancel();draft=null;draftForget();rare=null;closing=false;closedNote=true}
-// Write the open game to the database after a short pause (0.6 s), only if it changed.
+// Write the open game to the database after a short pause (0.6 s), only if it changed, and only the changed parts.
 function shareLater(a){if(!draft||draft.id||!draft.oid||!a)return;const c=canon(draft);if(c===lastShared[draft.oid])return;
   sharePend={aid:a.id,d:JSON.parse(c)};clearTimeout(shareTmr);shareTmr=setTimeout(shareFlush,600)}
 function shareFlush(){clearTimeout(shareTmr);shareTmr=null;const p=sharePend;sharePend=null;if(!p)return;const a=abende[p.aid];if(!a||a.abgeschlossen)return;
-  lastShared[p.d.oid]=canon(p.d);sharedAt=Date.now();abende[a.id]={...a,offen:{...(a.offen||{}),[p.d.oid]:p.d}};
-  if(db)db.doc('abende/'+a.id).update(FP('offen',p.d.oid),gameToDb(p.d)).catch(e=>{err='Speichern fehlgeschlagen: '+(e&&e.message||e);render()})}
+  const d=p.d,oid=d.oid,o=openIn(a,oid),b=lastShared[oid]?JSON.parse(lastShared[oid]):null;
+  // Saved or thrown away on another phone in this very moment: don't bring it back as an open game.
+  if((a.spiele||[]).some(g=>g.id===oid)||(seenShared.has(oid)&&!o))return;
+  // New teams or another Wertung from another phone: what was typed here belongs to the old ones. Show the new version.
+  if(b&&o&&otherBase(b,o)){render();return}
+  const pr=sharePairs(b,d);lastShared[oid]=canon(d);sharedAt=Date.now();
+  abende[a.id]={...a,offen:{...(a.offen||{}),[oid]:b&&o?draftMerge(b,d,o):d}};if(draft&&draft.oid===oid)draftStore(a);
+  if(db&&pr.length)db.doc('abende/'+a.id).update(...pr)}
 function shareCancel(){clearTimeout(shareTmr);shareTmr=null;sharePend=null}
-// The evening without open game oid (for the local copy after saving / throwing away).
 // offen as stored in the database (for undo); nothing open = delete the field.
 const offenDb=a=>{const o=a.offen||{};return Object.keys(o).length?Object.fromEntries(Object.entries(o).map(([k,v])=>[k,gameToDb(v)])):F.deleteField()};
+// The evening without open game oid (for the local copy after saving / throwing away).
 const withoutOffen=(a,oid)=>{const o={...(a.offen||{})};delete o[oid];return{...a,offen:o}};
-// All open games of running evenings, for the start page (+ the one on this phone).
-function openGames(){const l=[],seen=new Set();const s=draftLoad(),la=s&&abende[s.aid];
-  if(draftValid(la,s)){l.push([la,s.d]);if(s.d.oid)seen.add(s.d.oid)}
-  Object.values(abende).filter(a=>!a.abgeschlossen).forEach(a=>Object.values(a.offen||{}).forEach(o=>{if(o&&o.oid&&!seen.has(o.oid)){seen.add(o.oid);l.push([a,o])}}));return l}
+// Open games of evening a in the order they were started. One that is already saved (its oid is the id of a game)
+// is left out: that happens when another phone typed into it in the very moment it was saved.
+const offenOf=a=>Object.values(a.offen||{}).filter(o=>o&&o.oid&&!(a.spiele||[]).some(g=>g.id===o.oid)).sort((x,y)=>(x.t||0)-(y.t||0));
+// The same plus the unsaved game that is only on this phone, for the start page and before closing the evening.
+function openGames(a){const s=draft?{aid:cur()?.id,d:draft}:draftLoad(),l=offenOf(a);
+  return a&&s&&draftValid(a,s)&&!l.some(o=>o.oid===s.d.oid)?[...l,s.d]:l}
 
 // ---------------------------------------------------------------------
 // 6) DISPLAY
@@ -594,8 +784,14 @@ function openGames(){const l=[],seen=new Set();const s=draftLoad(),la=s&&abende[
 // e.g. "Einnahme" back to "Ausgabe" in the cash book while someone is filling it in.
 const dflt=i=>i.tagName==='SELECT'?([...i.options].find(o=>o.defaultSelected)||i.options[0])?.value:i.defaultValue;
 function keep(fn){const el=document.activeElement,id=el&&el.id;let s=null;try{s=el.selectionStart}catch(e){}
+  const sc=[...document.querySelectorAll('#app [data-sc]')].map(e=>[e.dataset.sc,e.scrollLeft,e.scrollTop]);
+  let btn='';try{if(!id&&el&&el.dataset.act&&el.matches(':focus-visible'))btn=JSON.stringify(el.dataset)}catch(e){} // iOS before 15.4 doesn't know :focus-visible
   const typed={};document.querySelectorAll('#app input[id]:not([type=password]),#app select[id]').forEach(i=>{if(i.value!==dflt(i)&&!Object.keys(i.dataset).length)typed[i.id]=i.value});fn();
   for(const k in typed){const i=document.getElementById(k);if(i&&!Object.keys(i.dataset).length)i.value=typed[k]}
+  // Parts that scroll on their own (wide tables, penalty column on the iPad, windows) stay where they were.
+  sc.forEach(([k,l,t])=>{const e=l||t?[...document.querySelectorAll('#app [data-sc]')].find(x=>x.dataset.sc===k):null;if(e){e.scrollLeft=l;e.scrollTop=t}});
+  // Keyboard users: the button that was just used keeps the focus.
+  if(btn){const b=[...document.querySelectorAll('#app [data-act]')].find(x=>JSON.stringify(x.dataset)===btn);if(b)b.focus({preventScroll:true})}
   // Drop-down lists are NOT focused again: on phones focusing a <select> opens its list again,
   // so after picking an entry (which redraws the page) the list would never close.
   if(id&&el.tagName!=='SELECT'){const e=document.getElementById(id);if(e){e.focus();try{if(s!=null)e.setSelectionRange(s,s)}catch(x){}}}}
@@ -603,14 +799,14 @@ function keep(fn){const el=document.activeElement,id=el&&el.id;let s=null;try{s=
 // Which page? It's the part after # in the address, e.g. #statistik.
 function route(){return location.hash.slice(1)}
 // render: pick the right page and show it.
-function render(){keep(()=>{
+function render(){late=false;keep(()=>{
   const r=route();
-  // Marks the evening page, so wide landscape screens can show it in two columns (see CSS "WIDE LANDSCAPE").
-  document.body.classList.toggle('pg-abend',authState==='in'&&r.startsWith('abend-')&&!!abende[r.slice(6)]);['start','kasse','stat','einst'].forEach(k=>document.getElementById('n-'+k).classList.toggle('on',(k==='start'&&(!r||r.startsWith('abend-')))||(k==='kasse'&&r==='kasse')||(k==='stat'&&(r==='statistik'||r==='gesamt'))||(k==='einst'&&r==='einstellungen')));
+  ['start','kasse','stat','einst'].forEach(k=>document.getElementById('n-'+k).classList.toggle('on',(k==='start'&&(!r||r.startsWith('abend-')))||(k==='kasse'&&r==='kasse')||(k==='stat'&&(r==='statistik'||r==='gesamt'))||(k==='einst'&&r==='einstellungen')));
   let h='';
-  if(err)h+=`<div class="band" style="padding-bottom:0"><div class="wrap warn">${esc(err)}</div></div>`;
+  if(err)h+=`<div class="band" style="padding-bottom:0"><div class="wrap warn row" role="alert" style="flex-wrap:nowrap;justify-content:space-between;align-items:center"><span>${esc(err)}</span><button class="ghost" data-act="errx" aria-label="Meldung schließen" style="flex:none;width:44px;padding:0">✕</button></div></div>`;
   // No internet (e.g. poor signal at the bowling alley): entries are kept on the phone and sent automatically later.
   if(!navigator.onLine&&authState==='in')h+=`<div class="band" style="padding-bottom:0"><div class="wrap warn" role="status">Kein Internet. Eingaben bleiben auf dem Handy und werden automatisch übertragen, sobald wieder Netz da ist.</div></div>`;
+  document.body.classList.toggle('out',authState==='out');
   if(authState==='out'){app.innerHTML=h+vLogin();return}
   if(authState==='unknown'&&ok){app.innerHTML=h+`<div class="band"><div class="wrap"><p class="mut">Lade …</p></div></div>`;return}
   if(!loaded&&db)h+=`<div class="band"><div class="wrap"><p class="mut">Lade gespeicherte Abende …</p></div></div>`;
@@ -619,113 +815,126 @@ function render(){keep(()=>{
   else if(r==='kasse')h+=vKasse();else if(r==='statistik'||r==='gesamt')h+=vStat();else if(r==='einstellungen')h+=vEinst();else h+=vStart();
   if(pay&&loaded)h+=vPay();
   if(rare&&loaded&&cur())h+=vRare(cur());
+  if(closing&&loaded&&cur()&&!cur().abgeschlossen)h+=vStich(cur());
   app.innerHTML=h;
-})}
+});
+  // The undo bar goes away when its action can't be taken back any more (e.g. evening closed on another phone).
+  if(undoInfo&&undoInfo.ok&&!undoInfo.ok()){undoInfo=null;hideToast()}}
 
-// Page "Abende": create a new evening, upcoming dates, list of past evenings.
+// Throwing order in the new-evening form. It depends on the date (a different "previous evening"), so changing
+// the date redraws only this part: redrawing the whole form would close the date picker of the iPhone.
+function vOrder(){const so=startOrder(neu.spieler,neu.datum);return so.prev&&neu.spieler.length?`<p class="ht">Reihenfolge</p><p class="mut" style="margin:0 0 8px;font-size:14px">Nach dem Ergebnis vom ${fdat(so.prev.datum)}${WINNER_FIRST?', Sieger zuerst':', Letzter zuerst'}. Wer da gefehlt hat, kommt ans Ende.</p><p style="margin:0">${so.order.map((n,i)=>`${i+1}.&nbsp;${esc(n)}`).join(' · ')}</p>`:''}
+// Page "Abende": running evening, create a new evening, upcoming dates, list of past evenings.
 function vStart(){
   const list=Object.values(abende).sort((x,y)=>(y.datum+y.id).localeCompare(x.datum+x.id));
   let h='';
-  // After reopening, the app starts here: point to unsaved games (e.g. teams already drawn),
-  // the one on this phone and the open games of running evenings (see openGames).
-  openGames().forEach(([a,d])=>{h+=`<section class="band" style="padding-bottom:16px"><div class="wrap"><div class="card row" style="border:2px solid var(--red);justify-content:space-between;align-items:center;margin:0"><div><b>Angefangenes Spiel: ${esc(d.titel||'Spiel')}</b><p class="mut" style="margin:2px 0 0">Abend vom ${fdat(a.datum)}${d.typ==='team'?' · Teams sind ausgelost':''}</p></div><button class="red" data-act="dweiter" data-a="${esc(a.id)}">Weiter</button></div></div></section>`});
+  // The running evening comes first, so nobody has to look for it in the list below (or starts a second one by
+  // mistake). It also names unsaved games, e.g. teams already drawn (see openGames). A forgotten evening from
+  // earlier only shows up here while it still has an unsaved game.
+  const gest=(d=>{d.setDate(d.getDate()-1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')})(new Date());
+  const run=list.filter(a=>!a.abgeschlossen).map(a=>[a,openGames(a)]).filter(([a,o])=>a.datum>=gest||o.length);
+  if(!neu&&run.length)h+=`<section class="band"><div class="wrap" style="display:grid;gap:12px">${run.map(([a,o])=>`<div class="card row" style="border:2px solid var(--red);justify-content:space-between;align-items:center;margin:0"><div style="flex:1 1 220px"><b>Abend vom ${fdat(a.datum)} läuft</b><p class="mut" style="margin:2px 0 0">${a.spieler.length} Spieler · ${plural((a.spiele||[]).length,'Spiel','Spiele')}</p>${o.map(d=>`<p class="mut" style="margin:2px 0 0">Angefangenes Spiel: ${esc(d.titel||'Spiel')}${d.typ==='team'?' · Teams sind ausgelost':''}</p>`).join('')}</div><button class="red" data-act="dweiter" data-a="${esc(a.id)}">Weiter</button></div>`).join('')}</div></section>`;
   h+=`<section class="band lane"><div class="wrap">`;
-  if(!neu){h+=`<div class="row" style="justify-content:space-between;align-items:center"><div><h2 style="margin:0">Neuer Kegelabend</h2><p class="mut" style="margin:4px 0 0;color:inherit;opacity:.8">Spieler wählen, Spiele eintragen, abrechnen.</p></div><button class="red" data-act="neu">Abend starten</button></div>`}
+  if(!neu){h+=`<div class="row" style="justify-content:space-between;align-items:center"><div><h2 style="margin:0">Neuer Kegelabend</h2><p style="margin:4px 0 0">Spieler wählen, Spiele eintragen, abrechnen.</p></div><button class="${run.length?'ghost':'red'}" data-act="neu">Abend starten</button></div>`}
   else{
-    h+=`<h2>Neuer Kegelabend</h2><div class="grid"><div><label for="nd">Datum</label><input type="date" id="nd" value="${esc(neu.datum)}"></div></div>
-    <p style="margin:16px 0 6px;font-weight:600">Wer kegelt heute mit? (${neu.spieler.length})</p><p class="mut" style="margin:0 0 8px;font-size:14px">Alle Kegler sind vorausgewählt. Wer fehlt, einfach abwählen.</p>
+    h+=`<h2>Neuer Kegelabend</h2><div style="max-width:420px"><div><label for="nd">Datum</label><input type="date" id="nd" value="${esc(neu.datum)}"></div></div>
+    <p class="ht">Wer kegelt heute mit? (${neu.spieler.length})</p>${cfg.stamm.length?`<p class="mut" style="margin:0 0 8px;font-size:14px">${neu.ab?'Vorausgewählt sind alle, die zum Termin nicht abgesagt haben.':'Alle Kegler sind vorausgewählt. Wer fehlt, einfach abwählen.'}</p>`:''}
     <div class="chips">${cfg.stamm.map(n=>`<button class="chip ${neu.spieler.includes(n)?'on':''}" data-act="ntog" data-n="${esc(n)}">${esc(n)}</button>`).join('')||'<span class="mut">Noch keine Kegler angelegt. Das geht unter Einstellungen.</span>'}</div>
-    ${(()=>{const so=startOrder(neu.spieler,neu.datum);return so.prev&&neu.spieler.length?`<p style="margin:16px 0 6px;font-weight:600">Reihenfolge</p><p class="mut" style="margin:0 0 8px;font-size:14px">Nach dem Ergebnis vom ${fdat(so.prev.datum)}${WINNER_FIRST?', Sieger zuerst':', Letzter zuerst'}. Wer da gefehlt hat, kommt ans Ende.</p><p style="margin:0">${so.order.map((n,i)=>`${i+1}. ${esc(n)}`).join(' · ')}</p>`:''})()}
-    <p style="margin:16px 0 6px;font-weight:600">Gastkegler</p>
+    <div id="nord">${vOrder()}</div>
+    <p class="ht">Gastkegler</p>
     ${neu.gaeste.length?`<div class="chips" style="margin-bottom:8px">${neu.gaeste.map(n=>`<button class="chip on" data-act="gdelg" data-n="${esc(n)}" aria-label="Gast ${esc(n)} entfernen">${esc(n)} (Gast) ✕</button>`).join('')}</div>`:''}
-    <div class="row ib" style="max-width:420px"><input id="nn" placeholder="Name des Gastes" autocomplete="off"><button data-act="nadd">Gast hinzufügen</button></div>
-    <div class="row" style="margin-top:16px"><button class="red" data-act="nok" ${neu.spieler.length<2?'disabled':''}>Abend anlegen</button><button class="ghost" data-act="nab">Abbrechen</button></div>
-    <p style="font-size:14px;opacity:.8;margin-bottom:0">Verlorenes Spiel ${eur(cfg.cv)}${cfg.strafen.map(q=>`, ${esc(q.name)} ${eur(q.cent)}${q.wer==='andere'?' je anderer Spieler':''}`).join('')}. Änderbar unter Einstellungen.</p>`}
+    <div class="row ib" style="max-width:420px"><input id="nn" placeholder="Name des Gastes" aria-label="Name des Gastes" autocomplete="off"><button data-act="nadd" aria-label="Gast hinzufügen">Hinzufügen</button></div>
+    ${armed==='nok'?`<div class="warn" role="alert" style="margin:16px 0 0">Für den ${fdat(neu.datum)} gibt es schon einen Abend. Soll wirklich ein zweiter angelegt werden?</div>`:''}
+    <div class="row" style="margin-top:16px"><button class="red" data-act="nok" ${neu.spieler.length<2?'disabled':''}>${armed==='nok'?'Trotzdem anlegen':'Abend anlegen'}</button><button class="ghost" data-act="nab">Abbrechen</button></div>
+    <p style="font-size:14px;margin-bottom:0">Verlorenes Spiel ${eur(cfg.cv)}${cfg.strafen.map(q=>`, ${esc(q.name)} ${eur(q.cent)}${q.wer==='andere'?' je anderer Spieler':''}`).join('')}. Änderbar unter Einstellungen.</p>`}
   h+=`</div></section>`+vTermine()+`<section class="band"><div class="wrap"><h2>Bisherige Abende</h2>`;
   if(!list.length)h+=`<p class="mut">Noch kein Abend gespeichert.</p>`;
   else h+=`<div class="list">`+list.map(a=>{const{r}=abendRes(a);const w=r.filter(o=>o.rank===1).map(o=>o.name).join(', ');
-    return`<a href="#abend-${esc(a.id)}"><span><b>${fdat(a.datum)}</b> · ${a.spieler.length} Spieler · ${(a.spiele||[]).length} Spiele</span><span>${a.abgeschlossen?'Sieger: '+esc(w):'<span class="tag">läuft</span>'}</span></a>`}).join('')+`</div>`;
+    return`<a href="#abend-${esc(a.id)}"><span><b>${fdat(a.datum)}</b> · ${a.spieler.length} Spieler · ${plural((a.spiele||[]).length,'Spiel','Spiele')}</span><span>${a.abgeschlossen?'Sieger: '+esc(w):'<span class="tag">läuft</span>'}</span></a>`}).join('')+`</div>`;
   return h+`</div></section>`;
 }
 
 // Page for one evening: standings, penalties, games, closing the evening.
 function vAbend(a){
-  const{t,r,rel,relRaw,offen}=abendRes(a),ro=a.abgeschlossen,n=r.length;
+  const{t,r,offen}=abendRes(a),ro=a.abgeschlossen;
   let h=`<section class="band lane"><div class="wrap"><div class="row" style="justify-content:space-between"><div><h2 style="margin:0">Abend vom ${fdat(a.datum)}</h2>
-  <p style="margin:4px 0 0">${a.spieler.map(n=>esc(n)+(isG(a,n)?' (Gast)':'')).join(', ')}</p><p style="margin:2px 0 0;font-size:14px;opacity:.8">Verlorenes Spiel ${eur(a.cv)}${strafenOf(a).map(q=>` · ${esc(q.name)} ${eur(q.cent)}${q.wer==='andere'?' an alle anderen':''}`).join('')} · ${a.ungerade==='auf'?'bei ungerader Zahl verliert die größere Hälfte':'bei ungerader Zahl verliert die kleinere Hälfte'}</p></div>
+  <p style="margin:4px 0 0">${a.spieler.map(n=>esc(n)+(isG(a,n)?' (Gast)':'')).join(', ')}</p><p style="margin:2px 0 0;font-size:14px">Verlorenes Spiel ${eur(a.cv)}${strafenOf(a).map(q=>` · ${esc(q.name)} ${eur(q.cent)}${q.wer==='andere'?' an alle anderen':''}`).join('')} · ${a.ungerade==='auf'?'bei ungerader Zahl verliert die größere Hälfte':'bei ungerader Zahl verliert die kleinere Hälfte'}</p></div>
   ${ro?'<span class="tag">abgeschlossen</span>':''}</div></div></section>`;
   if(closedNote&&ro)h+=`<section class="band" style="padding-bottom:0"><div class="wrap"><div class="warn" role="alert" style="margin:0">Der Abend wurde inzwischen auf einem anderen Handy abgeschlossen. Deine letzte Eingabe wurde nicht gespeichert. Zum Ändern unten auf „Abend wieder öffnen“ tippen.</div></div></section>`;
-  // Standings table
-  h+=`<section class="band"><div class="wrap"><h2>${ro?'Ergebnis':'Zwischenstand'}</h2>`;
+  // Standings (c-st), penalties (c-sf) and games (c-sp). On wide landscape screens they stand in two columns
+  // (see CSS "WIDE LANDSCAPE"); nosf = evening without penalties.
+  const S=strafenOf(a);
+  h+=`<div class="cols${S.length?'':' nosf'}"><section class="band c-st"${S.length?'':` data-sc="sf-${esc(a.id)}"`}><div class="wrap"><h2>${ro?'Ergebnis':'Zwischenstand'}</h2>`;
   if(!(a.spiele||[]).length)h+=`<p class="mut">Noch keine Spiele eingetragen.</p>`;
   else{
-    const at=k=>r[k]?r[k].name:'–';const relSet=new Set(rel.flat());
-    const lbl=k=>'';
-    h+=`<div class="pod"><div class="win"><span>Sieger</span><b>${esc(at(0))}</b>${r[0]?t[r[0].name].punkte+' Punkte':''}${lbl(0)}</div>
-      ${n>2?`<div class="card"><span>Vorletzter</span><b>${esc(at(n-2))}</b>${r[n-2]?t[r[n-2].name].punkte+' Punkte':''}${lbl(n-2)}</div>`:''}
-      <div class="card"><span>Letzter</span><b>${esc(at(n-1))}</b>${r[n-1]?t[r[n-1].name].punkte+' Punkte':''}${lbl(n-1)}</div></div>`;
+    h+=`<div class="pod po">${podCards(r,ro).map(c=>`<div class="${c.win?'win':''}"><span>${c.l}</span><b>${c.o.map(o=>esc(o.name)).join(', ')}</b>${plural(t[c.o[0].name].punkte,'Punkt','Punkte')}</div>`).join('')}</div>`;
     if(offen)h+=`<div class="warn">${offen} Spiel${offen>1?'e haben':' hat'} noch einen offenen Gleichstand. Bitte beim Spiel das Auswerfen eintragen.</div>`;
-    if(closing&&!ro)h+=`<div style="position:fixed;inset:0;z-index:50;background:var(--scrim);display:grid;place-items:center;padding:16px"><div class="card" role="dialog" aria-modal="true" aria-labelledby="atit" style="max-width:520px;width:100%;max-height:90vh;overflow:auto;margin:0"><h2 id="atit" style="font-size:24px">Auswerfen</h2><p class="mut" style="margin-top:0">Vor dem Abschluss muss der Gleichstand entschieden werden. Ergebnis vom Auswerfen eintragen, mehr Holz gewinnt.</p>`+relRaw.map(g=>`<div class="warn"><b>${t[g[0]].punkte} Punkte:</b> ${g.map(esc).join(', ')}<div class="grid" style="margin-top:8px">${g.map(nm=>{const i=a.spieler.indexOf(nm);return`<div><label for="as${i}">${esc(nm)}</label><input id="as${i}" inputmode="numeric" data-as="${esc(nm)}" value="${esc(a.schlussStich?.[nm]??'')}"></div>`}).join('')}</div></div>`).join('')+(closeErr?`<p style="color:var(--redInk);font-weight:600">${esc(closeErr)}</p>`:'')+`<div class="row" style="margin-top:14px"><button class="red" data-act="zu2">Abend abschließen</button><button class="ghost" data-act="zuab">Abbrechen</button></div></div></div>`;
     const tot=r.reduce((s,o)=>s+t[o.name].betrag,0),kc=kasseCalc();
     const alt=nm=>{const o=kc.offen[nm];if(!o)return 0;return o.sum-(o.ab.includes(a.id)?t[nm].betrag-paidOf(a,nm,t[nm].betrag):0)};
     const paid=r.reduce((s,o)=>s+paidOf(a,o.name,t[o.name].betrag),0),auf=r.reduce((s,o)=>s+Math.max(0,paidOf(a,o.name,t[o.name].betrag)-t[o.name].betrag),0);
-    // "Bezahlt" button only for players who owe something tonight. Tapping "offen"/"Rest" opens the pay window
+    // "Bezahlt" button for players who owe something tonight (or have paid something, so it can be taken back). Tapping "offen"/"Rest" opens the pay window
     // (amount, rounding up); tapping "✓" sets the player back to open. A rounded-up payment shows the paid
     // amount and "+0,60 aufgerundet" underneath. Old debts from other evenings are shown
     // as "+x alt offen"; the pay window offers them too ("alles passend"), so a player can settle everything at once.
-    h+=`<div class="scroll"><table><thead><tr><th>Platz</th><th>Spieler</th><th class="n">Punkte</th><th class="n hm">Verl. Spiele</th><th class="n hm">Strafen</th><th class="n">Betrag</th><th>Bezahlt</th></tr></thead><tbody>${r.map(o=>{const x=t[o.name],al=alt(o.name),pd=paidOf(a,o.name,x.betrag),rest=x.betrag-pd,bz=pd>0&&rest<=0;return`<tr><td>${o.rank}.</td><td>${esc(o.name)}${isG(a,o.name)?' <span class="mut" style="font-size:12px">Gast</span>':''}</td><td class="n">${fp(x.punkte)}</td><td class="n hm">${x.verloren}</td><td class="n hm">${eur(x.sf)}</td><td class="n"><b>${eur(x.betrag)}</b>${al>0?`<br><span style="font-size:12px;color:var(--redInk)">+${eur(al)} alt offen</span>`:''}</td><td>${x.betrag?`<button class="chip ${bz?'on':''}" style="min-height:36px;padding:4px 12px;font-size:14px;white-space:nowrap" data-act="bz" data-n="${esc(o.name)}">${bz?(rest<0?'✓ '+eur(pd).replace(/\s?€/,''):'✓ bezahlt'):pd>0?'Rest '+eur(rest):'offen'}</button>${rest<0?`<div style="font-size:12px;line-height:1.25;color:var(--ok);font-weight:600;margin-top:3px">+${eur(-rest).replace(/\s?€/,'')}<br>aufgerundet</div>`:''}`:''}</td></tr>`}).join('')}</tbody></table></div>
+    h+=`<div class="scroll"><table><thead><tr><th>Platz</th><th>Spieler</th><th class="n">Punkte</th><th class="n hm">Verl. Spiele</th><th class="n hm">Strafen</th><th class="n">Betrag</th><th>Bezahlt</th></tr></thead><tbody>${r.map(o=>{const x=t[o.name],al=alt(o.name),pd=paidOf(a,o.name,x.betrag),rest=x.betrag-pd,bz=pd>0&&rest<=0;return`<tr><td>${o.rank}.</td><td>${esc(o.name)}${isG(a,o.name)?' <span class="mut" style="font-size:12px">Gast</span>':''}</td><td class="n">${fp(x.punkte)}</td><td class="n hm">${x.verloren}</td><td class="n hm">${eur(x.sf)}</td><td class="n"><b>${eur(x.betrag)}</b>${al>0?`<span class="sub alt">+${eur(al)}<span class="wb"> alt&nbsp;offen</span></span>`:''}</td><td>${x.betrag||pd?`<button class="chip sb ${bz?'on':''}" style="white-space:nowrap" data-act="bz" data-n="${esc(o.name)}">${bz?(rest<0?'✓ '+eur(pd).replace(/\s?€/,''):'✓ bezahlt'):pd>0?'Rest '+eur(rest):'offen'}</button>${rest<0?`<div style="font-size:12px;line-height:1.25;color:var(--ok);font-weight:600;margin-top:3px">+${eur(-rest).replace(/\s?€/,'')}<br>aufgerundet</div>`:''}`:''}</td></tr>`}).join('')}</tbody></table></div>
     <p style="margin:12px 0 0">In die Kasse: <span class="total">${eur(tot)}</span>${paid?` <span class="mut">· bezahlt ${eur(paid)}${auf?` (davon ${eur(auf)} aufgerundet)`:''}</span>`:''}</p>
-    <div class="row" style="margin-top:12px"><button class="ghost" data-act="share">Abrechnung teilen</button><button class="ghost" data-act="copy">Text kopieren</button>${flash?`<span class="ok">${esc(flash)}</span>`:''}</div>`}
+    <div class="row" style="margin-top:12px"><button class="ghost" data-act="share">Abrechnung teilen</button><button class="ghost" data-act="copy">Text kopieren</button></div>`}
   h+=`</div></section>`;
   // Penalty counters (Gosse, Offener Kreis, ...)
   // Rare penalties (selten) get a dashed "+ Name" chip instead of a counter list, and a short list of
   // what was entered right under the chips (✕ takes one off again). Frequent ones keep the chip + counter grid.
-  const S=strafenOf(a),SZ=S.filter(q=>!q.selten),SR=S.filter(q=>q.selten);
+  // Every button carries the player's name, never the position in the list: if another phone just added or removed
+  // a player, the penalty must not land at the wrong person.
+  const SZ=S.filter(q=>!q.selten),SR=S.filter(q=>q.selten);
   if(S.length){const cs=SZ.find(q=>q.id===curStrafe)||SZ[0],tot=q=>a.spieler.reduce((u,nm)=>u+cnt(a,q.id,nm),0);
-    const log=SR.flatMap(q=>a.spieler.map((nm,i)=>[q,nm,i,cnt(a,q.id,nm)]).filter(x=>x[3]>0));
-    h+=`<section class="band" style="padding-top:0"><div class="wrap"><h2>Strafen</h2><div class="chips" style="margin-bottom:10px">${SZ.map(q=>`<button class="chip ${q.id===cs.id?'on':''}" data-act="sfsel" data-s="${esc(q.id)}">${esc(q.name)}${tot(q)?` · ${tot(q)}`:''}</button>`).join('')}${SR.map(q=>`<button class="chip rare" data-act="rsel" data-s="${esc(q.id)}"${ro?' disabled':''}>${ro?'':'+ '}${esc(q.name)}${tot(q)?` · ${tot(q)}`:''}</button>`).join('')}</div>
-    ${log.length?`<div class="card rlog">${log.map(([q,nm,i,c])=>`<div><b>${esc(nm)}: ${esc(q.name)}${c>1?` ${c}×`:''}</b><span>${eur(c*q.cent)}${q.wer==='andere'?' je anderer':''}</span>${ro?'':`<button class="ghost" data-act="cm" data-s="${esc(q.id)}" data-i="${i}" aria-label="${esc(q.name)} bei ${esc(nm)} löschen">✕</button>`}</div>`).join('')}</div>`:''}
+    const log=SR.flatMap(q=>a.spieler.map(nm=>[q,nm,cnt(a,q.id,nm)]).filter(x=>x[2]>0));
+    h+=`<section class="band c-sf" data-sc="sf-${esc(a.id)}"><div class="wrap"><h2>Strafen</h2><div class="chips" style="margin-bottom:10px">${SZ.map(q=>`<button class="chip ${q.id===cs.id?'on':''}" data-act="sfsel" data-s="${esc(q.id)}">${esc(q.name)}${tot(q)?` · ${tot(q)}`:''}</button>`).join('')}${SR.map(q=>`<button class="chip rare" data-act="rsel" data-s="${esc(q.id)}"${ro?' disabled':''}>${ro?'':'+ '}${esc(q.name)}${tot(q)?` · ${tot(q)}`:''}</button>`).join('')}</div>
+    ${log.length?`<div class="card rlog">${log.map(([q,nm,c])=>`<div><b>${esc(nm)}: ${esc(q.name)}${c>1?` ${c}×`:''}</b><span>${eur(c*q.cent)}${q.wer==='andere'?' je anderer':''}</span>${ro?'':`<button class="ghost" data-act="cm" data-s="${esc(q.id)}" data-n="${esc(nm)}" aria-label="${esc(q.name)} bei ${esc(nm)} löschen">✕</button>`}</div>`).join('')}</div>`:''}
     ${cs?`<p class="mut" style="margin:0 0 12px">${cs.wer==='andere'?`Beim Werfer eintragen. Jeder andere Spieler zahlt ${eur(cs.cent)}.`:`Beim Werfer eintragen. Kostet ${eur(cs.cent)}.`}</p>
-    <div class="gos">${a.spieler.map((nm,i)=>`<div class="card"><span class="nm">${esc(nm)}</span>${ro?'':`<button class="ghost" data-act="cm" data-s="${esc(cs.id)}" data-i="${i}" aria-label="${esc(cs.name)} abziehen bei ${esc(nm)}">−</button>`}<span class="ct">${cnt(a,cs.id,nm)}</span>${ro?'':`<button data-act="cp" data-s="${esc(cs.id)}" data-i="${i}" aria-label="${esc(cs.name)} für ${esc(nm)}">+</button>`}</div>`).join('')}</div>`:''}</div></section>`}
+    <div class="gos">${a.spieler.map(nm=>`<div class="card"><span class="nm">${esc(nm)}</span>${ro?'':`<button class="ghost" data-act="cm" data-s="${esc(cs.id)}" data-n="${esc(nm)}" aria-label="${esc(cs.name)} abziehen bei ${esc(nm)}">−</button>`}<span class="ct">${cnt(a,cs.id,nm)}</span>${ro?'':`<button data-act="cp" data-s="${esc(cs.id)}" data-n="${esc(nm)}" aria-label="${esc(cs.name)} für ${esc(nm)}">+</button>`}</div>`).join('')}</div>`:''}</div></section>`}
   // List of games
-  h+=`<section class="band" style="padding-top:0"><div class="wrap"><div class="row" style="justify-content:space-between;align-items:center;margin-bottom:12px"><h2 style="margin:0">Spiele (${(a.spiele||[]).length})</h2>${ro||draft?'':'<button class="red" data-act="gneu">Spiel eintragen</button>'}</div>`;
+  h+=`<section class="band c-sp"><div class="wrap"><div class="row" style="justify-content:space-between;align-items:center;margin-bottom:12px"><h2 style="margin:0">Spiele (${(a.spiele||[]).length})</h2>${ro||draft?'':'<button class="red" data-act="gneu">Spiel eintragen</button>'}</div>`;
   if(katAsk&&katAsk.aid===a.id&&!ro&&!draft)h+=vKatAsk();
   if(draft&&!draft.id)h+=vDraft(a);
   // Open games (started, e.g. teams drawn, but not saved yet), visible on every phone.
-  if(!ro)Object.values(a.offen||{}).filter(o=>o&&o.oid&&!(draft&&draft.oid===o.oid)).sort((x,y)=>(x.t||0)-(y.t||0)).forEach(o=>{h+=vOffen(o)});
+  if(!ro)offenOf(a).filter(o=>!(draft&&draft.oid===o.oid)).forEach(o=>{h+=vOffen(a,o)});
   [...(a.spiele||[])].reverse().forEach(g=>{
     if(draft&&draft.id===g.id){h+=vDraft(a);return}
     const{r:gr,ties,tr}=gameRes(a,g);
     if(g.typ==='team'){h+=`<div class="card"><div class="row" style="justify-content:space-between;align-items:center"><h3>${esc(g.titel)}${/team/i.test(g.titel)?'':' <span class="tag">Teamspiel</span>'}</h3>${ro?'':`<button class="ghost" data-act="gedit" data-g="${esc(g.id)}">Bearbeiten</button>`}</div>
     ${ties.length?`<div class="warn">Gleichstand: ${ties.map(x=>x.join(' / ')).join('; ')}. Bitte auswerfen.</div>`:''}
-    <div class="scroll"><table><thead><tr><th>Platz</th><th>Team</th>${g.modus==='platz'?'':'<th class="n">Ergebnis</th>'}<th class="n">Punkte je Spieler</th><th></th></tr></thead><tbody>${tr.map(o=>`<tr><td>${o.rank}.</td><td>${o.members.map(esc).join(', ')}</td>${g.modus==='platz'?'':`<td class="n">${esc(String(o.wert).replace('.',','))}${num(g.tstich?.[o.i])!=null?` <span class="mut">(A ${esc(g.tstich[o.i])})</span>`:''}</td>`}<td class="n">${fp(o.punkte)}</td><td>${o.verloren?'<span class="tag">verloren</span>':''}</td></tr>`).join('')}</tbody></table></div></div>`;return}
+    <div class="scroll"><table><thead><tr><th>Platz</th><th>Team</th>${g.modus==='platz'?'':'<th class="n">Ergebnis</th>'}<th class="n">Punkte je Spieler</th><th></th></tr></thead><tbody>${tr.map(o=>`<tr><td>${o.rank}.</td><td>${o.members.map(esc).join(', ')}</td>${g.modus==='platz'?'':`<td class="n">${esc(String(o.wert).replace('.',','))}${num(g.tstich?.[o.i])!=null?`<span class="sub">Auswerfen ${esc(String(g.tstich[o.i]).replace('.',','))}</span>`:''}</td>`}<td class="n">${fp(o.punkte)}</td><td>${o.verloren?'<span class="tag">verloren</span>':''}</td></tr>`).join('')}</tbody></table></div></div>`;return}
     h+=`<div class="card"><div class="row" style="justify-content:space-between;align-items:center"><h3>${esc(g.titel)}</h3>${ro?'':`<button class="ghost" data-act="gedit" data-g="${esc(g.id)}">Bearbeiten</button>`}</div>
     ${ties.length?`<div class="warn">Gleichstand: ${ties.map(x=>x.map(esc).join(' / ')).join('; ')}. Bitte auswerfen.</div>`:''}
-    <div class="scroll"><table><thead><tr><th>Platz</th><th>Spieler</th>${g.modus==='platz'?'':'<th class="n">Ergebnis</th>'}<th class="n">Punkte</th><th></th></tr></thead><tbody>${gr.map(o=>`<tr><td>${o.rank}.</td><td>${esc(o.name)}</td>${g.modus==='platz'?'':`<td class="n">${esc(String(o.wert).replace('.',','))}${g.modus==='ziel'&&o.diff!=null?` <span class="mut">(Abstand ${esc(String(o.diff).replace('.',','))})</span>`:''}${stichTxt(g.stich?.[o.name])?` <span class="mut">(A ${esc(stichTxt(g.stich[o.name]))})</span>`:''}</td>`}<td class="n">${o.punkte}</td><td>${o.verloren?'<span class="tag">verloren</span>':''}</td></tr>`).join('')}</tbody></table></div></div>`});
-  h+=`</div></section>`;
-  // Buttons: close evening, share, delete
-  h+=`<section class="band lane"><div class="wrap"><div class="row acts">`;
-  if(ro)h+=`<button class="ghost" data-act="auf" style="color:inherit;border-color:currentColor">Abend wieder öffnen</button>`;
-  else h+=`<button class="red" data-act="zu" ${(a.spiele||[]).length?'':'disabled'}>Abend abschließen</button>
-`;
+    <div class="scroll"><table><thead><tr><th>Platz</th><th>Spieler</th>${g.modus==='platz'?'':'<th class="n">Ergebnis</th>'}<th class="n">Punkte</th><th></th></tr></thead><tbody>${gr.map(o=>`<tr><td>${o.rank}.</td><td>${esc(o.name)}</td>${g.modus==='platz'?'':`<td class="n">${esc(String(o.wert).replace('.',','))}${g.modus==='ziel'&&o.diff!=null?`<span class="sub">Abstand ${esc(String(o.diff).replace('.',','))}</span>`:''}${stichTxt(g.stich?.[o.name])?`<span class="sub">Auswerfen ${esc(stichTxt(g.stich[o.name]))}</span>`:''}</td>`}<td class="n">${o.punkte}</td><td>${o.verloren?'<span class="tag">verloren</span>':''}</td></tr>`).join('')}</tbody></table></div></div>`});
+  h+=`</div></section></div>`;
+  // Buttons: close evening, delete. Closing would throw away games that are started but not saved, so it asks first.
+  const los=armed==='zu'?openGames(a).filter(gameHas):[];
+  h+=`<section class="band lane"><div class="wrap">${los.length?`<div class="warn" role="alert" style="margin:0 0 12px">Noch nicht gespeichert: ${los.map(d=>esc(d.titel||'Spiel')).join(', ')}. Beim Abschließen ${los.length>1?'werden diese Spiele':'wird dieses Spiel'} verworfen.</div>`:''}<div class="row acts">`;
+  if(ro)h+=`<button class="ghost" data-act="auf">Abend wieder öffnen</button>`;
+  else h+=`<button class="red" data-act="zu" ${(a.spiele||[]).length?'':'disabled'}>${los.length?'Trotzdem abschließen':'Abend abschließen'}</button>`;
   // Delete needs two taps. Both labels are stacked in one grid cell (the hidden one keeps its space),
   // so the button keeps the same width and doesn't jump to the next line when the label changes.
-  h+=`<button class="ghost" data-act="del" style="color:inherit;border-color:currentColor;display:inline-grid;place-content:center;white-space:nowrap"><span style="grid-area:1/1;visibility:${armed==='del'?'hidden':'visible'}">Abend löschen</span><span style="grid-area:1/1;visibility:${armed==='del'?'visible':'hidden'}">Wirklich löschen?</span></button></div>
-  ${rel.length&&!ro?'':''}`;
+  h+=`<button class="ghost" data-act="del" style="display:inline-grid;place-content:center;white-space:nowrap"><span style="grid-area:1/1;visibility:${armed==='del'?'hidden':'visible'}">Abend löschen</span><span style="grid-area:1/1;visibility:${armed==='del'?'visible':'hidden'}">Wirklich löschen?</span></button></div>`;
   // Add a player to a running evening: club players not yet playing as chips (one tap), guests via the text field.
   // The field takes the free width (flex:1) and the button keeps its size (flex:none), so nothing sticks out on small phones.
   if(!ro){const fehlt=cfg.stamm.filter(n=>!a.spieler.includes(n));
-    h+=`<div style="margin-top:18px"><p style="margin:0 0 8px;font-weight:600">Spieler nachtragen</p>
+    h+=`<div style="margin-top:18px"><p class="ht" style="margin-top:0">Spieler nachtragen</p>
     ${fehlt.length?`<div class="chips" style="margin-bottom:10px">${fehlt.map(n=>`<button class="chip" data-act="spadd" data-n="${esc(n)}" aria-label="${esc(n)} zum Abend hinzufügen">+ ${esc(n)}</button>`).join('')}</div>`:''}
-    <div class="row ib" style="max-width:420px"><input id="spa" placeholder="Name des Gastes" autocomplete="off"><button data-act="spadd" aria-label="Gast hinzufügen">Hinzufügen</button></div></div>`;
+    <div class="row ib" style="max-width:420px"><input id="spa" placeholder="Name des Gastes" aria-label="Name des Gastes" autocomplete="off"><button data-act="spadd" aria-label="Gast hinzufügen">Hinzufügen</button></div></div>`;
     // Remove a player who was selected by mistake (not there tonight). Only offered while the player has
     // no game result, no penalty and nothing paid, so nothing already entered can get lost.
     const weg=a.spieler.filter(nm=>!t[nm].spiele&&!strafenOf(a).some(q=>cnt(a,q.id,nm))&&!a.bezahlt?.[nm]&&!(a.spiele||[]).some(g=>g.typ==='team'&&g.teams.some(tm=>tm.includes(nm))));
-    if(weg.length&&a.spieler.length>2)h+=`<div style="margin-top:18px"><p style="margin:0 0 4px;font-weight:600">Doch nicht da?</p><p class="mut" style="margin:0 0 8px;font-size:14px">Antippen nimmt den Spieler wieder aus dem Abend. Geht nur, solange für ihn noch nichts eingetragen ist.</p>
+    if(weg.length&&a.spieler.length>2)h+=`<div style="margin-top:18px"><p class="ht" style="margin-top:0">Doch nicht da?</p><p class="mut" style="margin:0 0 8px;font-size:14px">Antippen nimmt den Spieler wieder aus dem Abend. Geht nur, solange für ihn noch nichts eingetragen ist.</p>
     <div class="chips">${weg.map(nm=>`<button class="chip" data-act="sprm" data-n="${esc(nm)}" aria-label="${esc(nm)} aus dem Abend nehmen">✕ ${esc(nm)}</button>`).join('')}</div></div>`}
   h+=`</div></section>`;
   return h;
 }
+
+// Window "Auswerfen": before closing the evening, a tie for first place or among the last two must be decided.
+// It lists every group that is level on points (relRaw), also if values from an earlier Auswerfen are stored.
+function vStich(a){const{t,relRaw}=abendRes(a);
+  return`<div class="dlg"><div class="card" role="dialog" aria-modal="true" aria-labelledby="atit" data-sc="dlg"><h2 id="atit" style="font-size:24px">Auswerfen</h2><p class="mut" style="margin-top:0">Vor dem Abschluss muss der Gleichstand entschieden werden. Ergebnis vom Auswerfen eintragen, mehr Holz gewinnt.</p>`+relRaw.map(g=>`<div class="warn"><b>${plural(t[g[0]].punkte,'Punkt','Punkte')}:</b> ${g.map(esc).join(', ')}<div class="grid" style="margin-top:8px">${g.map(nm=>{const i=a.spieler.indexOf(nm);return`<div><label for="as${i}">${esc(nm)}</label><input id="as${i}" inputmode="numeric" data-as="${esc(nm)}" value="${esc(a.schlussStich?.[nm]??'')}"></div>`}).join('')}</div></div>`).join('')+(closeErr?`<p role="alert" style="color:var(--redInk);font-weight:600">${esc(closeErr)}</p>`:'')+`<div class="row" style="margin-top:14px"><button class="red" data-act="zu2">Abend abschließen</button><button class="ghost" data-act="zuab">Abbrechen</button></div></div></div>`}
 
 // Team games: team types and random draw (makeTeams shuffles the players).
 const GR={'2t':'2 Teams','2er':'Zweierteams','3er':'Dreierteams'};
@@ -734,7 +943,7 @@ function makeTeams(pl,gr){const p=[...pl];for(let i=p.length-1;i>0;i--){const j=
   p.forEach((x,i)=>t[i%t.length].push(x));return t}
 // Form "Spiel eintragen" (add or edit a game).
 // Card of an open game: title, drawn teams, "Weiter" and "Verwerfen".
-function vOffen(o){const tm=o.typ==='team'&&Array.isArray(o.teams)?o.teams.map((t,i)=>t.length?`<div><b>${tName(i)}:</b> ${t.map(esc).join(', ')}</div>`:'').join(''):'';
+function vOffen(a,o){const tm=o.typ==='team'&&Array.isArray(o.teams)?o.teams.map(t=>here(a,t)).map((t,i)=>t.length?`<div><b>${tName(i)}:</b> ${t.map(esc).join(', ')}</div>`:'').join(''):'';
   return`<div class="card" style="border:2px dashed var(--red)"><div class="row" style="justify-content:space-between;align-items:center"><h3 style="margin:0">${esc(o.titel||'Spiel')} <span class="tag">offen</span></h3></div>
   ${tm?`<div style="margin:8px 0 0">${tm}</div>`:'<p class="mut" style="margin:6px 0 0">Noch nicht gespeichert.</p>'}
   <div class="row acts" style="margin-top:12px"><button class="red" data-act="ojoin" data-o="${esc(o.oid)}">Weiter</button><button class="ghost" data-act="odel" data-o="${esc(o.oid)}">${armed==='o'+o.oid?'Wirklich verwerfen?':'Verwerfen'}</button></div></div>`}
@@ -744,36 +953,38 @@ function vDraft(a){
   <div class="grid"><div><label for="dt">Spiel</label><input id="dt" data-b="1" value="${esc(draft.titel)}" autocomplete="off"></div>
   <div><label for="dm">Wertung</label><select id="dm"><option value="platz" ${draft.modus==='platz'?'selected':''}>Platzierung</option><option value="hoch" ${draft.modus==='hoch'?'selected':''}>Höchster Wert gewinnt</option><option value="tief" ${draft.modus==='tief'?'selected':''}>Niedrigster Wert gewinnt</option>${team?'':`<option value="ziel" ${draft.modus==='ziel'?'selected':''}>Am nächsten am Zielwert</option>`}</select></div>
   ${!team&&draft.modus==='ziel'?`<div><label for="dz">Zielwert</label><input id="dz" inputmode="decimal" data-z="ziel" value="${esc(draft.ziel??ZIEL)}" autocomplete="off"></div><div><label for="dza">Auswerfen: am nächsten an</label><input id="dza" inputmode="decimal" data-z="zielA" value="${esc(draft.zielA??ZIEL_A)}" autocomplete="off"></div>`:''}</div>
-  ${team?vTeams(a):draft.modus==='platz'?`<p style="margin:14px 0 6px;font-weight:600">Spieler in der Reihenfolge der Plätze antippen: zuerst den Ersten, dann den Zweiten und so weiter. Nochmal antippen nimmt den Platz zurück. Wer nicht angetippt wird, spielt nicht mit.</p>
+  ${team?vTeams(a):draft.modus==='platz'?`<p class="ht">Plätze vergeben</p><p class="mut" style="margin:0 0 10px;font-size:14px">Der Reihe nach antippen: zuerst den Ersten, dann den Zweiten und so weiter. Nochmal antippen nimmt den Platz zurück. Wer nicht angetippt wird, spielt nicht mit.</p>
   <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr))">${a.spieler.map(nm=>{const pl=num(draft.werte[nm]);return`<button class="chip ${pl!=null?'on':''}" style="border-radius:14px;min-height:52px;justify-content:space-between;display:flex;align-items:center;gap:8px" data-act="pl" data-n="${esc(nm)}"><span style="overflow-wrap:anywhere;text-align:left">${esc(nm)}</span><b>${pl!=null?pl+'.':''}</b></button>`}).join('')}</div>
-  <div class="row" style="margin-top:10px"><button class="ghost" data-act="plreset">Plätze zurücksetzen</button></div>`:`<p style="margin:14px 0 6px;font-weight:600">Ergebnis je Spieler (Holz, Würfe usw.)${draft.modus==='ziel'?`, wer am nächsten an ${esc(String(zielOf(draft)).replace('.',','))} liegt, gewinnt`:''}. Leer lassen, wer nicht mitspielt.</p>
-  <div class="grid">${a.spieler.map((nm,i)=>`<div><label for="w${i}">${esc(nm)}</label><input id="w${i}" inputmode="decimal" data-w="${esc(nm)}" value="${esc(draft.werte[nm]??'')}" autocomplete="off"></div>`).join('')}</div>`}
+  <div class="row" style="margin-top:10px"><button class="ghost" data-act="plreset">Plätze zurücksetzen</button></div>`:`<p class="ht">Ergebnis je Spieler</p><p class="mut" style="margin:0 0 10px;font-size:14px">Holz, Würfe und so weiter.${draft.modus==='ziel'?` Wer am nächsten an ${esc(String(zielOf(draft)).replace('.',','))} liegt, gewinnt.`:''} Leer lassen, wer nicht mitspielt.</p>
+  <div class="grid two">${a.spieler.map((nm,i)=>`<div><label for="w${i}">${esc(nm)}</label><input id="w${i}" inputmode="decimal" data-w="${esc(nm)}" value="${esc(draft.werte[nm]??'')}" autocomplete="off"></div>`).join('')}</div>`}
   <div id="vs">${vVor(a)}</div>
   ${draftErr?`<div class="warn" role="alert" style="margin:12px 0 0">${esc(draftErr)}</div>`:''}
-  <div class="row" style="margin-top:14px"><button class="red" data-act="gok">Spiel speichern</button><button class="ghost" data-act="gab">${draft.oid?'Schließen':'Abbrechen'}</button>${draft.oid?`<button class="ghost" data-act="odel" data-o="${esc(draft.oid)}" style="margin-left:auto">${armed==='o'+draft.oid?'Wirklich verwerfen?':'Verwerfen'}</button>`:''}${draft.id?`<button class="ghost" data-act="gdel" style="margin-left:auto">${armed==='g'+draft.id?'Wirklich löschen?':'Spiel löschen'}</button>`:''}</div></div>`;
+  <div class="row facts"><button class="red" data-act="gok">Spiel speichern</button><button class="ghost" data-act="gab">${draft.oid?'Schließen':'Abbrechen'}</button>${draft.oid?`<button class="ghost" data-act="odel" data-o="${esc(draft.oid)}">${armed==='o'+draft.oid?'Wirklich verwerfen?':'Verwerfen'}</button>`:''}${draft.id?`<button class="ghost" data-act="gdel">${armed==='g'+draft.id?'Wirklich löschen?':'Spiel löschen'}</button>`:''}</div></div>`;
 }
 // Show teams in the form and move players between them.
 function vTeams(a){
   // Players of the evening who are in no team, e.g. someone who arrived after the teams were drawn.
   const ohne=a.spieler.filter(n=>!draft.teams.some(t=>t.includes(n)));
-  return `<p style="margin:14px 0 6px;font-weight:600">Teams zufällig bilden</p><div class="chips">${Object.entries(GR).map(([k,v])=>`<button class="chip ${draft.gr===k?'on':''}" data-act="tgr" data-v="${k}">${v}</button>`).join('')}<button class="ghost" data-act="tgr" data-v="${draft.gr}">Neu mischen</button></div>
-  <p class="mut" style="margin:8px 0">Einen Namen antippen, um den Spieler ins nächste Team zu schieben. Dann das Ergebnis je Team eintragen.</p>
+  return `<p class="ht">Teams zufällig bilden</p><div class="chips">${Object.entries(GR).map(([k,v])=>`<button class="chip ${draft.gr===k?'on':''}" data-act="tgr" data-v="${k}">${v}</button>`).join('')}<button class="ghost" data-act="tgr" data-v="${esc(draft.gr)}">Neu mischen</button></div>
+  <p class="mut" style="margin:8px 0;font-size:14px">Einen Namen antippen, um den Spieler ins nächste Team zu schieben. Dann das Ergebnis je Team eintragen.</p>
   ${ohne.length?`<div class="warn" style="margin:0 0 12px"><b>Noch in keinem Team:</b> Antippen nimmt den Spieler ins kleinste Team. Wer nicht mitspielt, bleibt einfach hier stehen.<div class="chips" style="margin-top:8px">${ohne.map(nm=>`<button class="chip" data-act="tadd" data-n="${esc(nm)}">+ ${esc(nm)}</button>`).join('')}</div></div>`:''}
-  <div class="grid">${draft.teams.map((t,i)=>`<div class="card" style="margin:0"><label for="tw${i}">${tName(i)}</label><div class="chips" style="margin-bottom:8px">${t.map(nm=>`<button class="chip" data-act="tmv" data-t="${i}" data-n="${esc(nm)}">${esc(nm)}</button>`).join('')||'<span class="mut">leer</span>'}</div>${draft.modus==='platz'?`<button class="chip ${num(draft.twerte[i])!=null?'on':''}" data-act="tpl" data-t="${i}">${num(draft.twerte[i])!=null?esc(draft.twerte[i])+'. Platz':'Platz vergeben'}</button>`:`<input id="tw${i}" inputmode="decimal" data-tw="${i}" value="${esc(draft.twerte[i]??'')}" autocomplete="off" placeholder="Ergebnis">`}</div>`).join('')}</div>${draft.modus==='platz'?'<p class="mut" style="margin:8px 0 0">Teams in der Reihenfolge der Plätze antippen.</p>':''}`;
+  <div class="grid">${draft.teams.map(t=>here(a,t)).map((t,i)=>`<div class="card" style="margin:0"><label for="tw${i}">${tName(i)}</label><div class="chips" style="margin-bottom:8px">${t.map(nm=>`<button class="chip" data-act="tmv" data-t="${i}" data-n="${esc(nm)}">${esc(nm)}</button>`).join('')||'<span class="mut">leer</span>'}</div>${draft.modus==='platz'?`<button class="chip ${num(draft.twerte[i])!=null?'on':''}" data-act="tpl" data-t="${i}">${num(draft.twerte[i])!=null?esc(draft.twerte[i])+'. Platz':'Platz vergeben'}</button>`:`<input id="tw${i}" inputmode="decimal" data-tw="${i}" value="${esc(draft.twerte[i]??'')}" autocomplete="off" placeholder="Ergebnis">`}</div>`).join('')}</div>${draft.modus==='platz'?'<p class="mut" style="margin:8px 0 0;font-size:14px">Teams in der Reihenfolge der Plätze antippen.</p>':''}`;
 }
-// Live preview of the game result while entering it.
-function vVor(a){
+// Is there anything in this unsaved game that would be a loss (teams drawn, a result entered)?
+const gameHas=d=>d.typ==='team'||!!d.id||hasRes(d);
+// Live preview of the game result while entering it. ("verloren" is not shown while the Auswerfen is still missing.)
+function vVor(a){const lost=o=>o.verloren&&!o.tie?' <span class="tag">verloren</span>':'';
   const raw=gameRes(a,{...draft,stich:{},tstich:{}});
   if(draft.typ==='team'){const{tr}=gameRes(a,draft),tties=raw.tties;let h='';
     tties.forEach(g=>{h+=`<div class="warn"><b>Gleichstand:</b> ${g.map(tName).join(', ')}. Auswerfen (mehr Holz gewinnt):<div class="grid" style="margin-top:8px">${g.map(i=>`<div><label for="ts${i}">${tName(i)}</label><input id="ts${i}" inputmode="numeric" data-ts="${i}" value="${esc(draft.tstich[i]??'')}"></div>`).join('')}</div></div>`});
-    if(tr.length)h+=`<p style="margin:12px 0 0">${tr.map(o=>`${o.rank}. ${o.members.map(esc).join(' + ')}: je ${fp(o.punkte)} P.${o.verloren?' <span class="tag">verloren</span>':''}`).join(' · ')}</p>`;
+    if(tr.length)h+=`<p style="margin:12px 0 0">${tr.map(o=>`${o.rank}. ${o.members.map(esc).join(' + ')}: je&nbsp;${fp(o.punkte)}&nbsp;P.${lost(o)}`).join(' · ')}</p>`;
     return h}
   const{r}=gameRes(a,draft);if(!r.length)return'';
   let h='';
   // One box per Auswerfen round; a further round appears as soon as players are level again.
   const how=draft.modus==='ziel'?`am nächsten an ${esc(String(zielAOf(draft)).replace('.',','))} gewinnt`:'mehr Holz gewinnt';
   stichPlan(a,draft).rounds.forEach(({i:k,names:g})=>{h+=`<div class="warn"><b>${k?'Wieder gleich':'Gleichstand'}:</b> ${g.map(esc).join(', ')}. ${k?`Nochmal auswerfen (${k+1}. Runde, ${how})`:`Auswerfen (${how})`}:<div class="grid" style="margin-top:8px">${g.map(nm=>{const i=a.spieler.indexOf(nm);return`<div><label for="s${i}_${k}">${esc(nm)}</label><input id="s${i}_${k}" inputmode="numeric" data-s="${esc(nm)}" data-r="${k}" value="${esc((Array.isArray(draft.stich[nm])?draft.stich[nm][k]:k?'':draft.stich[nm])??'')}"></div>`}).join('')}</div></div>`});
-  h+=`<p style="margin:12px 0 0">${r.map(o=>`${o.rank}. ${esc(o.name)} (${o.punkte} P.)${o.verloren?' <span class="tag">verloren</span>':''}`).join(' · ')}</p>`;
+  h+=`<p style="margin:12px 0 0">${r.map(o=>`${o.rank}.&nbsp;${esc(o.name)} (${o.punkte}&nbsp;P.)${lost(o)}`).join(' · ')}</p>`;
   return h;
 }
 
@@ -786,45 +997,50 @@ function vStat(){
   const all=Object.values(abende).filter(a=>a.abgeschlossen);
   const jahre=[...new Set(all.map(a=>String(a.datum).slice(0,4)))].sort().reverse();
   const ab=all.filter(a=>statJahr==='alle'||String(a.datum).startsWith(statJahr));
-  const s={};let maxG={v:0,n:[],d:''};
+  const s={};let maxG={v:0,n:[],d:[]};
   ab.forEach(a=>{const{t,r}=abendRes(a);
     const gw={};(a.spiele||[]).forEach(g=>gameRes(a,g).r.forEach(o=>{if(o.rank===1)gw[o.name]=(gw[o.name]||0)+1}));
     r.filter(o=>!isG(a,o.name)).forEach(o=>{const y=t[o.name],x=s[o.name]??={abende:0,spiele:0,punkte:0,ssiege:0,asiege:0,letzte:0,verloren:0,gossen:0,kreis:0,betrag:0};
       x.abende++;x.spiele+=y.spiele;x.punkte+=y.punkte;x.ssiege+=gw[o.name]||0;x.verloren+=y.verloren;x.gossen+=y.gossen;x.kreis+=y.kreis;x.betrag+=y.betrag;
-      if(o.rank===1)x.asiege++;if(o.rank>=r.length-1)x.letzte++;
-      if(y.gossen>maxG.v)maxG={v:y.gossen,n:[o.name],d:a.datum};else if(y.gossen===maxG.v&&y.gossen>0&&!maxG.n.includes(o.name))maxG.n.push(o.name)})});
+      if(o.rank===1)x.asiege++;else if(o.rank>=r.length-1)x.letzte++;
+      if(y.gossen>maxG.v)maxG={v:y.gossen,n:[o.name],d:[a.datum]};else if(y.gossen===maxG.v&&y.gossen>0){if(!maxG.n.includes(o.name))maxG.n.push(o.name);if(!maxG.d.includes(a.datum))maxG.d.push(a.datum)}})});
   const NA=ab.length||1;
   const P=Object.entries(s).map(([n,x])=>({n,...x,oP:x.spiele?x.punkte/x.spiele:0,oG:x.abende?x.gossen/x.abende:0,quote:x.spiele?x.verloren/x.spiele:0,oB:x.abende?x.betrag/x.abende:0,anw:x.abende/NA}));
   const sel=`<div class="row" style="margin-top:12px"><div style="max-width:220px;width:100%"><label for="sj">Zeitraum</label><select id="sj"><option value="alle">Alle Jahre</option>${jahre.map(j=>`<option ${statJahr===j?'selected':''}>${esc(j)}</option>`).join('')}</select></div></div>`;
-  let h=`<section class="band lane"><div class="wrap"><h2 style="margin:0">Statistik</h2><p style="margin:6px 0 0">${ab.length} abgeschlossene Abende, nur Vereinskegler, ohne Gäste.</p>${sel}</div></section><section class="band"><div class="wrap">`;
+  let h=`<section class="band lane"><div class="wrap"><h2 style="margin:0">Statistik</h2><p style="margin:6px 0 0">${plural(ab.length,'abgeschlossener Abend','abgeschlossene Abende')}, nur Vereinskegler, ohne Gäste.</p>${sel}</div></section><section class="band"><div class="wrap">`;
   if(!P.length)return h+`<p class="mut">Sobald ein Abend abgeschlossen ist, erscheinen hier die Statistiken.</p></div></section>`;
   const top=(k,fmt,min)=>{const c=P.filter(x=>x[k]>0&&(!min||x.abende>=min));if(!c.length)return null;const m=Math.max(...c.map(x=>x[k]));return{n:c.filter(x=>x[k]===m).map(x=>x.n),v:fmt(m)}};
   const rec=[
-    ['Gossenkönig','meiste Gossen insgesamt',top('gossen',v=>v+(v===1?' Gosse':' Gossen'))],
+    ['Gossenkönig','meiste Gossen insgesamt',top('gossen',v=>plural(v,'Gosse','Gossen'))],
     ['Gossen im Schnitt','meiste Gossen pro Abend',top('oG',v=>f1(v)+' pro Abend')],
-    ['Gossen-Rekord','meiste Gossen an einem Abend',maxG.v?{n:maxG.n,v:maxG.v+' am '+fdat(maxG.d)}:null],
+    ['Gossen-Rekord','meiste Gossen an einem Abend',maxG.v?{n:maxG.n,v:maxG.d.length>1?plural(maxG.v,'Gosse','Gossen'):maxG.v+' am '+fdat(maxG.d[0])}:null], // several evenings: no date
     ['Abendsieger','meiste Abendsiege',top('asiege',v=>v+'×')],
     ['Spielsieger','meiste gewonnene Spiele',top('ssiege',v=>v+'×')],
-    ['Bester Schnitt','meiste Punkte pro Spiel',top('oP',v=>f1(v)+' Punkte')],
+    ['Bester Schnitt','meiste Punkte pro Spiel',top('oP',v=>f1(v)+(f1(v)==='1'?' Punkt':' Punkte'))],
     ['Kreis-Künstler','meiste offene Kreise',top('kreis',v=>v+'×')],
     ['Pechvogel','meiste verlorene Spiele',top('verloren',v=>v+'×')],
     ['Kassenfüller','meiste Einzahlungen',top('betrag',v=>eur(v))],
-    ['Dauerkegler','meiste Abende dabei',top('abende',v=>v+' von '+ab.length+' Abenden')],
+    ['Dauerkegler','meiste Abende dabei',top('abende',v=>v+' von '+plural(ab.length,'Abend','Abenden'))],
   ].filter(x=>x[2]);
-  h+=`<div class="pod" style="grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:10px">${rec.map(([t,d,x],i)=>`<div class="${i===0?'win':''}" style="padding:12px 14px"><span>${t}</span><b style="font-size:20px">${x.n.map(esc).join(', ')}</b><span style="font-size:14px">${esc(x.v)}</span><br><span style="font-size:12px;opacity:.75">${d}</span></div>`).join('')}</div>`;
-  // Season table (points per year)
-  const jw=[...P].sort((x,y)=>y.punkte-x.punkte||y.asiege-x.asiege);
-  h+=`<h2 style="margin-top:20px">${statJahr==='alle'?'Gesamtwertung':'Jahreswertung '+esc(statJahr)}</h2><div class="scroll"><table><thead><tr><th>Platz</th><th>Kegler</th><th class="n">Punkte</th><th class="n">Abendsiege</th><th class="n">Letzte 2</th><th class="n">Anwesenheit</th></tr></thead><tbody>${jw.map((x,i)=>`<tr><td>${i+1}.</td><td><b>${esc(x.n)}</b>${i===0?' 🏆':''}</td><td class="n">${fp(x.punkte)}</td><td class="n">${x.asiege}</td><td class="n">${x.letzte}</td><td class="n">${pct(x.anw)}</td></tr>`).join('')}</tbody></table></div>`;
-  // Line chart: cumulative points over the evenings
+  h+=`<div class="pod rec">${rec.map(([t,d,x],i)=>`<div class="${i===0?'win':''}"><span>${t}</span><b${x.n.length>2?' class="many"':''}>${x.n.map(esc).join(', ')}</b><span>${esc(x.v)}</span><span class="sub">${d}</span></div>`).join('')}</div>`;
+  // Season table (points per year). Level in points and evening wins = same place.
+  const jw=[...P].sort((x,y)=>y.punkte-x.punkte||y.asiege-x.asiege),pz=x=>1+jw.findIndex(y=>y.punkte===x.punkte&&y.asiege===x.asiege);
+  h+=`<h2 style="margin-top:20px">${statJahr==='alle'?'Gesamtwertung':'Jahreswertung '+esc(statJahr)}</h2><div class="scroll"><table><thead><tr><th>Platz</th><th>Kegler</th><th class="n">Punkte</th><th class="n"><span class="wd">Abendsiege</span><span class="nw">Siege</span></th><th class="n">Letzte 2</th><th class="n"><span class="wd">Anwesenheit</span><span class="nw">Dabei</span></th></tr></thead><tbody>${jw.map(x=>`<tr><td>${pz(x)}.</td><td><b>${esc(x.n)}</b>${pz(x)===1?'&nbsp;🏆':''}</td><td class="n">${fp(x.punkte)}</td><td class="n">${x.asiege}</td><td class="n">${x.letzte}</td><td class="n">${pct(x.anw)}</td></tr>`).join('')}</tbody></table></div>`;
+  // Line chart: cumulative points over the evenings.
+  //  - The lines are an SVG that is stretched to the card; axis texts and end points are normal HTML on top of it,
+  //    so they have the same readable size on a phone and on an iPad.
+  //  - Colour = position in the club list (--c0..--c7, see CSS), so everybody keeps their colour when another year is
+  //    chosen. From the 9th person on the colours repeat with dashed lines.
+  //  - The axis goes up in round steps (0, 50, 100 ...).
   const evs=[...ab].sort((x,y)=>x.datum.localeCompare(y.datum)),names=jw.map(x=>x.n);
-  if(evs.length>=2){const COL=Array.from({length:12},(_,i)=>`var(--c${i})`); // colours defined in CSS (--c0..--c11), lighter in dark mode
+  if(evs.length>=2){const who=[...cfg.stamm,...new Set(all.flatMap(a=>a.spieler.filter(n=>!isG(a,n)&&!cfg.stamm.includes(n))).sort())],ci=n=>Math.max(0,who.indexOf(n));
     const cum={};names.forEach(n=>cum[n]=[0]);evs.forEach(a=>{const{t}=abendRes(a);names.forEach(n=>{const l=cum[n];l.push(l[l.length-1]+(t[n]&&!isG(a,n)?t[n].punkte:0))})});
-    const W=640,H=320,L=56,R=14,T=16,B=44,mx=Math.max(1,...names.map(n=>cum[n][cum[n].length-1])),X=i=>L+(W-L-R)*i/evs.length,Y=v=>T+(H-T-B)*(1-v/mx);
-    const ticks=[0,.25,.5,.75,1].map(f=>Math.round(mx*f));
-    h+=`<h2 style="margin-top:24px">Verlauf der Punkte</h2><div class="card" style="padding:12px"><svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block" role="img" aria-label="Punkteverlauf je Kegler">${ticks.map(v=>`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L-8}" y="${Y(v)+5}" text-anchor="end" font-size="22" fill="var(--mut)">${v}</text>`).join('')}
-    <text x="${X(0)}" y="${H-8}" font-size="22" fill="var(--mut)">Start</text><text x="${X(evs.length)}" y="${H-8}" text-anchor="end" font-size="22" fill="var(--mut)">${fdat(evs[evs.length-1].datum)}</text>
-    ${names.map((n,i)=>`<polyline fill="none" stroke="${COL[i%COL.length]}" stroke-width="${i===0?3.5:2.2}" stroke-linejoin="round" points="${cum[n].map((v,k)=>X(k).toFixed(1)+','+Y(v).toFixed(1)).join(' ')}"/>`).join('')}</svg>
-    <div class="legend">${names.map((n,i)=>`<span><i style="background:${COL[i%COL.length]}"></i>${esc(n)}</span>`).join('')}</div></div>`}
+    const end=n=>cum[n][cum[n].length-1],mx=Math.max(1,...names.map(end)),st=[1,2,5,10,20,50,100,200,500,1000,2000,5000].find(q=>mx/q<=5)||10000,topY=Math.ceil(mx/st)*st;
+    const ticks=[];for(let v=0;v<=topY;v+=st)ticks.push(v);
+    const Y=v=>(100-v/topY*100).toFixed(2),X=i=>(100*i/evs.length).toFixed(2),ln=n=>`stroke="var(--c${ci(n)%8})"${ci(n)>=8?' stroke-dasharray="6 4"':''}`;
+    h+=`<h2 style="margin-top:24px">Verlauf der Punkte</h2><div class="card"><div class="plot" role="img" aria-label="Punkteverlauf je Kegler, Endstände in der Tabelle darüber"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${ticks.map(v=>`<line x1="0" x2="100" y1="${Y(v)}" y2="${Y(v)}"/>`).join('')}${[...names].reverse().map(n=>`<polyline ${ln(n)} points="${cum[n].map((v,k)=>X(k)+','+Y(v)).join(' ')}"/>`).join('')}</svg>${ticks.map(v=>`<span style="top:${Y(v)}%">${v}</span>`).join('')}${[...names].reverse().map(n=>`<i style="top:${Y(end(n))}%;background:var(--c${ci(n)%8})"></i>`).join('')}</div>
+    <div class="xax"><span>Start</span><span>${fdat(evs[evs.length-1].datum)}</span></div>
+    <div class="legend">${names.map(n=>`<span><svg viewBox="0 0 18 10" aria-hidden="true"><line x1="1" x2="17" y1="5" y2="5" ${ln(n)}/></svg>${esc(n)}</span>`).join('')}</div></div>`}
   // Statistics per game. Games count together by name, ignoring upper/lower case and spaces, so a game
   // typed by hand before it was in the catalogue (e.g. "Mittelmaß" on 18.12.2026) counts with the catalogue game.
   // The catalogue spelling is shown if there is one.
@@ -835,7 +1051,7 @@ function vStat(){
   const cols=[['n','Kegler'],['abende','Abende'],['anw','Anwesenheit'],['spiele','Spiele'],['oP','Ø Punkte'],['ssiege','Spielsiege'],['asiege','Abendsiege'],['letzte','Letzte 2'],['gossen','Gossen'],['oG','Ø Gossen'],['kreis','Off. Kreise'],['quote','Verl.-Quote'],['betrag','Betrag'],['oB','Ø Betrag']];
   const fm={oP:f1,oG:f1,quote:pct,betrag:eur,oB:eur,anw:pct};
   const rows=[...P].sort((x,y)=>statSort==='n'?x.n.localeCompare(y.n):(y[statSort]-x[statSort]));
-  h+=`<h2 style="margin-top:20px">Alle Werte</h2><p class="mut" style="margin:-6px 0 10px;font-size:14px">Auf eine Spaltenüberschrift tippen, um danach zu sortieren.</p><div class="scroll"><table><thead><tr>${cols.map(([k,l],i)=>`<th class="${i?'n':''}"><button class="ghost" data-act="ssort" data-k="${k}" style="min-height:32px;padding:4px 0;font-size:13px;box-shadow:none;${statSort===k?'color:var(--red)':''}">${l}${statSort===k?' ↓':''}</button></th>`).join('')}</tr></thead><tbody>${rows.map(x=>`<tr>${cols.map(([k],i)=>i?`<td class="n">${fm[k]?fm[k](x[k]):fp(x[k])}</td>`:`<td><b>${esc(x.n)}</b></td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  h+=`<h2 style="margin-top:20px">Alle Werte</h2><p class="mut" style="margin:-6px 0 10px;font-size:14px">Auf eine Spaltenüberschrift tippen, um danach zu sortieren.</p><div class="scroll stick" data-sc="all"><table><thead><tr>${cols.map(([k,l],i)=>`<th class="${i?'n':''}"${statSort===k?` aria-sort="${k==='n'?'ascending':'descending'}"`:''}><button data-act="ssort" data-k="${k}">${l}${statSort===k?(k==='n'?' ↑':' ↓'):''}</button></th>`).join('')}</tr></thead><tbody>${rows.map(x=>`<tr>${cols.map(([k],i)=>i?`<td class="n">${fm[k]?fm[k](x[k]):fp(x[k])}</td>`:`<td><b>${esc(x.n)}</b></td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
   return h+`</div></section>`;
 }
 // Page "Einstellungen": amounts, penalties, players, game catalogue, export, logout.
@@ -845,23 +1061,22 @@ function vEinst(){
   const kzOn=document.getElementById('km')?.value==='ziel';
   return `<section class="band lane"><div class="wrap"><h2 style="margin:0">Einstellungen</h2><p style="margin:6px 0 0">Beträge und Strafen gelten für neue Abende. Bereits angelegte Abende behalten ihre Werte.</p></div></section>
   <section class="band"><div class="wrap">
-  ${flash?`<div class="warn" style="background:var(--soft);border-color:var(--ok)">${esc(flash)}</div>`:''}
-  <div class="card"><h3 style="margin-bottom:12px">Spielwertung</h3><div class="grid"><div><label for="ecv">Verlorenes Spiel (Cent)</label><input id="ecv" inputmode="numeric" value="${cfg.cv}"></div>
+  <div class="card"><h3 style="margin-bottom:12px">Spielwertung</h3><div class="grid"><div><label for="ecv">Verlorenes Spiel (Cent)</label><input id="ecv" inputmode="numeric" value="${esc(cfg.cv)}"></div>
   <div><label for="eu">Ungerade Spielerzahl</label><select id="eu"><option value="ab" ${cfg.ungerade!=='auf'?'selected':''}>Kleinere Hälfte verliert (7 → 3)</option><option value="auf" ${cfg.ungerade==='auf'?'selected':''}>Größere Hälfte verliert (7 → 4)</option></select></div></div>
-  <div class="row" style="margin-top:14px"><button class="red" data-act="esave">Speichern</button><span id="eok"></span></div></div>
+  <div class="row" style="margin-top:14px"><button class="red" data-act="esave">Speichern</button></div></div>
 
   <div class="card"><h3>Strafen</h3><p class="mut" style="margin:4px 0 12px">Zum Beispiel Gosse, Pumpe, Kranz oder „zu spät“. Wählt aus, ob der Werfer zahlt oder alle anderen.</p>
   ${strafEdit.map((q,i)=>`<div class="sfrow"><div><label for="sfn${i}">Name</label><input id="sfn${i}" data-sf="${i}" data-k="name" value="${esc(q.name)}" autocomplete="off"></div><div><label for="sfc${i}">Cent</label><input id="sfc${i}" data-sf="${i}" data-k="cent" inputmode="numeric" value="${esc(q.cent)}"></div><div><label for="sfw${i}">Wer zahlt</label><select id="sfw${i}" data-sf="${i}" data-k="wer"><option value="werfer" ${q.wer!=='andere'?'selected':''}>Der Werfer</option><option value="andere" ${q.wer==='andere'?'selected':''}>Alle anderen</option></select></div><button class="ghost" data-act="sfdel" data-i="${i}" aria-label="Strafe löschen" style="padding:0">✕</button><label class="sftog"><input type="checkbox" data-sf="${i}" data-k="selten" ${q.selten?'checked':''}> Selten: nur ein Knopf statt Zählerliste</label></div>`).join('')||'<p class="mut">Keine Strafen angelegt.</p>'}
   <div class="row"><button class="ghost" data-act="sfadd">+ Strafe hinzufügen</button><button class="red" data-act="sfsave">Strafen speichern</button></div></div>
 
   <div class="card"><h3>Spielekatalog</h3><p class="mut" style="margin:4px 0 12px">Eure Spiele einmal anlegen, beim Eintragen dann nur noch aus der Liste auswählen. Die Statistik wertet jedes Spiel einzeln aus.</p>
-  <div class="chips" style="margin-bottom:12px">${[...cfg.katalog].sort((x,y)=>x.name.localeCompare(y.name,'de')).map(k=>`<button class="chip" data-act="katdel" data-k="${esc(k.id)}" aria-label="${esc(k.name)} ${armed==='kt'+k.id?'wirklich ':''}entfernen">${armed==='kt'+k.id?`${esc(k.name)}: <b>Wirklich entfernen?</b>`:`${esc(k.name)} <span class="mut" style="font-size:12px">${k.typ==='team'?'Team · ':''}${k.modus==='ziel'?`Ziel ${esc(String(k.ziel??ZIEL).replace('.',','))} · Auswerfen ${esc(String(k.zielA??ZIEL_A).replace('.',','))}`:MO[k.modus]||''}</span> ✕`}</button>`).join('')||'<span class="mut">Noch keine Spiele im Katalog.</span>'}</div>
+  <div class="chips" style="margin-bottom:12px">${[...cfg.katalog].sort((x,y)=>x.name.localeCompare(y.name,'de')).map(k=>`<button class="chip kat" data-act="katdel" data-k="${esc(k.id)}" aria-label="${esc(k.name)} ${armed==='kt'+k.id?'wirklich ':''}entfernen">${armed==='kt'+k.id?`${esc(k.name)}: <b>Wirklich entfernen?</b>`:`<span>${esc(k.name)}<span class="sub">${k.typ==='team'?'Team · ':''}${k.modus==='ziel'?`Ziel ${esc(String(k.ziel??ZIEL).replace('.',','))} · Auswerfen ${esc(String(k.zielA??ZIEL_A).replace('.',','))}`:MO[k.modus]||''}</span></span><span aria-hidden="true">✕</span>`}</button>`).join('')||'<span class="mut">Noch keine Spiele im Katalog.</span>'}</div>
   <div class="grid"><div><label for="kn">Name des Spiels</label><input id="kn" autocomplete="off"></div><div><label for="km">Wertung</label><select id="km">${Object.entries(MO).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></div><div><label for="ktyp">Art</label><select id="ktyp"><option value="einzel">Einzelspiel</option><option value="team">Teamspiel</option></select></div></div>
   <div class="grid" id="kzw" style="margin-top:12px;${kzOn?'':'display:none'}"><div><label for="kz">Zielwert</label><input id="kz" inputmode="decimal" value="${ZIEL}" autocomplete="off"></div><div><label for="kza">Auswerfen: am nächsten an</label><input id="kza" inputmode="decimal" value="${ZIEL_A}" autocomplete="off"></div><p class="mut" style="margin:0;grid-column:1/-1;font-size:14px">Wer am nächsten am Zielwert liegt, gewinnt, egal ob drüber oder drunter. Nur für Einzelspiele.</p></div>
   <div class="row" style="margin-top:12px"><button data-act="katadd">Spiel hinzufügen</button></div></div>
 
   <div class="card"><h3>Kegler</h3><p class="mut" style="margin:4px 0 12px">Die feste Liste eurer Vereinskegler. Sie sind bei jedem neuen Abend vorausgewählt. Zweimal antippen entfernt einen Kegler aus der Liste, seine bisherigen Abende bleiben erhalten.</p><div class="chips">${cfg.stamm.map(n=>{const w=armed==='sd'+n;return`<button class="chip" data-act="sdel" data-n="${esc(n)}" aria-label="${esc(n)} ${w?'wirklich ':''}entfernen">${esc(n)}${w?': <b>Wirklich entfernen?</b>':' ✕'}</button>`}).join('')||'<span class="mut">Noch keine.</span>'}</div>
-  <div class="row ib" style="margin-top:12px;max-width:420px"><input id="sn" placeholder="Name" autocomplete="off"><button data-act="sadd">Hinzufügen</button></div></div>
+  <div class="row ib" style="margin-top:12px;max-width:420px"><input id="sn" placeholder="Name" aria-label="Name des Keglers" autocomplete="off"><button data-act="sadd">Hinzufügen</button></div></div>
 
   <div class="card"><h3>Datensicherung</h3><p class="mut" style="margin:4px 0 12px">Dateien zum Öffnen in Excel oder als Komplettsicherung.</p>
   <div class="row"><button class="ghost" data-act="ex1">Abende (CSV)</button><button class="ghost" data-act="ex2">Spiele (CSV)</button><button class="ghost" data-act="ex3">Kassenbuch (CSV)</button><button class="ghost" data-act="ex4">Komplettsicherung (JSON)</button></div></div>
@@ -899,19 +1114,19 @@ function strafeAdd(a,sid,nm,d){const q=strafenOf(a).find(x=>x.id===sid);if(!q||n
   doUpd(a,{...a,z},`${q.name} ${d>0?'für':'abgezogen bei'} ${nm}`,[FP('z',sid,nm),fix?nv:F.increment(d)],[FP('z',sid,nm),fix?raw:F.increment(-d)])}
 // Window for a rare penalty (rare = {sid, nm}): tap the player, then "eintragen".
 function vRare(a){const q=strafenOf(a).find(x=>x.id===rare.sid);if(!q||!a.spieler.length){rare=null;return''}
-  const note=rare.nm==null?'':q.wer==='andere'?`Alle anderen zahlen je ${eur(q.cent)} in die Kasse.`:`${esc(rare.nm)} zahlt ${eur(q.cent)} in die Kasse.`;
-  return`<div class="pscrim" data-act="rx"></div><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="rt"><div class="grab"></div>
+  const txt=rare.nm==null?'':q.wer==='andere'?`Alle anderen zahlen je ${eur(q.cent)} in die Kasse.`:`${esc(rare.nm)} zahlt ${eur(q.cent)} in die Kasse.`;
+  return`<div class="pscrim" data-act="rx"></div><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="rt" data-sc="rare"><div class="grab"></div>
   <h3 id="rt" style="font-size:21px;overflow-wrap:anywhere">${esc(q.name)} eintragen</h3><p class="mut" style="margin:2px 0 12px;font-size:14px">Bei wem eintragen?</p>
-  <div class="amt">${a.spieler.map((nm,i)=>`<button class="${rare.nm===nm?'on':''}" data-act="rpick" data-i="${i}" style="overflow-wrap:anywhere">${esc(nm)}</button>`).join('')}</div>
-  ${note?`<div class="plus rest">${note}</div>`:'<div style="height:12px"></div>'}
-  <div class="row acts" style="flex-wrap:nowrap"><button class="ghost" data-act="rx">Abbrechen</button><button class="red" data-act="rok"${rare.nm==null?' disabled':''}>${rare.nm==null?'Spieler wählen':esc(q.name)+' eintragen'}</button></div></div>`}
+  <div class="amt nms">${a.spieler.map(nm=>`<button class="${rare.nm===nm?'on':''}" data-act="rpick" data-n="${esc(nm)}" style="overflow-wrap:anywhere">${esc(nm)}</button>`).join('')}</div>
+  ${txt?`<div class="plus rest">${txt}</div>`:'<div style="height:12px"></div>'}
+  <div class="row acts full"><button class="ghost" data-act="rx">Abbrechen</button><button class="red" data-act="rok"${rare.nm==null?' disabled':''}>${rare.nm==null?'Spieler wählen':esc(q.name)+' eintragen'}</button></div></div>`}
 // Open the pay window for player n. from = the evening it was opened from (or nothing in the Kasse tab).
 function payOpen(n,from){const ids=[...new Set([...(from?[from.id]:[]),...(kasseCalc().offen[n]?.ab||[])])];
   pay={n,ids,first:from?.id,sel:null,own:''};const P=payParts();pay.sel=P.reduce((s,x)=>s+x.rest,0)||null}
 // Round-up suggestions above the open amount o (cents): the next 4 different round amounts.
 function payOpts(o){const v=[];[50,100,200,500,1000,2000,5000,10000].forEach(st=>{const c=Math.ceil(o/st)*st;if(c>o&&!v.includes(c))v.push(c)});return v.slice(0,4)}
 // The chosen amount in cents: a typed amount wins over the tiles.
-function payCents(){const t=pay.own.trim();if(t){const v=num(t);return v!=null&&v>0?Math.round(v*100):null}return pay.sel}
+function payCents(){return pay.own.trim()?money(pay.own):pay.sel}
 function vPay(){const P=payParts();if(!P.length){pay=null;return''}
   const o=P.reduce((s,x)=>s+x.rest,0),c=payCents(),ds=P.map(x=>fdat(x.a.datum).slice(0,6));
   const hd=P[0].a.id===pay.first,alt=o-(hd?P[0].rest:0);
@@ -920,59 +1135,66 @@ function vPay(){const P=payParts();if(!P.length){pay=null;return''}
   // With old debts from an evening: "nur heute" tile first, then everything ("alles passend") and 3 round-ups.
   const two=hd&&alt>0,on=v=>!pay.own&&pay.sel===v;
   const tiles=(two?tile(P[0].rest,'nur heute',on(P[0].rest),'pysel'):'')+tile(o,two?'alles passend':'passend',on(o),'pysel')+payOpts(o).slice(0,two?3:4).map(v=>tile(v,'+'+eur(v-o).replace(/\s?€/,''),!pay.own&&pay.sel===v,'pysel')).join('')+tile(null,'Rest bleibt offen',false,'pyteil');
-  const note=c==null?'':c>o?`<div class="plus">+ ${eur(c-o)} ${c-o===1?'geht':'gehen'} als Aufrundung in die Kasse.</div>`:c<o?`<div class="plus rest">Es ${o-c===1?'bleibt':'bleiben'} ${eur(o-c)} offen.</div>`:'';
-  return`<div class="pscrim" data-act="pyx"></div><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="pyt"><div class="grab"></div>
+  const txt=c==null?'':c>o?`<div class="plus">+ ${eur(c-o)} ${c-o===1?'geht':'gehen'} als Aufrundung in die Kasse.</div>`:c<o?`<div class="plus rest">Es ${o-c===1?'bleibt':'bleiben'} ${eur(o-c)} offen.</div>`:'';
+  return`<div class="pscrim" data-act="pyx"></div><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="pyt" data-sc="pay"><div class="grab"></div>
   <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px"><h3 id="pyt" style="font-size:21px;overflow-wrap:anywhere">${esc(pay.n)} bezahlt</h3><span class="mut" style="font-size:14px;white-space:nowrap">offen <b style="color:var(--redInk)">${eur(o)}</b></span></div>
   <p class="mut" style="margin:2px 0 12px;font-size:14px">${sub}</p>
-  <div class="amt">${tiles}</div>
+  <div class="amt" id="pytiles">${tiles}</div>
   <div style="margin-top:10px"><input id="pyb" data-py aria-label="Anderer Betrag in €" inputmode="decimal" placeholder="Anderer Betrag in €" autocomplete="off" value="${esc(pay.own)}"></div>
-  ${note||'<div style="height:12px"></div>'}
-  <div class="row acts" style="flex-wrap:nowrap"><button class="ghost" data-act="pyx">Abbrechen</button><button class="red" data-act="pyok"${c==null?' disabled':''}>${c==null?'Betrag wählen':eur(c)+' bezahlt'}</button></div></div>`}
+  <div id="pynote">${txt||'<div style="height:12px"></div>'}</div>
+  <div class="row acts full" id="pyact"><button class="ghost" data-act="pyx">Abbrechen</button><button class="red" data-act="pyok"${c==null?' disabled':''}>${c==null?'Betrag wählen':eur(c)+' bezahlt'}</button></div></div>`}
+// While an own amount is typed, only the parts of the window that depend on it are redrawn, not the field itself.
+function payTyped(){const d=document.createElement('div');d.innerHTML=vPay();['pytiles','pynote','pyact'].forEach(id=>{const o=document.getElementById(id),n=d.querySelector('#'+id);if(o&&n)o.innerHTML=n.innerHTML})}
 // Book a payment of c cents in the order of payParts, each evening up to its rest. Anything left over
 // (rounding up) goes onto the evening the window was opened from, or else the newest one.
-// Undo is offered when only one evening is involved.
+// Undo takes the whole payment back, also when it was spread over several evenings.
 function payBook(c){const P=payParts(),n=pay.n;if(!P.length)return;let left=c;const add=P.map(x=>{const v=Math.min(left,x.rest);left-=v;return v});
   const tgt=pay.first&&P[0].a.id===pay.first?0:P.reduce((m,x,i)=>(x.a.datum+x.a.id)>(P[m].a.datum+P[m].a.id)?i:m,0);add[tgt]+=left;
-  const used=P.filter((x,i)=>add[i]>0);
-  P.forEach((x,i)=>{if(add[i]<=0)return;const v=x.p+add[i],a=x.a;
-    if(used.length===1)doUpd(a,{...a,bezahlt:{...(a.bezahlt||{}),[n]:v}},`${n}: ${eur(c)} bezahlt`,[FP('bezahlt',n),v],[FP('bezahlt',n),a.bezahlt?.[n]??false]);
-    else upd(a,{...a,bezahlt:{...(a.bezahlt||{}),[n]:v}},FP('bezahlt',n),v)})}
+  const put=(id,v)=>{const a=abende[id];if(a)upd(a,{...a,bezahlt:{...(a.bezahlt||{}),[n]:v}},FP('bezahlt',n),v)};
+  const used=P.map((x,i)=>[x.a.id,x.p+add[i],x.a.bezahlt?.[n]??false,add[i]]).filter(x=>x[3]>0);
+  used.forEach(([id,v])=>put(id,v));
+  undoInfo={label:`${n}: ${eur(c)} bezahlt`,run:()=>used.forEach(([id,,old])=>put(id,old))};showToast()}
 // iPhone keyboard: tell the CSS how much of the screen it covers (--kb), so the pay window moves up.
 if(window.visualViewport){const kb=()=>document.documentElement.style.setProperty('--kb',Math.max(0,innerHeight-visualViewport.height-visualViewport.offsetTop)+'px');visualViewport.addEventListener('resize',kb);visualViewport.addEventListener('scroll',kb)}
 
 // Page "Kasse": open amounts per person and cash book.
 function vKasse(){
   const k=kasseCalc();const off=Object.entries(k.offen).sort((x,y)=>y[1].sum-x[1].sum);
-  const MO=['einnahme','aus'];
   let h=`<section class="band lane"><div class="wrap"><h2 style="margin:0">Kasse</h2><p style="margin:6px 0 0">Kassenstand</p><div class="total" style="font-size:clamp(36px,8vw,52px)">${eur(k.stand)}</div>
   <p style="margin:4px 0 0;font-size:14px">Bezahlt aus Kegelabenden ${eur(k.ein)}${k.auf?` (davon aufgerundet ${eur(k.auf)})`:''} · Weitere Einnahmen und Ausgaben ${eur(k.bsum)}</p></div></section><section class="band"><div class="wrap">`;
   h+=`<h2>Offene Beträge</h2>`;
-  h+=off.length?`<div class="list">${off.map(([n,o])=>`<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 10px;border-bottom:1px solid var(--line)"><span><b>${esc(n)}</b>${o.gast?' <span class="mut" style="font-size:12px">Gast</span>':''}<br><span class="mut" style="font-size:14px">aus ${o.ab.length} Abend${o.ab.length>1?'en':''}</span></span><span style="display:flex;gap:10px;align-items:center"><b style="color:var(--redInk)">${eur(o.sum)}</b><button class="ghost" data-act="pyo" data-n="${esc(n)}">Bezahlen</button></span></div>`).join('')}</div>`:`<p class="mut">Alle haben bezahlt. 🎉</p>`;
+  h+=off.length?`<div class="list">${off.map(([n,o])=>`<div><span><b>${esc(n)}</b>${o.gast?' <span class="mut" style="font-size:12px">Gast</span>':''}<br><span class="mut" style="font-size:14px">aus ${o.ab.length} Abend${o.ab.length>1?'en':''}</span></span><span style="display:flex;gap:10px;align-items:center"><b style="color:var(--redInk)">${eur(o.sum)}</b><button class="ghost" data-act="pyo" data-n="${esc(n)}">Bezahlen</button></span></div>`).join('')}</div>`:`<p class="mut">Alle haben bezahlt. 🎉</p>`;
   h+=`<h2 style="margin-top:28px">Kassenbuch</h2><div class="card"><div class="grid"><div><label for="kd">Datum</label><input id="kd" type="date" value="${today()}"></div><div><label for="kt">Beschreibung</label><input id="kt" placeholder="z. B. Bahnmiete" autocomplete="off"></div><div><label for="kb">Betrag in €</label><input id="kb" inputmode="decimal" placeholder="0,00" autocomplete="off"></div><div><label for="ka">Art</label><select id="ka"><option value="aus">Ausgabe</option><option value="ein">Einnahme</option></select></div></div>
-  ${flash?`<p style="color:var(--redInk);font-weight:600;margin:10px 0 0">${esc(flash)}</p>`:''}<div class="row" style="margin-top:12px"><button class="red" data-act="kadd">Eintragen</button></div></div>`;
+  ${flash?`<p role="alert" style="color:var(--redInk);font-weight:600;margin:10px 0 0">${esc(flash)}</p>`:''}<div class="row" style="margin-top:12px"><button class="red" data-act="kadd">Eintragen</button></div></div>`;
   // Kassenbuch table. The delete button (two taps: "Löschen", then "Wirklich?") sits under the amount,
   // not in an extra column, so the row fits on a phone screen.
-  if(k.buch.length)h+=`<div class="scroll"><table><thead><tr><th>Datum</th><th>Beschreibung</th><th class="n">Betrag</th></tr></thead><tbody>${k.buch.map(x=>`<tr><td style="white-space:nowrap">${fdat(x.datum)}</td><td>${esc(x.text)}</td><td class="n" style="color:${x.cent<0?'var(--redInk)':'var(--ok)'}"><b>${x.cent>0?'+':''}${eur(x.cent)}</b><br><button class="ghost" style="min-height:36px;padding:4px 10px;margin-top:6px;font-size:14px;white-space:nowrap" data-act="kdel" data-k="${esc(x.id)}">${armed==='k'+x.id?'Wirklich?':'Löschen'}</button></td></tr>`).join('')}</tbody></table></div>`;
+  if(k.buch.length)h+=`<div class="scroll"><table><thead><tr><th>Datum</th><th>Beschreibung</th><th class="n">Betrag</th></tr></thead><tbody>${k.buch.map(x=>`<tr><td style="white-space:nowrap">${fdat(x.datum)}</td><td>${esc(x.text)}</td><td class="n" style="color:${x.cent<0?'var(--redInk)':'var(--ok)'}"><b>${x.cent>0?'+':''}${eur(x.cent)}</b><br><button class="ghost sb" style="margin-top:6px" data-act="kdel" data-k="${esc(x.id)}">${armed==='k'+x.id?'Wirklich?':'Löschen'}</button></td></tr>`).join('')}</tbody></table></div>`;
   else h+=`<p class="mut">Noch keine Einträge im Kassenbuch.</p>`;
   return h+`</div></section>`;
 }
 
-// Section "Nächste Termine" with yes/no replies. Today's date gets an "Abend starten" button.
+// Section "Nächste Termine" with yes/no replies. Today's date gets an "Abend starten" button, or "Zum Abend" if
+// someone has already started today's evening. Four dates are shown, the others after a tap (tAll).
 function vTermine(){
   const up=Object.values(termine).filter(x=>x.datum>=today()).sort((x,y)=>(x.datum+(x.zeit||'')).localeCompare(y.datum+(y.zeit||'')));
   const wd=d=>new Date(d+'T12:00:00').toLocaleDateString('de-DE',{weekday:'long'});
   let h=`<section class="band" style="padding-bottom:0"><div class="wrap"><div class="row" style="justify-content:space-between;align-items:center;margin-bottom:12px"><h2 style="margin:0">Nächste Termine</h2>${tOpen?'':'<button class="ghost" data-act="tneu">+ Termin</button>'}</div>`;
-  if(tOpen)h+=`<div class="card"><div class="grid"><div><label for="td">Datum</label><input id="td" type="date"></div><div><label for="tz">Uhrzeit</label><input id="tz" type="time" value="19:00"></div><div><label for="tn">Notiz</label><input id="tn" placeholder="z. B. Bahn 2" autocomplete="off"></div></div>${flash?`<p style="color:var(--redInk);font-weight:600;margin:10px 0 0">${esc(flash)}</p>`:''}<div class="row" style="margin-top:12px"><button class="red" data-act="tok">Termin speichern</button><button class="ghost" data-act="tab">Abbrechen</button></div></div>`;
+  if(tOpen)h+=`<div class="card"><div class="grid"><div><label for="td">Datum</label><input id="td" type="date"></div><div><label for="tz">Uhrzeit</label><input id="tz" type="time" value="19:00"></div><div><label for="tn">Notiz</label><input id="tn" placeholder="z. B. Bahn 2" autocomplete="off"></div></div>${flash?`<p role="alert" style="color:var(--redInk);font-weight:600;margin:10px 0 0">${esc(flash)}</p>`:''}<div class="row" style="margin-top:12px"><button class="red" data-act="tok">Termin speichern</button><button class="ghost" data-act="tab">Abbrechen</button></div></div>`;
   if(!up.length&&!tOpen)h+=`<p class="mut" style="margin-top:0">Kein Termin geplant.</p>`;
-  h+=up.slice(0,4).map(x=>{const z=x.zusagen||{},ja=cfg.stamm.filter(n=>z[n]===true).length,nein=cfg.stamm.filter(n=>z[n]===false).length;
-    return`<div class="card"><div class="row" style="justify-content:space-between;align-items:start"><div><h3>${wd(x.datum)}, ${fdat(x.datum)}${x.zeit?` · ${esc(x.zeit)} Uhr`:''}</h3>${x.notiz?`<p class="mut" style="margin:2px 0 0">${esc(x.notiz)}</p>`:''}<p style="margin:4px 0 0;font-size:14px"><b style="color:var(--ok)">${ja} dabei</b> · ${nein} abgesagt · ${cfg.stamm.length-ja-nein} offen</p></div><div class="row" style="gap:6px;flex-wrap:nowrap">${x.datum===today()?`<button class="red" style="min-height:36px;padding:4px 12px;font-size:14px" data-act="neu" data-t="${esc(x.id)}">Abend starten</button>`:''}<button class="ghost" style="min-height:36px;padding:4px 10px;font-size:14px" data-act="tdel" data-t="${esc(x.id)}">${armed==='t'+x.id?'Wirklich?':'Löschen'}</button></div></div>
-    <div class="chips" style="margin-top:10px">${cfg.stamm.map(n=>{const v=z[n];return`<button class="chip ${v===true?'on':''}" style="${v===false?'text-decoration:line-through;opacity:.55':''}" data-act="tzu" data-t="${esc(x.id)}" data-n="${esc(n)}">${v===true?'✓ ':v===false?'✗ ':''}${esc(n)}</button>`}).join('')}</div><p class="mut" style="font-size:12px;margin:6px 0 0">Antippen: dabei → abgesagt → offen</p></div>`}).join('');
+  h+=up.slice(0,tAll?up.length:4).map(x=>{const z=x.zusagen||{},ev=x.datum===today()&&Object.values(abende).find(a=>a.datum===x.datum&&!a.abgeschlossen),ja=cfg.stamm.filter(n=>z[n]===true).length,nein=cfg.stamm.filter(n=>z[n]===false).length;
+    return`<div class="card"><div class="row" style="justify-content:space-between;align-items:start"><div><h3>${wd(x.datum)}, ${fdat(x.datum)}${x.zeit?`&nbsp;· ${esc(x.zeit)}&nbsp;Uhr`:''}</h3>${x.notiz?`<p class="mut" style="margin:2px 0 0">${esc(x.notiz)}</p>`:''}<p style="margin:4px 0 0;font-size:14px"><b style="color:var(--ok)">${ja} dabei</b> · ${nein} abgesagt · ${cfg.stamm.length-ja-nein} offen</p></div><div class="row" style="gap:6px;flex-wrap:nowrap">${x.datum===today()?`<button class="red sb" data-act="${ev?'dweiter':'neu'}" ${ev?`data-a="${esc(ev.id)}"`:`data-t="${esc(x.id)}"`}>${ev?'Zum Abend':'Abend starten'}</button>`:''}<button class="ghost sb" data-act="tdel" data-t="${esc(x.id)}">${armed==='t'+x.id?'Wirklich?':'Löschen'}</button></div></div>
+    <div class="chips" style="margin-top:10px">${cfg.stamm.map(n=>{const v=z[n];return`<button class="chip ${v===true?'on':v===false?'no':''}" data-act="tzu" data-t="${esc(x.id)}" data-n="${esc(n)}">${v===true?'✓ ':v===false?'✗ ':''}${esc(n)}</button>`}).join('')}</div><p class="mut" style="font-size:12px;margin:6px 0 0">Antippen: dabei → abgesagt → offen</p></div>`}).join('');
+  if(up.length>4&&!tAll)h+=`<button class="ghost" data-act="tall">${plural(up.length-4,'weiteren Termin','weitere Termine')} anzeigen</button>`;
   return h+`</div></section>`;
 }
 
 // The evening currently open (from the address #abend-<id>).
+// setModus: change the Wertung in the form. Places and results don't fit each other, so what was entered is cleared then
+// (can be undone).
+function setModus(m){const clear=(draft.modus==='platz')!==(m==='platz'),go=()=>{draft.modus=m;if(clear){draft.werte={};draft.stich={};draft.twerte={};draft.tstich={}}};
+  if(clear&&hasRes(draft))draftUndo('Ergebnisse geleert',go);else go()}
 // Take name, scoring mode and type (single/team) from a catalogue game into the game form.
-function applyKat(a,k){draft.titel=k.name;if(draft.modus!==k.modus){draft.modus=k.modus;draft.werte={};draft.stich={};draft.twerte={};draft.tstich={}}
+function applyKat(a,k){setModus(k.modus);draft.titel=k.name;
   // Zielwert games bring their targets from the catalogue (e.g. Mittelmaß: 555, Auswerfen 5)
   if(k.modus==='ziel'){draft.ziel=k.ziel??ZIEL;draft.zielA=k.zielA??ZIEL_A}
   if(k.typ==='team'){if(draft.typ!=='team'){draft.typ='team';draft.gr=draft.gr||'2t';draft.teams=draft.teams||makeTeams(a.spieler,draft.gr);draft.twerte=draft.twerte||{};draft.tstich=draft.tstich||{}}}else draft.typ='einzel'}
@@ -982,18 +1204,25 @@ function cur(){const r=route();return r.startsWith('abend-')?abende[r.slice(6)]:
 // 7) USER ACTIONS
 //    Every button has data-act="...". On a tap we check which button it was
 //    and run the matching action, then the page is redrawn.
-//    Prefixes: n... = new evening, g... = game, t... = date (Termin),
-//    k... = cash book, sf... = penalty editor, kat... = game catalogue,
-//    ex... = export, zu/auf = close / reopen the evening.
+//    Prefixes: n... = new evening, g... = game, o... = open game,
+//    t... = date (Termin; but tgr, tmv, tadd, tpl = teams in the game form),
+//    r... = window for a rare penalty, py... = pay window, k... = cash book,
+//    sf... = penalty editor, kat... = game catalogue, ex... = export,
+//    zu/auf = close / reopen the evening.
 // ---------------------------------------------------------------------
+// Places in the game form (o = {player or team: place}): take the place of k back, everybody behind moves up.
+function unplace(o,k){const p=num(o[k]);delete o[k];if(p!=null)for(const x in o){const v=num(o[x]);if(v!=null&&v>p)o[x]=v-1}}
 // Empty a text field after its name was added, so the next name isn't typed onto the old one
 // (keep() would otherwise put the typed text back after redrawing).
 function clearInput(id){const e=document.getElementById(id);if(e){e.value='';e.defaultValue=''}}
+// Close evening a. Open games are thrown away with it; "Rückgängig" brings them back. Then show the result at the top.
+function closeEvening(a){closing=false;closeErr='';shareCancel();draft=null;draftForget();
+  doUpd(a,{...a,abgeschlossen:true,offen:{}},'Abend abgeschlossen',['abgeschlossen',true,'offen',F.deleteField()],['abgeschlossen',false,'offen',offenDb(a)]);render();scrollTo(0,0)}
 // Save game g (pv = its previous version, if edited). An open game is removed from offen in the
-// same database update; "Rückgängig" brings both back.
-function saveGame(a,sp,g,pv){const oid=draft&&draft.oid,od=oid&&(a.offen||{})[oid];shareCancel();draft=null;draftForget();
+// same database update; "Rückgängig" takes the game out again and brings the open game back as it was in the form.
+function saveGame(a,sp,g,pv){const oid=draft&&draft.oid,od=oid&&JSON.parse(canon(draft));shareCancel();draft=null;draftForget();
   const pairs=[FP('games',g.id),gameToDb(g)],inv=[FP('games',g.id),pv?gameToDb(pv):F.deleteField()];
-  if(oid){pairs.push(FP('offen',oid),F.deleteField());if(od)inv.push(FP('offen',oid),gameToDb(od))}
+  if(oid){pairs.push(FP('offen',oid),F.deleteField());inv.push(FP('offen',oid),gameToDb(od))}
   doUpd(a,{...(oid?withoutOffen(a,oid):a),spiele:sp},`${g.titel} gespeichert`,pairs,inv);katFrage(g,a.id)}
 // After saving a game whose name is not in the game catalogue yet, a small card above the game list asks
 // whether to add it (name, single/team, scoring mode and, for Zielwert games, the two targets).
@@ -1009,33 +1238,36 @@ function vKatAsk(){const MO={platz:'Platzierung',hoch:'höchster Wert gewinnt',t
   return`<div class="card" role="status" style="border:2px dashed var(--line)"><h3>„${esc(katAsk.name)}“ in den Spielekatalog aufnehmen?</h3><p class="mut" style="margin:4px 0 12px">Dann steht es beim nächsten Mal in der Liste (${katAsk.typ==='team'?'Teamspiel, ':''}${MO[katAsk.modus]||''}).</p><div class="row acts"><button class="red" data-act="katja">Aufnehmen</button><button class="ghost" data-act="katnein">Nein danke</button></div></div>`}
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-act]');if(!b)return;const act=b.dataset.act,a=cur();
-  if(!['del','gdel','kdel','tdel','odel','sdel','katdel'].includes(act))armed='';
+  if(!['del','gdel','kdel','tdel','odel','sdel','katdel','zu','nok'].includes(act))armed='';
   // These actions change an evening. If another phone closed it meanwhile (this page may not have been redrawn yet), stop.
   closedNote=false;
   if(a&&a.abgeschlossen&&['cp','cm','rsel','rok','gneu','gedit','gok','gdel','ojoin','odel','spadd','sprm','zu','zu2'].includes(act)){closedStop();render();scrollTo(0,0);return}
-  const nn=()=>{const v=stammName(document.getElementById('nn').value||'');if(v&&!neu.spieler.includes(v)){neu.spieler.push(v);if(!cfg.stamm.includes(v))neu.gaeste.push(v)}};
+  const nn=()=>{const v=stammName(document.getElementById('nn')?.value);if(v&&sameName(neu.spieler,v)){if(act==='nadd')note(`${v} ist schon dabei.`)}else if(v){neu.spieler.push(v);if(!cfg.stamm.includes(v)&&!neu.gaeste.includes(v))neu.gaeste.push(v)}};
   switch(act){
-  case'neu':{const tt=termine[b.dataset.t]||Object.values(termine).find(x=>x.datum===today());neu={datum:tt?tt.datum:today(),spieler:cfg.stamm.filter(n=>!(tt&&tt.zusagen?.[n]===false)),gaeste:[]};if(b.dataset.t)setTimeout(()=>scrollTo({top:0,behavior:'smooth'}),0);break}
-  // "Weiter" on the start page: open the evening that has an unsaved game (it is restored there).
+  case'neu':{const tt=termine[b.dataset.t]||Object.values(termine).find(x=>x.datum===today());neu={datum:tt?tt.datum:today(),spieler:cfg.stamm.filter(n=>!(tt&&tt.zusagen?.[n]===false)),gaeste:[]};neu.ab=neu.spieler.length<cfg.stamm.length;if(b.dataset.t)setTimeout(()=>scrollTo({top:0,behavior:'smooth'}),0);break}
+  // "Weiter" / "Zum Abend" on the start page: open the running evening (an unsaved game is restored there).
   case'dweiter':location.hash='abend-'+b.dataset.a;return;
   case'gdelg':{const n=b.dataset.n;neu.gaeste=neu.gaeste.filter(x=>x!==n);neu.spieler=neu.spieler.filter(x=>x!==n);break}
   case'nadd':nn();clearInput('nn');render();document.getElementById('nn')?.focus();return;
   case'ntog':{const n=b.dataset.n;neu.spieler=neu.spieler.includes(n)?neu.spieler.filter(x=>x!==n):[...neu.spieler,n];break}
   case'nab':neu=null;break;
-  case'nok':{const id=newId();const d=document.getElementById('nd').value||today();
+  // A guest who was typed but not added with the button comes along too. If there already is an evening on that
+  // date (e.g. started on another phone a moment ago), ask once more before creating a second one.
+  case'nok':{nn();clearInput('nn');const id=newId();const d=document.getElementById('nd').value||today();neu.datum=d;
+    if(armed!=='nok'&&Object.values(abende).some(a=>a.datum===d)){armed='nok';break}armed='';
     const x={id,datum:d,spieler:startOrder(neu.spieler,d).order,spiele:[],z:{},bezahlt:{},strafen:cfg.strafen.map(q=>({...q})),schlussStich:{},cv:cfg.cv,ungerade:cfg.ungerade,teamRegel:2,abgeschlossen:false,erstellt:Date.now(),gaeste:neu.gaeste.filter(n=>neu.spieler.includes(n))};
     neu=null;abende[id]=x;{const{id:_,spiele:__,...d}=x;persist('abende/'+id,{...d,games:{}})}location.hash='abend-'+id;return}
-  case'cp':case'cm':strafeAdd(a,b.dataset.s,a.spieler[+b.dataset.i],act==='cp'?1:-1);break;
+  case'cp':case'cm':if(a.spieler.includes(b.dataset.n))strafeAdd(a,b.dataset.s,b.dataset.n,act==='cp'?1:-1);break;
   case'sfsel':curStrafe=b.dataset.s;break;
   // Rare penalty window: rsel = open, rpick = choose player, rok = enter it (+1), rx = close.
   case'rsel':rare={sid:b.dataset.s,nm:null};break;
-  case'rpick':if(rare)rare.nm=a.spieler[+b.dataset.i]??null;break;
-  case'rok':{if(!rare||rare.nm==null)break;const r=rare;rare=null;strafeAdd(a,r.sid,r.nm,1);break}
+  case'rpick':if(rare)rare.nm=b.dataset.n;break;
+  case'rok':{if(!rare||rare.nm==null)break;const r=rare;rare=null;if(a.spieler.includes(r.nm))strafeAdd(a,r.sid,r.nm,1);break}
   case'rx':rare=null;break;
   // Paid button: not (fully) paid -> open the pay window for this evening; fully paid -> back to open.
   case'bz':{const nm=b.dataset.n,bt=abendRes(a).t[nm].betrag,old=a.bezahlt?.[nm]??false,full=paidOf(a,nm,bt)>=bt&&paidOf(a,nm,bt)>0;
     if(!full){payOpen(nm,a);break}
-    doUpd(a,{...a,bezahlt:{...(a.bezahlt||{}),[nm]:false}},`${nm}: wieder offen`,[FP('bezahlt',nm),false],[FP('bezahlt',nm),old]);break}
+    doUpd(a,{...a,bezahlt:{...(a.bezahlt||{}),[nm]:false}},`${nm}: wieder offen`,[FP('bezahlt',nm),false],[FP('bezahlt',nm),old],true);break}
   // Pay window: pyo = open from the Kasse tab (all open evenings), pysel = amount tile, pyteil = "Teilbetrag"
   // (jumps to the amount field), pyok = book it, pyx = close without paying.
   case'pyo':payOpen(b.dataset.n);break;
@@ -1044,34 +1276,40 @@ document.addEventListener('click',e=>{
   case'pyok':{if(!pay)break;const c=payCents();if(c==null)break;payBook(c);pay=null;break}
   case'pyx':pay=null;break;
   case'share':{const txt=shareText(a);if(navigator.share){navigator.share({text:txt}).catch(()=>{})}else{window.open('https://wa.me/?text='+encodeURIComponent(txt),'_blank','noopener')}return}
-  case'copy':{const txt=shareText(a);(navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>{flash='Kopiert';render();setTimeout(()=>{flash='';render()},2000)}).catch(()=>{flash='Kopieren nicht möglich';render()});return}
-  case'undo':{if(!undoInfo)return;const u=undoInfo;undoInfo=null;hideToast();upd(abende[u.id]||u.prev,u.prev,...(typeof u.inv==='function'?u.inv():u.inv));break}
-  case'kadd':{const dt=document.getElementById('kd').value||today(),tx=(document.getElementById('kt').value||'').trim(),v=num(document.getElementById('kb').value),art=document.getElementById('ka').value;
-    if(!tx||v==null||v<=0){flash='Bitte Beschreibung und Betrag eintragen.';render();flash='';return}
-    const id=newId(),d={datum:dt,text:tx,cent:Math.round(v*100)*(art==='aus'?-1:1)};kasse[id]={...d,id};if(db)db.doc('kasse/'+id).set(d);
+  case'copy':{const txt=shareText(a);(navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>note('Text kopiert')).catch(()=>note('Kopieren ist hier nicht möglich.'));return}
+  case'undo':{if(!undoInfo)return;const u=undoInfo;undoInfo=null;hideToast();if(u.ok&&!u.ok())note('Das lässt sich nicht mehr rückgängig machen.');else u.run();break}
+  case'errx':err='';break;
+  case'kadd':{const dt=document.getElementById('kd').value||today(),tx=(document.getElementById('kt').value||'').trim(),bt=document.getElementById('kb').value,v=money(bt),art=document.getElementById('ka').value;
+    if(!tx||v==null){flash=tx&&bt.trim()?`„${bt.trim()}“ ist kein klarer Betrag. Bitte zum Beispiel 12,50 eintragen.`:'Bitte Beschreibung und Betrag eintragen.';render();flash='';return}
+    const id=newId(),d={datum:dt,text:tx,cent:art==='aus'?-v:v};kasse[id]={...d,id};if(db)db.doc('kasse/'+id).set(d);
     ['kt','kb'].forEach(i=>{const e=document.getElementById(i);if(e){e.value='';e.defaultValue=''}});break}
-  case'kdel':{const id=b.dataset.k;if(armed!=='k'+id){armed='k'+id;break}armed='';delete kasse[id];if(db)db.doc('kasse/'+id).delete();break}
+  case'kdel':{const id=b.dataset.k;if(armed!=='k'+id){armed='k'+id;break}armed='';const x=kasse[id];if(!x)break;const{id:_,...d}=x;delete kasse[id];if(db)db.doc('kasse/'+id).delete();undoDoc(`„${x.text}“ gelöscht`,'kasse/'+id,d,()=>{kasse[id]=x});break}
   case'tneu':tOpen=true;break;
   case'tab':tOpen=false;break;
-  case'tok':{const dt=document.getElementById('td').value;if(!dt){flash='Bitte ein Datum wählen.';render();flash='';return}
-    const id=newId(),d={datum:dt,zeit:document.getElementById('tz').value||'',notiz:(document.getElementById('tn').value||'').trim(),zusagen:{}};termine[id]={...d,id};if(db)db.doc('termine/'+id).set(d);tOpen=false;break}
+  case'tall':tAll=true;break;
+  case'tok':{const dt=document.getElementById('td').value;if(!dt||dt<today()){flash=dt?`Der ${fdat(dt)} liegt in der Vergangenheit.`:'Bitte ein Datum wählen.';render();flash='';return}
+    const id=newId(),d={datum:dt,zeit:document.getElementById('tz').value||'',notiz:(document.getElementById('tn').value||'').trim(),zusagen:{}};termine[id]={...d,id};if(db)db.doc('termine/'+id).set(d);tOpen=false;
+    if(Object.values(termine).filter(x=>x.datum>=today()&&x.datum<dt).length>=4)tAll=true;break} // so the new date can be seen
   case'tzu':{const id=b.dataset.t,nm=b.dataset.n,x=termine[id];if(!x)break;const c=x.zusagen?.[nm],nx=c===undefined?true:c===true?false:undefined;
     const z={...(x.zusagen||{})};if(nx===undefined)delete z[nm];else z[nm]=nx;termine[id]={...x,zusagen:z};if(db)db.doc('termine/'+id).update(FP('zusagen',nm),nx===undefined?F.deleteField():nx);break}
-  case'tdel':{const id=b.dataset.t;if(armed!=='t'+id){armed='t'+id;break}armed='';delete termine[id];if(db)db.doc('termine/'+id).delete();break}
+  case'tdel':{const id=b.dataset.t;if(armed!=='t'+id){armed='t'+id;break}armed='';const x=termine[id];if(!x)break;const{id:_,...d}=x;delete termine[id];if(db)db.doc('termine/'+id).delete();undoDoc(`Termin am ${fdat(x.datum)} gelöscht`,'termine/'+id,d,()=>{termine[id]=x});break}
   case'sfadd':strafEdit.push({id:'s'+Date.now().toString(36),name:'',cent:10,wer:'werfer'});break;
   case'sfdel':strafEdit.splice(+b.dataset.i,1);break;
   case'sfsave':{const L=strafEdit.map(q=>({id:q.id,name:String(q.name||'').trim(),cent:centOf(q.cent),wer:q.wer==='andere'?'andere':'werfer',...(q.selten?{selten:true}:{})}));
-    if(L.some(q=>!q.name)){flash='Bitte jeder Strafe einen Namen geben.';render();flash='';scrollTo(0,0);return}
-    const bc=L.find(q=>q.cent==null);if(bc){flash=`${bc.name}: ${CENT_HINT}`;render();flash='';scrollTo(0,0);return}
-    cfg.strafen=L;strafEdit=null;cfgMerge({strafen:L});flash='Strafen gespeichert';render();setTimeout(()=>{flash='';render()},2000);return}
-  case'katadd':{const n=(document.getElementById('kn').value||'').trim();if(!n)break;const k={id:'k'+Date.now().toString(36),name:n,modus:document.getElementById('km').value,typ:document.getElementById('ktyp').value};
+    // Messages appear in the bar at the bottom, so they are visible wherever the page is scrolled to.
+    if(L.some(q=>!q.name)){note('Bitte jeder Strafe einen Namen geben.');return}
+    const bc=L.find(q=>q.cent==null);if(bc){note(`${bc.name}: ${CENT_HINT}`);return}
+    cfg.strafen=L;strafEdit=null;cfgMerge({strafen:L});note(SAVED);break}
+  case'katadd':{const n=(document.getElementById('kn').value||'').trim().replace(/\s+/g,' ');if(!n){note('Bitte den Namen des Spiels eintragen.');return}
+    const da=cfg.katalog.find(x=>katKey(x.name)===katKey(n));if(da){note(`„${da.name}“ steht schon im Katalog.`);return}const k={id:'k'+Date.now().toString(36),name:n,modus:document.getElementById('km').value,typ:document.getElementById('ktyp').value};
     // Zielwert is only for individual games; its two targets are stored with the catalogue entry.
-    if(k.modus==='ziel'){const z=num(document.getElementById('kz').value),za=num(document.getElementById('kza').value);if(z==null||za==null)break;k.typ='einzel';k.ziel=z;k.zielA=za}cfg.katalog=[...cfg.katalog,k];cfgMerge({katalog:cfg.katalog});const e=document.getElementById('kn');if(e){e.value='';e.defaultValue=''}break}
+    if(k.modus==='ziel'){const z=num(document.getElementById('kz').value),za=num(document.getElementById('kza').value);if(z==null||za==null){note('Bitte beim Zielwert und beim Auswerfen eine Zahl eintragen.');return}k.typ='einzel';k.ziel=z;k.zielA=za}addKat(k);clearInput('kn');note(`„${n}“ steht jetzt im Katalog.`);break}
   // Answer to the card "in den Spielekatalog aufnehmen?" after saving a game (see katFrage)
-  case'katja':if(katAsk&&!cfg.katalog.some(x=>katKey(x.name)===katKey(katAsk.name))){cfg.katalog=[...cfg.katalog,(({aid,...k})=>({id:'k'+Date.now().toString(36),...k}))(katAsk)];cfgMerge({katalog:cfg.katalog})}katAsk=null;break;
+  case'katja':if(katAsk&&!cfg.katalog.some(x=>katKey(x.name)===katKey(katAsk.name)))addKat((({aid,...k})=>({id:'k'+Date.now().toString(36),...k}))(katAsk));katAsk=null;break;
   case'katnein':if(katAsk){try{localStorage.setItem('kegel-katnein',JSON.stringify([...katNein(),katKey(katAsk.name)].slice(-100)))}catch(e){}}katAsk=null;break;
   // Two taps (first "Wirklich entfernen?"), so a slip of the finger doesn't delete a game with its settings.
-  case'katdel':{const id=b.dataset.k;if(armed!=='kt'+id){armed='kt'+id;break}armed='';cfg.katalog=cfg.katalog.filter(k=>k.id!==id);cfgMerge({katalog:cfg.katalog});break}
+  case'katdel':{const id=b.dataset.k,k=cfg.katalog.find(x=>x.id===id);if(armed!=='kt'+id){armed='kt'+id;break}armed='';if(!k)break;delKat(id);
+    undoInfo={label:`„${k.name}“ aus dem Katalog entfernt`,run:()=>addKat(k)};showToast();break}
   // Penalty columns: current penalties plus any older ones that were used on past evenings (matched by id).
   case'ex1':{const SC=[...cfg.strafen];Object.values(abende).flatMap(strafenOf).forEach(q=>{if(!SC.some(x=>x.id===q.id))SC.push(q)});
     const R=[['Datum','Spieler','Gast','Platz','Punkte','Spiele','Verlorene Spiele',...SC.map(q=>q.name),'Betrag (EUR)','Bezahlt','Abgeschlossen']];
@@ -1083,15 +1321,16 @@ document.addEventListener('click',e=>{
   case'ex3':{const R=[['Datum','Beschreibung','Betrag (EUR)']];kasseCalc().buch.forEach(k=>R.push([fdat(k.datum),k.text,ce(k.cent)]));dl('kassenbuch.csv',csv(R),'text/csv;charset=utf-8');return}
   case'ex4':dl('kegelapp-sicherung-'+today()+'.json',JSON.stringify({exportiert:new Date().toISOString(),config:cfg,abende,kasse,termine},null,1),'application/json');return;
   // A new game gets an oid at once: it becomes an open game that all phones see (see section 5).
-  case'gneu':katAsk=null;draft={id:null,oid:newId(),t:Date.now(),titel:'Spiel '+((a.spiele||[]).length+Object.keys(a.offen||{}).length+1),modus:'platz',werte:{},stich:{}};break;
-  case'pl':case'tpl':{const o=act==='pl'?draft.werte:draft.twerte,k=act==='pl'?b.dataset.n:b.dataset.t,cur=num(o[k]);
-    if(cur!=null){delete o[k];for(const x in o){const v=num(o[x]);if(v!=null&&v>cur)o[x]=v-1}}
-    else{const mx=Math.max(0,...Object.values(o).map(num).filter(v=>v!=null));o[k]=mx+1}
+  case'gneu':katAsk=null;draft={id:null,oid:newId(),t:Date.now(),titel:'Spiel '+((a.spiele||[]).length+offenOf(a).length+1),modus:'platz',werte:{},stich:{}};break;
+  case'pl':case'tpl':{const o=act==='pl'?draft.werte:draft.twerte,k=act==='pl'?b.dataset.n:b.dataset.t;
+    if(num(o[k])!=null)unplace(o,k);else{const mx=Math.max(0,...Object.values(o).map(num).filter(v=>v!=null));o[k]=mx+1}
     if(act==='pl')draft.stich={};else draft.tstich={};break}
-  case'plreset':draft.werte={};draft.stich={};break;
-  case'gedit':{const g=a.spiele.find(x=>x.id===b.dataset.g);draft=JSON.parse(JSON.stringify(g));draft.werte??={};draft.stich??={};draft.twerte??={};draft.tstich??={};draft.gr??='2t';draft.teams??=makeTeams(a.spieler,draft.gr);break}
-  case'dtyp':draft.typ=b.dataset.v;if(draft.typ==='team'&&draft.modus==='ziel'){draft.modus='hoch';draft.werte={};draft.stich={}}if(draft.typ==='team'&&!draft.teams){draft.gr='2t';draft.teams=makeTeams(a.spieler,'2t');draft.twerte={};draft.tstich={}}break;
-  case'tgr':draft.gr=b.dataset.v;draft.teams=makeTeams(a.spieler,draft.gr);draft.twerte={};draft.tstich={};break;
+  case'plreset':if(hasRes(draft))draftUndo('Plätze zurückgesetzt',()=>{draft.werte={};draft.stich={}});break;
+  case'gedit':{const g=a.spiele.find(x=>x.id===b.dataset.g);if(!g)break;draft=forEdit(a,g);lastShared[g.id]=canon(draft);break}
+  case'dtyp':if(draft.typ===b.dataset.v)break;draft.typ=b.dataset.v;if(draft.typ==='team'&&draft.modus==='ziel')draft.modus='hoch';if(draft.typ==='team'&&!draft.teams){draft.gr='2t';draft.teams=makeTeams(a.spieler,'2t');draft.twerte={};draft.tstich={};drawnAt=Date.now()}break;
+  // New draw. One tap replaces the teams on every phone, so it can be taken back (not offered while someone is
+  // still choosing: draw less than 15 seconds old and nothing entered).
+  case'tgr':{const go=()=>{draft.gr=b.dataset.v;draft.teams=makeTeams(a.spieler,draft.gr);draft.twerte={};draft.tstich={}};if(hasRes(draft)||Date.now()-drawnAt>15000)draftUndo('Teams neu gemischt',go);else go();drawnAt=Date.now();break}
   // Put a player without a team into the smallest team (emptied teams stay empty).
   case'tadd':{const nm=b.dataset.n;if(draft.teams.some(t=>t.includes(nm)))break;const ts=draft.teams.filter(t=>t.length),tg=ts.length?ts.reduce((m,t)=>t.length<m.length?t:m):draft.teams[0];
     draft.teams=draft.teams.map(t=>t===tg?[...t,nm]:t);break}
@@ -1101,13 +1340,15 @@ document.addEventListener('click',e=>{
   // "Weiter" on an open game: open its form on this phone.
   case'ojoin':{const o=(a.offen||{})[b.dataset.o];if(!o)break;shareFlush();draft=fromOffen(a,o);lastShared[o.oid]=canon(o);seenShared.add(o.oid);break}
   // "Verwerfen": throw an open game away on all phones (asks once more first).
-  case'odel':{const oid=b.dataset.o,od=(a.offen||{})[oid];if(armed!=='o'+oid){armed='o'+oid;break}armed='';
+  case'odel':{const oid=b.dataset.o,od=draft&&draft.oid===oid?JSON.parse(canon(draft)):(a.offen||{})[oid];if(armed!=='o'+oid){armed='o'+oid;break}armed='';
     if(draft&&draft.oid===oid){shareCancel();draft=null;draftForget()}
     if(od)doUpd(a,withoutOffen(a,oid),`${od.titel||'Spiel'} verworfen`,[FP('offen',oid),F.deleteField()],[FP('offen',oid),gameToDb(od)]);break}
   // Problems are shown inside the form (draftErr), right above the button, so they are visible on the phone.
   // An open game that another phone already saved or threw away (this page may not have been redrawn
   // yet, e.g. while a field had the focus): just close the form instead of saving it a second time.
-  case'gok':if(draft.oid&&!draft.id&&seenShared.has(draft.oid)&&!(a.offen||{})[draft.oid]){shareCancel();draft=null;draftForget();break}
+  // Before saving, results that other phones entered in the same open game are taken over.
+  case'gok':if(draft.oid&&!draft.id&&seenShared.has(draft.oid)&&!openIn(a,draft.oid)){shareCancel();draft=null;draftForget();break}
+  draftSync(a,true);if(!draft)break;fixTeams(a,draft);
   {const{r,ties,tr}=gameRes(a,draft);const no=m=>{draftErr=m;render();draftErr='';document.querySelector('#app [role=alert]')?.scrollIntoView({block:'center'})};
     if(draft.typ==='team'){const tm=draft.teams.filter(t=>t.length);
       if(tm.length<2){no('Es braucht mindestens zwei Teams.');return}
@@ -1128,42 +1369,52 @@ document.addEventListener('click',e=>{
     const sc=stichPlan(a,draft).cnt;a.spieler.forEach(n=>{const v=num(draft.werte[n]);if(v!=null)g.werte[n]=v;const s=stichSave(draft.stich[n],sc[n]);if(s!=null)g.stich[n]=s});
     const sp=[...(a.spiele||[])];const i=sp.findIndex(x=>x.id===g.id);const pv=i>=0?sp[i]:null;g.t=pv?(pv.t||Date.now()):Date.now();if(i>=0)sp[i]=g;else sp.push(g);saveGame(a,sp,g,pv);break}
   case'gdel':if(armed!=='g'+draft.id){armed='g'+draft.id;break}armed='';{const id=draft.id,pv=a.spiele.find(x=>x.id===id);draft=null;draftForget();doUpd(a,{...a,spiele:a.spiele.filter(x=>x.id!==id)},`${pv?.titel||'Spiel'} gelöscht`,[FP('games',id),F.deleteField()],[FP('games',id),gameToDb(pv)])}break;
+  // Close the evening. First ask if a started game would be thrown away (armed 'zu', see vAbend), then decide ties.
   // relRaw = ties without looking at the Auswerfen. If there is one, always ask, even if Auswerfen values are stored:
   // after "Abend wieder öffnen" they may belong to an older tie. They are filled in, so confirming is one tap.
-  case'zu':closeErr='';if(abendRes(a).relRaw.length){closing=true;render();document.querySelector('[data-as]')?.focus();return}shareCancel();doUpd(a,{...a,abgeschlossen:true,offen:{}},'Abend abgeschlossen',['abgeschlossen',true,'offen',F.deleteField()],['abgeschlossen',false,'offen',offenDb(a)]);draft=null;draftForget();break;
-  case'zu2':{if(abendRes(a).rel.length){closeErr='Es gibt noch einen Gleichstand. Bitte unterschiedliche Ergebnisse eintragen.';break}closing=false;closeErr='';shareCancel();doUpd(a,{...a,abgeschlossen:true,offen:{}},'Abend abgeschlossen',['abgeschlossen',true,'offen',F.deleteField()],['abgeschlossen',false,'offen',offenDb(a)]);draft=null;draftForget();break}
+  case'zu':closeErr='';if(armed!=='zu'&&openGames(a).some(gameHas)){armed='zu';break}armed='';
+    if(abendRes(a).relRaw.length){closing=true;render();document.querySelector('[data-as]')?.focus();return}closeEvening(a);return;
+  // Every player of a tie needs a value: with one missing, the order would be decided by chance.
+  case'zu2':{const x=abendRes(a),miss=x.relRaw.flat().filter(n=>num(a.schlussStich?.[n])==null);
+    if(miss.length){closeErr=`Es fehlt noch ein Ergebnis: ${miss.join(', ')}.`;break}
+    if(x.rel.length){closeErr='Es gibt noch einen Gleichstand. Bitte unterschiedliche Ergebnisse eintragen.';break}closeEvening(a);return}
   case'zuab':closing=false;closeErr='';break;
   case'auf':doUpd(a,{...a,abgeschlossen:false},'Abend wieder geöffnet',['abgeschlossen',false],['abgeschlossen',true]);break;
   // Chip tap passes the name in data-n; otherwise the typed name. A typed club player name counts as club player, not guest.
-  case'spadd':{const v=stammName(b.dataset.n??document.getElementById('spa').value??'');if(v&&!a.spieler.includes(v)){const gast=!cfg.stamm.includes(v);const pr=['spieler',F.arrayUnion(v)];if(gast)pr.push('gaeste',F.arrayUnion(v));upd(a,{...a,spieler:[...a.spieler,v],gaeste:gast?[...(a.gaeste||[]),v]:(a.gaeste||[])},...pr)}if(b.dataset.n==null)clearInput('spa');break}
+  case'spadd':{const v=stammName(b.dataset.n??document.getElementById('spa').value);if(v&&sameName(a.spieler,v))note(`${v} ist schon dabei.`);else if(v){const gast=!cfg.stamm.includes(v);const pr=['spieler',F.arrayUnion(v)];if(gast)pr.push('gaeste',F.arrayUnion(v));upd(a,{...a,spieler:[...a.spieler,v],gaeste:gast?[...(a.gaeste||[]),v]:(a.gaeste||[])},...pr)}if(b.dataset.n==null)clearInput('spa');break}
   // Take a player out of the running evening (button only exists while nothing is entered for them). Can be undone.
-  case'sprm':{const nm=b.dataset.n;if(!a.spieler.includes(nm))break;const gast=isG(a,nm);
+  // In an open game form the player leaves the team (see here), and with places everybody behind moves up.
+  case'sprm':{const nm=b.dataset.n;if(!a.spieler.includes(nm))break;const gast=isG(a,nm);if(draft&&draft.typ!=='team'&&draft.modus==='platz')unplace(draft.werte,nm);
     doUpd(a,{...a,spieler:a.spieler.filter(x=>x!==nm),gaeste:(a.gaeste||[]).filter(x=>x!==nm)},`${nm} aus dem Abend genommen`,
       ['spieler',F.arrayRemove(nm),'gaeste',F.arrayRemove(nm)],// Undo writes the old list, so the throwing order stays; players added meanwhile are kept at the end.
       ()=>['spieler',[...a.spieler,...(abende[a.id]?.spieler||[]).filter(x=>!a.spieler.includes(x))],...(gast?['gaeste',F.arrayUnion(nm)]:[])]);break}
-  case'del':if(armed!=='del'){armed='del';break}armed='';{const id=a.id;delete abende[id];persist('abende/'+id,null);location.hash='';return}
-  case'esave':{const cv=centOf(document.getElementById('ecv').value);
-    if(cv==null){document.getElementById('eok').innerHTML=`<span style="color:var(--redInk);font-weight:600">${CENT_HINT}</span>`;return}
-    cfg={...cfg,cv,ungerade:document.getElementById('eu').value};cfgMerge({cv:cfg.cv,ungerade:cfg.ungerade,...(cfgExists?{}:{stamm:cfg.stamm,strafen:cfg.strafen})});render();document.getElementById('eok').innerHTML='<span class="ok">Gespeichert</span>';return}
-  case'sadd':{const v=(document.getElementById('sn').value||'').trim();if(v)addStamm(v);clearInput('sn');break}
+  case'del':if(armed!=='del'){armed='del';break}armed='';{const id=a.id,raw=rawAb[id]?.data();clearTimeout(tmr);tmr=null;pend={};shareCancel();if(draftLoad()?.aid===id)draftForget();draft=null;
+    delete abende[id];persist('abende/'+id,null);undoDoc(`Abend vom ${fdat(a.datum)} gelöscht`,'abende/'+id,raw,()=>{abende[id]=a});location.hash='';return}
+  case'esave':{const cv=centOf(document.getElementById('ecv').value);if(cv==null){note(CENT_HINT);return}
+    cfg={...cfg,cv,ungerade:document.getElementById('eu').value};cfgMerge({cv:cfg.cv,ungerade:cfg.ungerade,...(cfgExists?{}:{stamm:cfg.stamm,strafen:cfg.strafen})});note(SAVED);break}
+  // New club player: spelled as typed here, also if a guest of that name was spelled differently before.
+  case'sadd':{const v=cleanName(document.getElementById('sn').value),da=sameName(cfg.stamm,v);if(!v)break;if(da)note(`${da} steht schon in der Liste.`);else addStamm(v);clearInput('sn');break}
   // Light/dark mode choice, saved only on this device (window.applyTheme is in <head>)
   case'install':if(installEvt){installEvt.prompt();installEvt.userChoice.finally(()=>{installEvt=null;render()})}return;
   case'theme':try{localStorage.setItem('kegel-theme',b.dataset.v)}catch(e){}applyTheme(b.dataset.v);render();return;
   case'logout':F.signOut(auth);return;
-  case'pwreset':{const u=(document.getElementById('lu')?.value||'').trim();if(!u){loginErr='Bitte zuerst den Benutzernamen (E-Mail) eintragen.';render();return}
-    F.sendPasswordResetEmail(auth,u).then(()=>{loginErr='Falls die Adresse stimmt, kommt gleich eine E-Mail zum Zurücksetzen.';render()}).catch(()=>{loginErr='Das hat nicht geklappt. Stimmt die Adresse?';render()});return}
+  case'pwreset':{const u=(document.getElementById('lu')?.value||'').trim();loginErr='';loginOk='';if(!u){loginErr='Bitte zuerst den Benutzernamen (E-Mail) eintragen.';render();return}
+    F.sendPasswordResetEmail(auth,u).then(()=>{loginOk='Falls die Adresse stimmt, kommt gleich eine E-Mail zum Zurücksetzen.';render()}).catch(e=>{loginErr=loginTxt(e,'Das hat nicht geklappt. Stimmt die Adresse?');render()});return}
   case'ssort':statSort=b.dataset.k;break;
-  case'sdel':{const nm=b.dataset.n;if(armed!=='sd'+nm){armed='sd'+nm;break}armed='';cfg.stamm=cfg.stamm.filter(x=>x!==nm);cfgMerge({stamm:cfgExists?F.arrayRemove(nm):cfg.stamm});break}
+  case'sdel':{const nm=b.dataset.n;if(armed!=='sd'+nm){armed='sd'+nm;break}armed='';const old=cfg.stamm,neu=old.filter(x=>x!==nm);cfg.stamm=neu;cfgMerge({stamm:cfgExists?F.arrayRemove(nm):neu});
+    // Undo puts the player back at the old position, unless the list was changed on another phone meanwhile.
+    undoInfo={label:`${nm} aus der Liste entfernt`,run:()=>{if(same(cfg.stamm,neu)){cfg.stamm=old;cfgMerge({stamm:old})}else addStamm(nm)}};showToast();break}
   }
   render();
 });
-// Enter in an input field = press the matching button.
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&(pay||rare)){pay=null;rare=null;render();return}if(e.key!=='Enter')return;const id=e.target.id;
+// Enter in an input field = press the matching button. (:not([data-n]): not one of the name chips, they can have the same
+// action. Enter after a guest's name once added the first missing club player instead.)
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&(pay||rare||closing)){pay=null;rare=null;closing=false;render();return}if(e.key!=='Enter')return;const id=e.target.id;
   if(id==='pyb'){e.preventDefault();document.querySelector('[data-act="pyok"]')?.click();return}
-  const m={nn:'nadd',spa:'spadd',sn:'sadd',kn:'katadd'}[id];if(m){e.preventDefault();document.querySelector(`[data-act="${m}"]`)?.click()}});
+  const m={nn:'nadd',spa:'spadd',sn:'sadd',kn:'katadd',kb:'kadd',tn:'tok'}[id];if(m){e.preventDefault();document.querySelector(`[data-act="${m}"]:not([data-n])`)?.click()}});
 // Typing in number fields (values, tie-break ...) is applied right away.
 document.addEventListener('input',e=>{const el=e.target,a=cur();
-  if(el.id==='pyb'&&pay){pay.own=el.value;render();return}
+  if(el.id==='pyb'&&pay){pay.own=el.value;payTyped();return}
   if(el.dataset.sf!=null&&strafEdit){const q=strafEdit[+el.dataset.sf];if(q)q[el.dataset.k]=el.type==='checkbox'?el.checked:el.value;return}
   if(el.id==='nd'&&neu){neu.datum=el.value;return}
   if(!a)return;
@@ -1172,7 +1423,7 @@ document.addEventListener('input',e=>{const el=e.target,a=cur();
     if(el.dataset.w!=null)draft.werte[el.dataset.w]=el.value;else if(el.dataset.s!=null){const nm=el.dataset.s,k=+el.dataset.r||0,v=draft.stich[nm];const l=Array.isArray(v)?[...v]:v==null||v===''?[]:[v];l[k]=el.value;for(let i=0;i<l.length;i++)l[i]??='';draft.stich[nm]=l.length>1?l:l[0]}
     else if(el.dataset.z!=null)draft[el.dataset.z]=el.value;
     else if(el.dataset.tw!=null)draft.twerte[el.dataset.tw]=el.value;else if(el.dataset.ts!=null)draft.tstich[el.dataset.ts]=el.value;
-    else if(el.id==='dt')draft.titel=el.value;else{const was=draft.modus==='platz';draft.modus=el.value;if(was!==(el.value==='platz')){draft.werte={};draft.stich={};draft.twerte={};draft.tstich={}}render();return} // always redraw: the Zielwert fields depend on it
+    else if(el.id==='dt')draft.titel=el.value;else{setModus(el.value);render();return} // always redraw: the Zielwert fields depend on it
     draftStore(a);shareLater(a);keep(()=>{document.getElementById('vs').innerHTML=vVor(a)});return}
   if(el.dataset.as!=null){if(a.abgeschlossen)return;const s={...(a.schlussStich||{})};s[el.dataset.as]=el.value;const x={...a,schlussStich:s};abende[a.id]=x;saveLater(x,el.dataset.as,el.value);
     // Only redraw once the tie is resolved; otherwise keep the input fields open
@@ -1180,16 +1431,16 @@ document.addEventListener('input',e=>{const el=e.target,a=cur();
 });
 // Drop-down lists (e.g. year in the statistics).
 document.addEventListener('change',e=>{if(e.target.id==='sj'){statJahr=e.target.value;render();return}
-  // New evening: a different date can mean a different "previous evening", so redraw the order preview.
-  if(e.target.id==='nd'&&neu){neu.datum=e.target.value||today();render();return}
+  // New evening: a different date can mean a different "previous evening", so redraw the order preview (only that part, see vOrder).
+  if(e.target.id==='nd'&&neu){neu.datum=e.target.value||today();armed='';document.getElementById('nord').innerHTML=vOrder();return}
   // Game catalogue drop-down in the game form (sorted A–Z; the value is the position in cfg.katalog)
   if(e.target.id==='dkat'&&draft){const k=cfg.katalog[+e.target.value];if(e.target.value!==''&&k){applyKat(cur(),k);render()}return}
   // Catalogue form: the Zielwert fields only show for "Am nächsten am Zielwert"
   if(e.target.id==='km'){const z=document.getElementById('kzw');if(z)z.style.display=e.target.value==='ziel'?'':'none';return}
-  if(e.target.id==='dm'&&draft&&draft.modus!==e.target.value){const was=draft.modus==='platz';draft.modus=e.target.value;if(was!==(draft.modus==='platz')){draft.werte={};draft.stich={};draft.twerte={};draft.tstich={}}render()}});
-addEventListener('online',()=>render());addEventListener('offline',()=>render());
+  if(e.target.id==='dm'&&draft&&draft.modus!==e.target.value){setModus(e.target.value);render()}});
+addEventListener('online',renderLater);addEventListener('offline',renderLater);
 // Leaving the page clears the open forms. An unsaved game stays stored (see draftSync) and comes back on return.
-addEventListener('hashchange',()=>{shareFlush();draft=null;closing=false;closedNote=false;pay=null;rare=null;strafEdit=null;tOpen=false;neu=null;armed='';render();scrollTo(0,0)});
+addEventListener('hashchange',()=>{shareFlush();draft=null;closing=false;closedNote=false;pay=null;rare=null;strafEdit=null;tOpen=false;tAll=false;neu=null;armed='';flash='';if(err.startsWith('Speichern'))err='';render();scrollTo(0,0)});
 
 // ---------------------------------------------------------------------
 // 8) STARTUP: connect to Firebase, login, load data
@@ -1198,13 +1449,13 @@ addEventListener('hashchange',()=>{shareFlush();draft=null;closing=false;closedN
 //    when someone changes something on another phone, it shows up here at once.
 //    At the end: service worker + "Als App installieren" hint (PWA, see sw.js).
 // ---------------------------------------------------------------------
-let authState='unknown',subscribed=false,loginErr='';
+let authState='unknown',subscribed=false,loginErr='',loginOk='';
 const ok=firebaseConfig&&firebaseConfig.apiKey&&!String(firebaseConfig.apiKey).includes('HIER');
 let fs=null,auth=null;
 if(ok){const fa=F.initializeApp(firebaseConfig);
   try{fs=F.initializeFirestore(fa,{ignoreUndefinedProperties:true,localCache:F.persistentLocalCache({tabManager:F.persistentMultipleTabManager()})})}catch(e){fs=F.initializeFirestore(fa,{ignoreUndefinedProperties:true})}
   auth=F.getAuth(fa);
-  const onErr=e=>{err='Speichern fehlgeschlagen: '+(e&&e.message||e);render()};
+  const onErr=e=>{err='Speichern fehlgeschlagen: '+errTxt(e);render()};
   const wrap=d=>({id:d.id,exists:d.exists(),data:()=>d.data()});
   // live: subscribe to a document or a collection. Firestore first delivers the copy stored on this phone and then
   // the answer of the database. f(snapshot, cached): cached = true means "only the phone's copy so far", which can be
@@ -1246,34 +1497,37 @@ function subscribe(){if(subscribed)return;subscribed=true;let cfgIn=false,abIn=f
     // so deleting them in Einstellungen sticks. Fixed ids keep two phones from adding them twice.
     if(!cached&&!d.strafSelten){const L=cfg.strafen.map(x=>({...x})),key=n=>String(n||'').toLowerCase().replace(/\s+/g,'');
       DEF_STRAFEN.filter(q=>q.selten).forEach(q=>{const e=L.find(x=>key(x.name)===key(q.name));if(e)e.selten=true;else L.push({...q})});
-      cfg.strafen=L;strafEdit=null;cfgMerge({strafen:L,strafSelten:true})}}if(!s.exists&&Array.isArray(C.KEGLER))cfg.stamm=[...C.KEGLER];ready();render()},e=>{err='Einstellungen nicht lesbar: '+(e&&e.message||e);render()});
-  const sub=(c,set)=>db.collection(c).onSnapshot(s=>{const m={};s.docs.forEach(d=>m[d.id]={...JSON.parse(JSON.stringify(d.data())),id:d.id});set(m);render()},e=>{err=c+' nicht lesbar: '+(e&&e.message||e);render()});
+      cfg.strafen=L;strafEdit=null;cfgMerge({strafen:L,strafSelten:true})}}if(!s.exists&&Array.isArray(C.KEGLER))cfg.stamm=[...C.KEGLER];ready();renderLater()},e=>{err='Einstellungen nicht lesbar: '+errTxt(e);render()});
+  const sub=(c,set)=>db.collection(c).onSnapshot(s=>{const m={};s.docs.forEach(d=>m[d.id]={...JSON.parse(JSON.stringify(d.data())),id:d.id});set(m);renderLater()},e=>{err=c+' nicht lesbar: '+errTxt(e);render()});
   sub('kasse',m=>kasse=m);sub('termine',m=>termine=m);
   db.collection('abende').onSnapshot((s,cached)=>{if(!s.docs.length&&cached&&!abIn)return;abIn=true;ready();
-    const m={};s.docs.forEach(d=>{const x={...JSON.parse(JSON.stringify(d.data())),id:d.id};const gm=Object.values(x.games||{}).map(gameFromDb);const ids=new Set(gm.map(g=>g.id));x.spiele=[...(x.spiele||[]).filter(g=>!ids.has(g.id)),...gm.sort((p,q)=>(p.t||0)-(q.t||0))];delete x.games;if(x.offen)for(const k in x.offen){gameFromDb(x.offen[k]);seenShared.add(k)}m[d.id]=x});
+    const m={};rawAb=Object.fromEntries(s.docs.map(d=>[d.id,d]));s.docs.forEach(d=>{const x={...JSON.parse(JSON.stringify(d.data())),id:d.id};const gm=Object.values(x.games||{}).map(gameFromDb);const ids=new Set(gm.map(g=>g.id));x.spiele=[...(x.spiele||[]).filter(g=>!ids.has(g.id)),...gm.sort((p,q)=>(p.t||0)-(q.t||0))];delete x.games;if(x.offen)for(const k in x.offen){gameFromDb(x.offen[k]);seenShared.add(k)}m[d.id]=x});
     if(tmr){const r=route();const id=r.slice(6);if(abende[id])m[id]=abende[id]}
-    abende=m;if(typingValue())return;render()},
-    e=>{clearTimeout(to);err='Abende nicht lesbar: '+(e&&e.message||e);render()});
+    if(cur()&&!m[cur().id])note('Der Abend wurde auf einem anderen Handy gelöscht.');
+    abende=m;renderLater()},
+    e=>{clearTimeout(to);err='Abende nicht lesbar: '+errTxt(e);render()});
 }
 // Login page. The username is remembered on the device (lastUser).
 function vLogin(){return `<section class="band"><div class="wrap" style="max-width:420px;padding-top:6vh"><div class="card" style="padding:24px;text-align:center"><img class="logo" src="placeholder.svg" alt="" style="width:120px;height:120px;padding:6px"><h2 style="margin:12px 0 4px">Willkommen</h2><p class="mut" style="margin:0 0 16px">Bitte mit dem Vereinszugang anmelden.</p>
-  <form id="lf" style="text-align:left"><label for="lu">Benutzername (E-Mail)</label><input id="lu" type="email" autocomplete="username" autocapitalize="off" value="${esc(lastUser())}"><label for="pw" style="margin-top:12px">Passwort</label><input id="pw" type="password" autocomplete="current-password">${loginErr?`<p style="color:var(--redInk);font-weight:600;margin:8px 0 0">${esc(loginErr)}</p>`:''}<button class="red" style="width:100%;margin-top:14px" type="submit">Anmelden</button></form>
+  <form id="lf" style="text-align:left"><label for="lu">Benutzername (E-Mail)</label><input id="lu" type="email" autocomplete="username" autocapitalize="off" value="${esc(lastUser())}"><label for="pw" style="margin-top:12px">Passwort</label><input id="pw" type="password" autocomplete="current-password">${loginErr||loginOk?`<p role="alert" style="color:var(--${loginErr?'redInk':'ok'});font-weight:600;margin:8px 0 0">${esc(loginErr||loginOk)}</p>`:''}<button class="red" style="width:100%;margin-top:14px" type="submit">Anmelden</button></form>
   <button class="ghost" style="width:100%;margin-top:10px;box-shadow:none;color:var(--mut)" data-act="pwreset">Passwort vergessen?</button></div></div></section>`}
 // Saved light/dark choice of this device: 'auto' (follow device), 'light' or 'dark'
 function themePref(){try{return localStorage.getItem('kegel-theme')||'auto'}catch(e){return'auto'}}
 function lastUser(){try{return localStorage.getItem('kegel-user')||''}catch(e){return''}}
-// Log in with e-mail and password via Firebase.
-document.addEventListener('submit',async e=>{if(e.target.id!=='lf')return;e.preventDefault();loginErr='';
-  const u=(document.getElementById('lu').value||'').trim();
-  try{await F.signInWithEmailAndPassword(auth,u,document.getElementById('pw').value);try{localStorage.setItem('kegel-user',u)}catch(e){}}catch(x){loginErr='Benutzername oder Passwort stimmen nicht.';render()}});
+// What went wrong at the login: no internet and too many attempts have nothing to do with the password (txt).
+const loginTxt=(e,txt)=>({'auth/network-request-failed':'Keine Verbindung zum Internet. Bitte später noch einmal versuchen.','auth/too-many-requests':'Zu viele Versuche. Bitte ein paar Minuten warten und dann noch einmal versuchen.'})[e&&e.code]||txt;
+// Log in with e-mail and password via Firebase. The button shows that something is happening (poor signal can take a while).
+document.addEventListener('submit',async e=>{if(e.target.id!=='lf')return;e.preventDefault();loginErr='';loginOk='';
+  const u=(document.getElementById('lu').value||'').trim(),bt=e.target.querySelector('[type=submit]');bt.disabled=true;bt.textContent='Anmelden …';
+  try{await F.signInWithEmailAndPassword(auth,u,document.getElementById('pw').value);try{localStorage.setItem('kegel-user',u)}catch(e){}}catch(x){loginErr=loginTxt(x,'Benutzername oder Passwort stimmen nicht.');render()}});
 
 // Install as app (PWA). The service worker (sw.js) keeps a copy of the app files
 // so it opens fast and also without internet; database requests are never cached.
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 // Android/Chrome offer their own install dialog: keep it for the "App installieren" button.
 var installEvt=null;
-addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;render()});
-addEventListener('appinstalled',()=>{installEvt=null;render()});
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;renderLater()});
+addEventListener('appinstalled',()=>{installEvt=null;renderLater()});
 function isStandalone(){return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}
 // Hint in Einstellungen > Gerät. Hidden when the app is already opened from the home screen.
 function installHint(){

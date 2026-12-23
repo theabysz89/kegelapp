@@ -110,6 +110,9 @@ Code: end of section 5 (`draftSync`, `shareLater`, `openGames`), `saveGame` befo
 - **Removing a club player or a catalogue game takes two taps** ("Wirklich entfernen?").
 - **Latecomers in team games:** a player added after the draw appears in the form under **Noch in keinem Team**; one tap puts them into the smallest team (`vTeams`, action `tadd`).
 - **Undo of "Doch nicht da?"** puts the player back in the old place of the throwing order.
+- **Old copies on a phone never overwrite the settings** (23 December 2026, `subscribe` and `live` in section 8). Firestore first shows the copy stored on the phone and then the answer of the database. The one-time additions (Mittelmaß, Klingeln, Pudel) used to run on that first copy: a phone that had not opened the app since before the additions still had the old lists and wrote them back, so newer games and changed penalties were lost. They now wait for the answer of the database.
+- **No signal right after the login:** the app keeps showing "Lade gespeicherte Abende …" until the real data is there. It used to look empty, and adding a player in that state replaced the whole player list later.
+- **Penalty editor:** it always starts with the saved penalties and follows changes from other phones, as long as nothing was changed in it on this phone.
 
 ## Who loses a game
 
@@ -153,7 +156,7 @@ Einstellungen > Gerät shows these instructions (section 8, `installHint`); they
 How it works:
 - `manifest.webmanifest` tells the phone the name (*Kegelabend*), icons and colours. All paths are relative, so it works both on `theabysz89.github.io/kegelapp/` and on a custom domain.
 - `sw.js` (service worker) stores the app files on the phone so the app opens fast and even without internet. The page itself is always loaded fresh from the internet first, so changes are visible on the next start. Requests to Firebase (database and login) are never touched, so the data is always live.
-- To force all phones to drop their stored files (rarely needed), change `CACHE = 'kegel-v13'` in `sw.js` to a new name, e.g. `'kegel-v14'`.
+- To force all phones to drop their stored files (rarely needed), change `CACHE = 'kegel-v14'` in `sw.js` to a new name, e.g. `'kegel-v15'`.
 - iPhone screen edges ("safe areas"): the viewport tag has `viewport-fit=cover`, and the CSS block *Safe areas* (end of the styles) uses `env(safe-area-inset-*)` so the header stays below the status bar. The bottom tab bar uses `--navpad` (home-indicator inset minus 18px, at least 6px): like in native iOS apps the labels sit just above the home indicator and the bar's background runs to the screen edge, without a big empty strip. In a normal browser tab the insets are 0, so only the 6px minimum applies.
 - No double-tap zoom: `html` has `touch-action: manipulation`, so tapping quickly twice (e.g. on buttons) no longer zooms the app. Pinch-to-zoom still works on purpose (accessibility). Inputs use 16px text so iPhones don't zoom in when typing.
 - Drop-down lists: `keep()` (section 6) re-focuses the field you were typing in after the page is redrawn, but never a `<select>`, because on phones that reopens the list (bug: the game list did not close after picking a game).

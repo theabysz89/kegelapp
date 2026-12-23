@@ -277,7 +277,7 @@ const app=document.getElementById('app');
 // selten = rare penalty (e.g. Klingeln, Pudel): no counter list on the evening page, only a "+ Name" button
 // that opens a small window to pick the player (see vRare). Counting and paying work exactly like other penalties.
 const DEF_STRAFEN=[{id:'gossen',name:'Gosse',cent:10,wer:'werfer'},{id:'kreis',name:'Offener Kreis',cent:5,wer:'andere'},{id:'klingeln',name:'Klingeln',cent:50,wer:'werfer',selten:true},{id:'pudel',name:'Pudel',cent:10,wer:'werfer',selten:true}];
-let kasse={},termine={},curStrafe=null,undoInfo=null,undoTmr=null,strafEdit=null,tOpen=false,flash='',draftErr='',pay=null,rare=null;
+let kasse={},termine={},curStrafe=null,undoInfo=null,undoTmr=null,strafEdit=null,strafBase='',tOpen=false,flash='',draftErr='',pay=null,rare=null;
 let closedNote=false; // show "evening was closed on another phone" (see closedStop)
 let katAsk=null; // question "add this game to the catalogue?" (see katFrage)
 let db=null,abende={},cfg={cv:20,cg:10,ck:5,ungerade:'ab',stamm:[],strafen:DEF_STRAFEN.map(x=>({...x})),katalog:[]},loaded=false,err='',neu=null,draft=null,armed='',closing=false,closeErr='',statSort='gossen',statJahr='alle';
@@ -840,7 +840,7 @@ function vStat(){
 }
 // Page "Einstellungen": amounts, penalties, players, game catalogue, export, logout.
 function vEinst(){
-  if(!strafEdit)strafEdit=cfg.strafen.map(q=>({...q}));
+  if(!strafEdit){strafEdit=cfg.strafen.map(q=>({...q}));strafBase=JSON.stringify(strafEdit)}
   const MO={platz:'Platzierung',hoch:'Höchster Wert gewinnt',tief:'Niedrigster Wert gewinnt',ziel:'Am nächsten am Zielwert'};
   const kzOn=document.getElementById('km')?.value==='ziel';
   return `<section class="band lane"><div class="wrap"><h2 style="margin:0">Einstellungen</h2><p style="margin:6px 0 0">Beträge und Strafen gelten für neue Abende. Bereits angelegte Abende behalten ihre Werte.</p></div></section>
@@ -1063,7 +1063,7 @@ document.addEventListener('click',e=>{
   case'sfsave':{const L=strafEdit.map(q=>({id:q.id,name:String(q.name||'').trim(),cent:centOf(q.cent),wer:q.wer==='andere'?'andere':'werfer',...(q.selten?{selten:true}:{})}));
     if(L.some(q=>!q.name)){flash='Bitte jeder Strafe einen Namen geben.';render();flash='';scrollTo(0,0);return}
     const bc=L.find(q=>q.cent==null);if(bc){flash=`${bc.name}: ${CENT_HINT}`;render();flash='';scrollTo(0,0);return}
-    cfg.strafen=L;strafEdit=L.map(q=>({...q}));cfgMerge({strafen:L});flash='Strafen gespeichert';render();setTimeout(()=>{flash='';render()},2000);return}
+    cfg.strafen=L;strafEdit=null;cfgMerge({strafen:L});flash='Strafen gespeichert';render();setTimeout(()=>{flash='';render()},2000);return}
   case'katadd':{const n=(document.getElementById('kn').value||'').trim();if(!n)break;const k={id:'k'+Date.now().toString(36),name:n,modus:document.getElementById('km').value,typ:document.getElementById('ktyp').value};
     // Zielwert is only for individual games; its two targets are stored with the catalogue entry.
     if(k.modus==='ziel'){const z=num(document.getElementById('kz').value),za=num(document.getElementById('kza').value);if(z==null||za==null)break;k.typ='einzel';k.ziel=z;k.zielA=za}cfg.katalog=[...cfg.katalog,k];cfgMerge({katalog:cfg.katalog});const e=document.getElementById('kn');if(e){e.value='';e.defaultValue=''}break}
@@ -1206,9 +1206,16 @@ if(ok){const fa=F.initializeApp(firebaseConfig);
   auth=F.getAuth(fa);
   const onErr=e=>{err='Speichern fehlgeschlagen: '+(e&&e.message||e);render()};
   const wrap=d=>({id:d.id,exists:d.exists(),data:()=>d.data()});
+  // live: subscribe to a document or a collection. Firestore first delivers the copy stored on this phone and then
+  // the answer of the database. f(snapshot, cached): cached = true means "only the phone's copy so far", which can be
+  // old or empty. f runs again as soon as the database has answered, even if nothing changed; other updates
+  // without new data (e.g. "your last tap has arrived") are skipped.
+  const live=(ref,f,e)=>{let c0=null,d0;return F.onSnapshot(ref,{includeMetadataChanges:true},s=>{
+    const c=s.metadata.fromCache,d=s.docs?'':JSON.stringify(s.data()??null);
+    if(c===c0&&(s.docs?!s.docChanges().length:d===d0))return;c0=c;d0=d;f(s,c)},e)};
   db={doc:p=>({set:d=>{F.setDoc(F.doc(fs,p),d).catch(onErr);return Promise.resolve()},update:(...x)=>{F.updateDoc(F.doc(fs,p),...x).catch(onErr);return Promise.resolve()},merge:d=>{F.setDoc(F.doc(fs,p),d,{merge:true}).catch(onErr);return Promise.resolve()},delete:()=>{F.deleteDoc(F.doc(fs,p)).catch(onErr);return Promise.resolve()},
-      onSnapshot:(f,e)=>F.onSnapshot(F.doc(fs,p),s=>f(wrap(s)),e)}),
-    collection:p=>({onSnapshot:(f,e)=>F.onSnapshot(F.collection(fs,p),s=>f({docs:s.docs.map(wrap)}),e)})};
+      onSnapshot:(f,e)=>live(F.doc(fs,p),(s,c)=>f(wrap(s),c),e)}),
+    collection:p=>({onSnapshot:(f,e)=>live(F.collection(fs,p),(s,c)=>f({docs:s.docs.map(wrap)},c),e)})};
 // Show the real club logo only when logged in; otherwise the neutral placeholder.
 function showLogo(on){const f=on?'logo.svg':'placeholder.svg';
   document.getElementById('hlogo').src=f;document.getElementById('favicon').href=f;
@@ -1218,26 +1225,35 @@ function showLogo(on){const f=on?'logo.svg':'placeholder.svg';
 F.onAuthStateChanged(auth,u=>{if(!u&&authState==='in'){location.reload();return}authState=u?'in':'out';showLogo(!!u);if(u)subscribe();render()});
 }else{err='Die App ist noch nicht mit der Datenbank verbunden (config.js fehlt).';loaded=true}
 // Subscribe to the data (runs automatically on every change in the database).
-function subscribe(){if(subscribed)return;subscribed=true;
+// The app shows its pages only when the settings AND the evenings are there (loaded). An EMPTY answer that comes only
+// from this phone's copy (cached: just logged in, but no signal) doesn't count: the app would look as if all
+// evenings and players were gone, and saving a setting would later overwrite the real ones in the database.
+function subscribe(){if(subscribed)return;subscribed=true;let cfgIn=false,abIn=false;
+  const ready=()=>{if(loaded||!cfgIn||!abIn)return;loaded=true;clearTimeout(to);if(err.startsWith('Die Daten'))err=''};
   const to=setTimeout(()=>{if(!loaded){err='Die Daten laden gerade langsam. Die Seite aktualisiert sich, sobald sie da sind.';render()}},10000);
-  db.doc('config/app').onSnapshot(s=>{cfgExists=s.exists;if(s.exists){const d=s.data();cfg={...cfg,...d};cfg.stamm=[...(d.stamm||[])];cfg.strafen=Array.isArray(d.strafen)?d.strafen.map(x=>({...x})):[{id:'gossen',name:'Gosse',cent:d.cg??10,wer:'werfer'},{id:'kreis',name:'Offener Kreis',cent:d.ck??5,wer:'andere'}];cfg.katalog=Array.isArray(d.katalog)?d.katalog.map(x=>({...x})):[]
+  db.doc('config/app').onSnapshot((s,cached)=>{if(!s.exists&&cached)return;cfgIn=true;cfgExists=s.exists;if(s.exists){const d=s.data();cfg={...cfg,...d};cfg.stamm=[...(d.stamm||[])];cfg.strafen=Array.isArray(d.strafen)?d.strafen.map(x=>({...x})):[{id:'gossen',name:'Gosse',cent:d.cg??10,wer:'werfer'},{id:'kreis',name:'Offener Kreis',cent:d.ck??5,wer:'andere'}];cfg.katalog=Array.isArray(d.katalog)?d.katalog.map(x=>({...x})):[];
+    // The penalty editor shows the new values, unless something was already changed in it on this phone.
+    if(strafEdit&&JSON.stringify(strafEdit)===strafBase)strafEdit=null;
+    // The two one-time additions below only run on the answer of the DATABASE (!cached), never on the copy stored on
+    // this phone: a phone that hadn't opened the app since before the additions has an old copy without the
+    // flags, so it added them "again" and overwrote newer games and penalties with its old lists.
     // One-time: put the game "Mittelmaß" (Zielwert 555, Auswerfen 5) into the catalogue (Dec 2026).
     // The flag katMittelmass makes sure it happens only once, so if the club deletes it, it doesn't come back.
     // A fixed id means two phones doing this at the same moment write the same entry, not two.
-    if(!d.katMittelmass){if(!cfg.katalog.some(k=>k.name.toLowerCase().replace(/\s+/g,'')==='mittelmaß'))cfg.katalog=[...cfg.katalog,{id:'k-mittelmass',name:'Mittelmaß',modus:'ziel',typ:'einzel',ziel:ZIEL,zielA:ZIEL_A}];cfgMerge({katalog:cfg.katalog,katMittelmass:true})}
+    if(!cached&&!d.katMittelmass){if(!cfg.katalog.some(k=>k.name.toLowerCase().replace(/\s+/g,'')==='mittelmaß'))cfg.katalog=[...cfg.katalog,{id:'k-mittelmass',name:'Mittelmaß',modus:'ziel',typ:'einzel',ziel:ZIEL,zielA:ZIEL_A}];cfgMerge({katalog:cfg.katalog,katMittelmass:true})}
     // One-time (Dec 2026, Tobias): add the rare penalties Klingeln (50 ct) and Pudel (10 ct), thrower pays.
     // If one with that name already exists it is only switched to "selten". Flag strafSelten = done once,
     // so deleting them in Einstellungen sticks. Fixed ids keep two phones from adding them twice.
-    if(!d.strafSelten){const L=cfg.strafen.map(x=>({...x})),key=n=>String(n||'').toLowerCase().replace(/\s+/g,'');
+    if(!cached&&!d.strafSelten){const L=cfg.strafen.map(x=>({...x})),key=n=>String(n||'').toLowerCase().replace(/\s+/g,'');
       DEF_STRAFEN.filter(q=>q.selten).forEach(q=>{const e=L.find(x=>key(x.name)===key(q.name));if(e)e.selten=true;else L.push({...q})});
-      cfg.strafen=L;strafEdit=null;cfgMerge({strafen:L,strafSelten:true})}}if(!s.exists&&Array.isArray(C.KEGLER))cfg.stamm=[...C.KEGLER];render()},e=>{err='Einstellungen nicht lesbar: '+(e&&e.message||e);render()});
+      cfg.strafen=L;strafEdit=null;cfgMerge({strafen:L,strafSelten:true})}}if(!s.exists&&Array.isArray(C.KEGLER))cfg.stamm=[...C.KEGLER];ready();render()},e=>{err='Einstellungen nicht lesbar: '+(e&&e.message||e);render()});
   const sub=(c,set)=>db.collection(c).onSnapshot(s=>{const m={};s.docs.forEach(d=>m[d.id]={...JSON.parse(JSON.stringify(d.data())),id:d.id});set(m);render()},e=>{err=c+' nicht lesbar: '+(e&&e.message||e);render()});
   sub('kasse',m=>kasse=m);sub('termine',m=>termine=m);
-  db.collection('abende').onSnapshot(s=>{clearTimeout(to);loaded=true;if(err.startsWith('Die Daten'))err='';
+  db.collection('abende').onSnapshot((s,cached)=>{if(!s.docs.length&&cached&&!abIn)return;abIn=true;ready();
     const m={};s.docs.forEach(d=>{const x={...JSON.parse(JSON.stringify(d.data())),id:d.id};const gm=Object.values(x.games||{}).map(gameFromDb);const ids=new Set(gm.map(g=>g.id));x.spiele=[...(x.spiele||[]).filter(g=>!ids.has(g.id)),...gm.sort((p,q)=>(p.t||0)-(q.t||0))];delete x.games;if(x.offen)for(const k in x.offen){gameFromDb(x.offen[k]);seenShared.add(k)}m[d.id]=x});
     if(tmr){const r=route();const id=r.slice(6);if(abende[id])m[id]=abende[id]}
     abende=m;if(typingValue())return;render()},
-    e=>{clearTimeout(to);loaded=true;err='Abende nicht lesbar: '+(e&&e.message||e);render()});
+    e=>{clearTimeout(to);err='Abende nicht lesbar: '+(e&&e.message||e);render()});
 }
 // Login page. The username is remembered on the device (lastUser).
 function vLogin(){return `<section class="band"><div class="wrap" style="max-width:420px;padding-top:6vh"><div class="card" style="padding:24px;text-align:center"><img class="logo" src="placeholder.svg" alt="" style="width:120px;height:120px;padding:6px"><h2 style="margin:12px 0 4px">Willkommen</h2><p class="mut" style="margin:0 0 16px">Bitte mit dem Vereinszugang anmelden.</p>

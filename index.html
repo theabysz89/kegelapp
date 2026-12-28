@@ -182,6 +182,12 @@ th{font-size:13px;color:var(--mut);font-weight:600}td.n,th.n{text-align:right;wh
 /* Records in the statistics: smaller cards; many names on one card in a smaller size */
 .rec{grid-template-columns:repeat(auto-fill,minmax(min(100%,136px),1fr));gap:10px}
 .rec>div{padding:12px 14px;font-size:14px}.rec b{font-size:20px}.rec b.many{font-size:16px;line-height:1.35}
+/* "Teams und Duelle": two cards side by side, also on a phone; .in = inside the card of the chosen player */
+.duo{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.duo>div{padding:12px 14px}.duo b{font-size:20px;line-height:1.25;margin:2px 0}.duo b.many{font-size:16px;line-height:1.35}
+.duo.in{margin:14px 0 0}.duo.in>div{background:var(--soft);box-shadow:none}
+.duot td:first-child{overflow-wrap:anywhere;min-width:72px}
+@media(min-width:900px){.duo.in{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(min-width:900px){.rec{grid-template-columns:repeat(5,minmax(0,1fr))}}
 .warn{border-left:4px solid var(--red);padding:12px 16px;background:var(--redSoft);border-radius:12px;margin:10px 0}
 .tag{display:inline-block;font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px;background:var(--redSoft);color:var(--redInk);white-space:nowrap}
@@ -362,6 +368,8 @@ let closedNote=false; // show "evening was closed on another phone" (see closedS
 let katAsk=null; // question "add this game to the catalogue?" (see katFrage)
 let drawnAt=0; // when teams were last drawn on this phone (see action tgr)
 let db=null,abende={},cfg={cv:20,cg:10,ck:5,ungerade:'ab',stamm:[],strafen:DEF_STRAFEN.map(x=>({...x})),katalog:[]},loaded=false,err='',neu=null,draft=null,armed='',closing=false,closeErr='',statSort='gossen',statJahr='alle';
+// statWer: player chosen in "Teams und Duelle" (page Statistik), remembered on this device
+let statWer='';try{statWer=localStorage.getItem('kegel-statwer')||''}catch(e){}
 // ---------------------------------------------------------------------
 // 3) SMALL HELPERS
 // ---------------------------------------------------------------------
@@ -993,7 +1001,58 @@ function vVor(a){const lost=o=>o.verloren&&!o.tie?' <span class="tag">verloren</
 const isG=(a,n)=>(a.gaeste||[]).includes(n);
 const pct=x=>Math.round(x*100)+' %';
 const f1=x=>(Math.round(x*10)/10).toLocaleString('de-DE');
-// Page "Statistik": records, season table, chart, per-game stats, table.
+// Who does well with whom? Input: closed evenings. Only club players, guests are left out (a team with guests still
+// counts as an opposing team). Returns {name:{team, solo, mit:{partner:...}, duell:{opponent:...}}}.
+//  - team / mit[partner]: team games, all of them / those in the same team as this partner:
+//    {c: games, w: wins, e: sum of Erfolg}
+//  - Erfolg of one game = share of the opposing teams that finished behind (level counts half): best team = 1, last = 0.
+//    So 50 % is average, no matter if there were two teams or four. Counting wins alone would be unfair:
+//    in a draw with four teams everybody wins less often than with two.
+//  - solo: the same for individual games (share of the other players who finished behind).
+//  - duell[opponent]: individual games both took part in: {c: games, v: finished ahead, h: finished behind}; level = neither.
+function teamStat(ab){
+  const S={},who=n=>S[n]??={team:{c:0,w:0,e:0},solo:{c:0,w:0,e:0},mit:{},duell:{}};
+  const erfolg=(o,l)=>(l.filter(x=>x.rank>o.rank).length+(l.filter(x=>x.rank===o.rank).length-1)/2)/(l.length-1);
+  const add=(x,o,e)=>{x.c++;x.e+=e;if(o.rank===1)x.w++};
+  ab.forEach(a=>(a.spiele||[]).forEach(g=>{const q=gameRes(a,g),l=g.typ==='team'?q.tr:q.r;if(l.length<2)return;
+    if(g.typ==='team')l.forEach(o=>{const e=erfolg(o,l),m=o.members.filter(n=>!isG(a,n));
+      m.forEach(n=>{add(who(n).team,o,e);m.forEach(k=>{if(k!==n)add(who(n).mit[k]??={c:0,w:0,e:0},o,e)})})});
+    else l.forEach(o=>{if(isG(a,o.name))return;const x=who(o.name);add(x.solo,o,erfolg(o,l));
+      l.forEach(k=>{if(k===o||isG(a,k.name))return;const d=x.duell[k.name]??={c:0,v:0,h:0};d.c++;if(o.rank<k.rank)d.v++;else if(o.rank>k.rank)d.h++})})}));
+  return S}
+// Who comes first / last in list l by val (0..1)? If several are level, the one with more games (c) counts, because
+// 6 of 6 says more than 3 of 3. Everybody still level is named; null if the list is empty.
+// The rounding only removes tiny calculation errors (1/3+2/3), so equal values are recognised as equal.
+const bestOf=(l,val,sign)=>{const f=x=>Math.round(val(x)*1e6)*sign;if(!l.length)return null;const m=Math.max(...l.map(f)),k=l.filter(x=>f(x)===m),c=Math.max(...k.map(x=>x.c));return{l:k.filter(x=>x.c===c),v:Math.abs(m)/1e6}};
+// From how many games together a player can appear on the cards of "Teams und Duelle" (one lucky game says nothing)
+const MIN_TEAM=3,MIN_DUELL=5;
+// Part "Teams und Duelle" of the statistics: best and worst pair, then everything for one chosen player (statWer).
+// ab = closed evenings of the chosen period, names = club players in it.
+function vDuos(ab,names){
+  const S=teamStat(ab),has=names.filter(n=>S[n]).sort((x,y)=>x.localeCompare(y));if(!has.length)return'';
+  const er=x=>x.e/x.c,card=(t,x,d,win)=>`<div class="${win?'win':''}"><span>${t}</span><b${x.l.length>2||x.l.some(y=>y.length>14)?' class="many"':''}>${x.l.slice(0,3).map(esc).join('<br>')}${x.l.length>3?`<br>und ${x.l.length-3} weitere`:''}</b><span class="sub">${d}</span></div>`;
+  // best and worst of list l (entries {n: text on the card, ...}); without a difference between them only the best one is shown
+  const two=(l,val,t1,t2,d,win)=>{const o=bestOf(l,val,1),u=bestOf(l,val,-1);if(!o)return'';const nm=x=>({l:x.l.map(y=>y.n)});
+    return card(t1,nm(o),d(o.v),win)+(u.v<o.v?card(t2,nm(u),d(u.v)):'')};
+  const duos=has.flatMap(n=>Object.keys(S[n].mit).filter(k=>n.localeCompare(k)<0&&S[n].mit[k].c>=MIN_TEAM).map(k=>({n:n+' & '+k,...S[n].mit[k]})));
+  let h=`<h2 style="margin-top:24px">Teams und Duelle</h2>`;
+  const dc=two(duos,er,'Traumduo','Pechduo',v=>pct(v)+' Erfolg im selben Team',true);
+  if(dc)h+=`<div class="pod duo">${dc}</div>`;
+  const me=has.includes(statWer)?statWer:has[0],x=S[me];
+  const mit=Object.keys(x.mit).filter(n=>x.mit[n].c>=MIN_TEAM).map(n=>({n,...x.mit[n]})),du=Object.keys(x.duell).filter(n=>x.duell[n].c>=MIN_DUELL).map(n=>({n,...x.duell[n]}));
+  const ges=(l,y)=>y.c?`${l}: <b>${pct(er(y))}</b> Erfolg, ${y.w} von ${plural(y.c,'Spiel','Spielen')} gewonnen`:`${l}: noch keine Spiele`;
+  h+=`<div class="card"><div style="max-width:320px"><label for="sw">Kegler auswählen</label><select id="sw">${has.map(n=>`<option value="${esc(n)}"${n===me?' selected':''}>${esc(n)}</option>`).join('')}</select></div>
+    <p style="margin:12px 0 0">${ges('Im Team',x.team)}<br>${ges('Allein',x.solo)}</p>`;
+  const c=two(mit,er,'Am besten mit','Am schlechtesten mit',v=>pct(v)+' Erfolg im selben Team')
+    +two(du,y=>y.v/y.c,'Schlägt am häufigsten','Schlägt am seltensten',v=>'in '+pct(v)+' der Einzelspiele');
+  if(c)h+=`<div class="pod duo in">${c}</div>`;
+  // Table: every club player this one played with or against, best partner first, then those never in the same team
+  const all=[...new Set([...Object.keys(x.mit),...Object.keys(x.duell)])].map(n=>({n,m:x.mit[n],d:x.duell[n]}))
+    .sort((p,q)=>(q.m?er(q.m):-1)-(p.m?er(p.m):-1)||(q.m?.c||0)-(p.m?.c||0)||p.n.localeCompare(q.n));
+  if(all.length)h+=`<div class="scroll"><table class="duot"><thead><tr><th><span class="wd">${esc(me)} mit …</span><span class="nw">Mit …</span></th><th class="n"><span class="wd">Im selben Team</span><span class="nw">Team</span></th><th class="n"><span class="wd">Gewonnen</span><span class="nw">Siege</span></th><th class="n">Erfolg</th><th class="n">Duelle</th></tr></thead><tbody>${all.map(y=>`<tr><td><b>${esc(y.n)}</b></td><td class="n">${y.m?y.m.c+'×':'–'}</td><td class="n">${y.m?y.m.w:'–'}</td><td class="n">${y.m?pct(er(y.m)):'–'}</td><td class="n">${y.d?y.d.v+' : '+y.d.h:'–'}</td></tr>`).join('')}</tbody></table></div>`;
+  return h+`<p class="mut" style="margin:12px 0 0;font-size:14px"><b>Erfolg:</b> 100 % = immer Erster, 50 % = Durchschnitt, 0 % = immer Letzter. <b>Duelle:</b> wie oft ${esc(me)} im Einzelspiel vor : hinter dem anderen lag. Auf den Karten steht nur, wer mindestens ${MIN_TEAM}-mal im selben Team war oder ${MIN_DUELL} Duelle hatte.</p></div>`;
+}
+// Page "Statistik": records, season table, chart, teams and duels, per-game stats, table.
 function vStat(){
   const all=Object.values(abende).filter(a=>a.abgeschlossen);
   const jahre=[...new Set(all.map(a=>String(a.datum).slice(0,4)))].sort().reverse();
@@ -1042,6 +1101,7 @@ function vStat(){
     h+=`<h2 style="margin-top:24px">Verlauf der Punkte</h2><div class="card"><div class="plot" role="img" aria-label="Punkteverlauf je Kegler, Endstände in der Tabelle darüber"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${ticks.map(v=>`<line x1="0" x2="100" y1="${Y(v)}" y2="${Y(v)}"/>`).join('')}${[...names].reverse().map(n=>`<polyline ${ln(n)} points="${cum[n].map((v,k)=>X(k)+','+Y(v)).join(' ')}"/>`).join('')}</svg>${ticks.map(v=>`<span style="top:${Y(v)}%">${v}</span>`).join('')}${[...names].reverse().map(n=>`<i style="top:${Y(end(n))}%;background:var(--c${ci(n)%8})"></i>`).join('')}</div>
     <div class="xax"><span>Start</span><span>${fdat(evs[evs.length-1].datum)}</span></div>
     <div class="legend">${names.map(n=>`<span><svg viewBox="0 0 18 10" aria-hidden="true"><line x1="1" x2="17" y1="5" y2="5" ${ln(n)}/></svg>${esc(n)}</span>`).join('')}</div></div>`}
+  h+=vDuos(ab,P.map(x=>x.n));
   // Statistics per game. Games count together by name, ignoring upper/lower case and spaces, so a game
   // typed by hand before it was in the catalogue (e.g. "Mittelmaß" on 18.12.2026) counts with the catalogue game.
   // The catalogue spelling is shown if there is one.
@@ -1432,6 +1492,8 @@ document.addEventListener('input',e=>{const el=e.target,a=cur();
 });
 // Drop-down lists (e.g. year in the statistics).
 document.addEventListener('change',e=>{if(e.target.id==='sj'){statJahr=e.target.value;render();return}
+  // Player in "Teams und Duelle"; remembered on this device
+  if(e.target.id==='sw'){statWer=e.target.value;try{localStorage.setItem('kegel-statwer',statWer)}catch(x){}render();return}
   // New evening: a different date can mean a different "previous evening", so redraw the order preview (only that part, see vOrder).
   if(e.target.id==='nd'&&neu){neu.datum=e.target.value||today();armed='';document.getElementById('nord').innerHTML=vOrder();return}
   // Game catalogue drop-down in the game form (sorted A–Z; the value is the position in cfg.katalog)

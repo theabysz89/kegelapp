@@ -1004,53 +1004,52 @@ const f1=x=>(Math.round(x*10)/10).toLocaleString('de-DE');
 // Who does well with whom? Input: closed evenings. Only club players, guests are left out (a team with guests still
 // counts as an opposing team). Returns {name:{team, solo, mit:{partner:...}, duell:{opponent:...}}}.
 //  - team / mit[partner]: team games, all of them / those in the same team as this partner:
-//    {c: games, w: wins, e: sum of Erfolg}
-//  - Erfolg of one game = share of the opposing teams that finished behind (level counts half): best team = 1, last = 0.
-//    So 50 % is average, no matter if there were two teams or four. Counting wins alone would be unfair:
-//    in a draw with four teams everybody wins less often than with two.
-//  - solo: the same for individual games (share of the other players who finished behind).
+//    {c: games, w: games won}. Only plain wins are counted (Tobias's wish, Dec 2026: an averaged "Erfolg" in percent
+//    was confusing next to them).
+//  - solo: the same for individual games.
 //  - duell[opponent]: individual games both took part in: {c: games, v: finished ahead, h: finished behind}; level = neither.
 function teamStat(ab){
-  const S={},who=n=>S[n]??={team:{c:0,w:0,e:0},solo:{c:0,w:0,e:0},mit:{},duell:{}};
-  const erfolg=(o,l)=>(l.filter(x=>x.rank>o.rank).length+(l.filter(x=>x.rank===o.rank).length-1)/2)/(l.length-1);
-  const add=(x,o,e)=>{x.c++;x.e+=e;if(o.rank===1)x.w++};
+  const S={},who=n=>S[n]??={team:{c:0,w:0},solo:{c:0,w:0},mit:{},duell:{}};
+  const add=(x,o)=>{x.c++;if(o.rank===1)x.w++};
   ab.forEach(a=>(a.spiele||[]).forEach(g=>{const q=gameRes(a,g),l=g.typ==='team'?q.tr:q.r;if(l.length<2)return;
-    if(g.typ==='team')l.forEach(o=>{const e=erfolg(o,l),m=o.members.filter(n=>!isG(a,n));
-      m.forEach(n=>{add(who(n).team,o,e);m.forEach(k=>{if(k!==n)add(who(n).mit[k]??={c:0,w:0,e:0},o,e)})})});
-    else l.forEach(o=>{if(isG(a,o.name))return;const x=who(o.name);add(x.solo,o,erfolg(o,l));
+    if(g.typ==='team')l.forEach(o=>{const m=o.members.filter(n=>!isG(a,n));
+      m.forEach(n=>{add(who(n).team,o);m.forEach(k=>{if(k!==n)add(who(n).mit[k]??={c:0,w:0},o)})})});
+    else l.forEach(o=>{if(isG(a,o.name))return;const x=who(o.name);add(x.solo,o);
       l.forEach(k=>{if(k===o||isG(a,k.name))return;const d=x.duell[k.name]??={c:0,v:0,h:0};d.c++;if(o.rank<k.rank)d.v++;else if(o.rank>k.rank)d.h++})})}));
   return S}
 // Who comes first / last in list l by val (0..1)? If several are level, the one with more games (c) counts, because
 // 6 of 6 says more than 3 of 3. Everybody still level is named; null if the list is empty.
-// The rounding only removes tiny calculation errors (1/3+2/3), so equal values are recognised as equal.
-const bestOf=(l,val,sign)=>{const f=x=>Math.round(val(x)*1e6)*sign;if(!l.length)return null;const m=Math.max(...l.map(f)),k=l.filter(x=>f(x)===m),c=Math.max(...k.map(x=>x.c));return{l:k.filter(x=>x.c===c),v:Math.abs(m)/1e6}};
+const bestOf=(l,val,sign)=>{if(!l.length)return null;const m=Math.max(...l.map(x=>val(x)*sign)),k=l.filter(x=>val(x)*sign===m),c=Math.max(...k.map(x=>x.c));return{l:k.filter(x=>x.c===c),v:m*sign}};
 // From how many games together a player can appear on the cards of "Teams und Duelle" (one lucky game says nothing)
 const MIN_TEAM=3,MIN_DUELL=5;
 // Part "Teams und Duelle" of the statistics: best and worst pair, then everything for one chosen player (statWer).
 // ab = closed evenings of the chosen period, names = club players in it.
 function vDuos(ab,names){
   const S=teamStat(ab),has=names.filter(n=>S[n]).sort((x,y)=>x.localeCompare(y));if(!has.length)return'';
-  const er=x=>x.e/x.c,card=(t,x,d,win)=>`<div class="${win?'win':''}"><span>${t}</span><b${x.l.length>2||x.l.some(y=>y.length>14)?' class="many"':''}>${x.l.slice(0,3).map(esc).join('<br>')}${x.l.length>3?`<br>und ${x.l.length-3} weitere`:''}</b><span class="sub">${d}</span></div>`;
-  // best and worst of list l (entries {n: text on the card, ...}); without a difference between them only the best one is shown
-  const two=(l,val,t1,t2,d,win)=>{const o=bestOf(l,val,1),u=bestOf(l,val,-1);if(!o)return'';const nm=x=>({l:x.l.map(y=>y.n)});
-    return card(t1,nm(o),d(o.v),win)+(u.v<o.v?card(t2,nm(u),d(u.v)):'')};
+  const won=x=>x.w/x.c,von=(w,c)=>w+' von '+c,card=(t,x,d,win)=>`<div class="${win?'win':''}"><span>${t}</span><b${x.l.length>2||x.l.some(y=>y.length>14)?' class="many"':''}>${x.l.slice(0,3).map(esc).join('<br>')}${x.l.length>3?`<br>und ${x.l.length-3} weitere`:''}</b><span class="sub">${d}</span></div>`;
+  // best and worst of list l (entries {n: text on the card, ...}); without a difference between them only the best one is shown,
+  // and nothing at all if even the best one never won. d(x) = second line of the card (all x on one card have the same numbers)
+  const two=(l,val,t1,t2,d,win)=>{const o=bestOf(l,val,1),u=bestOf(l,val,-1);if(!o||!o.v)return'';const nm=x=>({l:x.l.map(y=>y.n)});
+    return card(t1,nm(o),d(o.l[0]),win)+(u.v<o.v?card(t2,nm(u),d(u.l[0])):'')};
   const duos=has.flatMap(n=>Object.keys(S[n].mit).filter(k=>n.localeCompare(k)<0&&S[n].mit[k].c>=MIN_TEAM).map(k=>({n:n+' & '+k,...S[n].mit[k]})));
   let h=`<h2 style="margin-top:24px">Teams und Duelle</h2>`;
-  const dc=two(duos,er,'Traumduo','Pechduo',v=>pct(v)+' Erfolg im selben Team',true);
+  const dc=two(duos,won,'Traumduo','Pechduo',y=>von(y.w,y.c)+' Teamspielen gewonnen',true);
   if(dc)h+=`<div class="pod duo">${dc}</div>`;
   const me=has.includes(statWer)?statWer:has[0],x=S[me];
   const mit=Object.keys(x.mit).filter(n=>x.mit[n].c>=MIN_TEAM).map(n=>({n,...x.mit[n]})),du=Object.keys(x.duell).filter(n=>x.duell[n].c>=MIN_DUELL).map(n=>({n,...x.duell[n]}));
-  const ges=(l,y)=>y.c?`${l}: <b>${pct(er(y))}</b> Erfolg, ${y.w} von ${plural(y.c,'Spiel','Spielen')} gewonnen`:`${l}: noch keine Spiele`;
+  const ges=(l,y)=>y.c?`${l}: <b>${von(y.w,y.c)}</b> ${y.c===1?'Spiel':'Spielen'} gewonnen`:`${l}: noch keine Spiele`;
   h+=`<div class="card"><div style="max-width:320px"><label for="sw">Kegler auswählen</label><select id="sw">${has.map(n=>`<option value="${esc(n)}"${n===me?' selected':''}>${esc(n)}</option>`).join('')}</select></div>
     <p style="margin:12px 0 0">${ges('Im Team',x.team)}<br>${ges('Allein',x.solo)}</p>`;
-  const c=two(mit,er,'Am besten mit','Am schlechtesten mit',v=>pct(v)+' Erfolg im selben Team')
-    +two(du,y=>y.v/y.c,'Schlägt am häufigsten','Schlägt am seltensten',v=>'in '+pct(v)+' der Einzelspiele');
+  const c=two(mit,won,'Am besten mit','Am schlechtesten mit',y=>von(y.w,y.c)+' Teamspielen gewonnen')
+    +two(du,y=>y.v/y.c,'Schlägt am häufigsten','Schlägt am seltensten',y=>'in '+von(y.v,y.c)+' Einzelspielen');
   if(c)h+=`<div class="pod duo in">${c}</div>`;
   // Table: every club player this one played with or against, best partner first, then those never in the same team
   const all=[...new Set([...Object.keys(x.mit),...Object.keys(x.duell)])].map(n=>({n,m:x.mit[n],d:x.duell[n]}))
-    .sort((p,q)=>(q.m?er(q.m):-1)-(p.m?er(p.m):-1)||(q.m?.c||0)-(p.m?.c||0)||p.n.localeCompare(q.n));
-  if(all.length)h+=`<div class="scroll"><table class="duot"><thead><tr><th><span class="wd">${esc(me)} mit …</span><span class="nw">Mit …</span></th><th class="n"><span class="wd">Im selben Team</span><span class="nw">Team</span></th><th class="n"><span class="wd">Gewonnen</span><span class="nw">Siege</span></th><th class="n">Erfolg</th><th class="n">Duelle</th></tr></thead><tbody>${all.map(y=>`<tr><td><b>${esc(y.n)}</b></td><td class="n">${y.m?y.m.c+'×':'–'}</td><td class="n">${y.m?y.m.w:'–'}</td><td class="n">${y.m?pct(er(y.m)):'–'}</td><td class="n">${y.d?y.d.v+' : '+y.d.h:'–'}</td></tr>`).join('')}</tbody></table></div>`;
-  return h+`<p class="mut" style="margin:12px 0 0;font-size:14px"><b>Erfolg:</b> 100 % = immer Erster, 50 % = Durchschnitt, 0 % = immer Letzter. <b>Duelle:</b> wie oft ${esc(me)} im Einzelspiel vor : hinter dem anderen lag. Auf den Karten steht nur, wer mindestens ${MIN_TEAM}-mal im selben Team war oder ${MIN_DUELL} Duelle hatte.</p></div>`;
+    .sort((p,q)=>(q.m?won(q.m):-1)-(p.m?won(p.m):-1)||(q.m?.c||0)-(p.m?.c||0)||p.n.localeCompare(q.n));
+  if(all.length)h+=`<div class="scroll"><table class="duot"><thead><tr><th><span class="wd">${esc(me)} mit …</span><span class="nw">Mit …</span></th><th class="n"><span class="wd">Im selben Team gewonnen</span><span class="nw">Team gewonnen</span></th><th class="n">Duelle</th></tr></thead><tbody>${all.map(y=>`<tr><td><b>${esc(y.n)}</b></td><td class="n">${y.m?von(y.m.w,y.m.c):'–'}</td><td class="n">${y.d?y.d.v+' : '+y.d.h:'–'}</td></tr>`).join('')}</tbody></table></div>`;
+  // Explanation of the duels with the real numbers of the first row that has some
+  const b=all.find(y=>y.d);
+  return h+`<p class="mut" style="margin:12px 0 0;font-size:14px">${b?`<b>Duelle ${b.d.v} : ${b.d.h}</b> heißt: ${esc(me)} war in Einzelspielen ${b.d.v}-mal besser und ${b.d.h}-mal schlechter als ${esc(b.n)}. `:''}Beste und schlechteste Partner werden ab ${MIN_TEAM} gemeinsamen Teamspielen genannt, Gegner ab ${MIN_DUELL} Duellen.</p></div>`;
 }
 // Page "Statistik": records, season table, chart, teams and duels, per-game stats, table.
 function vStat(){

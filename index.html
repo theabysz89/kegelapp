@@ -1353,6 +1353,9 @@ document.addEventListener('click',e=>{
   case'tzu':{const id=b.dataset.t,nm=b.dataset.n,x=termine[id];if(!x)break;const c=x.zusagen?.[nm],nx=c===undefined?true:c===true?false:undefined;
     const z={...(x.zusagen||{})};if(nx===undefined)delete z[nm];else z[nm]=nx;termine[id]={...x,zusagen:z};if(db)db.doc('termine/'+id).update(FP('zusagen',nm),nx===undefined?F.deleteField():nx);break}
   case'tdel':{const id=b.dataset.t;if(armed!=='t'+id){armed='t'+id;break}armed='';const x=termine[id];if(!x)break;const{id:_,...d}=x;delete termine[id];if(db)db.doc('termine/'+id).delete();undoDoc(`Termin am ${fdat(x.datum)} gelöscht`,'termine/'+id,d,()=>{termine[id]=x});break}
+  // The settings just arrived anew from another phone and the page isn't redrawn yet: only redraw, the old rows may no longer fit
+  case'sfadd':case'sfdel':case'sfsave':if(!strafEdit)break;
+  switch(act){
   case'sfadd':strafEdit.push({id:'s'+Date.now().toString(36),name:'',cent:10,wer:'werfer'});break;
   case'sfdel':strafEdit.splice(+b.dataset.i,1);break;
   case'sfsave':{const L=strafEdit.map(q=>({id:q.id,name:String(q.name||'').trim(),cent:centOf(q.cent),wer:q.wer==='andere'?'andere':'werfer',...(q.selten?{selten:true}:{})}));
@@ -1360,6 +1363,7 @@ document.addEventListener('click',e=>{
     if(L.some(q=>!q.name)){note('Bitte jeder Strafe einen Namen geben.');return}
     const bc=L.find(q=>q.cent==null);if(bc){note(`${bc.name}: ${CENT_HINT}`);return}
     cfg.strafen=L;strafEdit=null;cfgMerge({strafen:L});note(SAVED);break}
+  }break;
   case'katadd':{const n=(document.getElementById('kn').value||'').trim().replace(/\s+/g,' ');if(!n){note('Bitte den Namen des Spiels eintragen.');return}
     const da=cfg.katalog.find(x=>katKey(x.name)===katKey(n));if(da){note(`„${da.name}“ steht schon im Katalog.`);return}const k={id:'k'+Date.now().toString(36),name:n,modus:document.getElementById('km').value,typ:document.getElementById('ktyp').value};
     // Zielwert is only for individual games; its two targets are stored with the catalogue entry.

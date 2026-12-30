@@ -213,9 +213,9 @@ Besides *Platzierung*, *Höchster Wert gewinnt* and *Niedrigster Wert gewinnt*, 
 
 **Teams und Duelle** (December 2026): who does well with whom (`teamStat`, `vDuos`). Closed evenings of the chosen period, club players only.
 
-- *Traumduo* and *Pechduo*: the pair with the highest and the lowest *Erfolg* when drawn into the same team.
-- *Erfolg* = share of the opposing teams that finished behind (level counts half). Best team = 100 %, last team = 0 %, average = 50 %. This keeps games with two teams and with four teams comparable; plain wins are rarer with more teams.
-- For one chosen player (remembered on the device, `kegel-statwer`): success in teams and alone, best and worst partner, who they beat most and least often in individual games, and a table with all players. *Duelle 7 : 4* = seven times placed ahead, four times behind; level places without Auswerfen count for neither.
+- *Traumduo* and *Pechduo*: the pair that won the largest and the smallest share of its games in the same team.
+- Everything is shown as plain wins, e.g. "3 von 4 gewonnen". The first version had an averaged value *Erfolg* in percent (share of opponents beaten); it was removed because "63 %" next to "1 von 4 gewonnen" was confusing.
+- For one chosen player (remembered on the device, `kegel-statwer`): games won in teams and alone, best and worst partner, who they beat most and least often in individual games, and a table with all players. *Duelle 7 : 4* = seven times placed ahead, four times behind; level places without Auswerfen count for neither.
 - The cards only name players with at least 3 games in the same team or 5 duels (`MIN_TEAM`, `MIN_DUELL`). If several are level, more games together decide; at most three names are shown, then "und 2 weitere". The table shows everybody.
 - Nothing new is stored; it is all calculated from the saved games, so earlier evenings count too.
 
